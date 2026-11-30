@@ -31,7 +31,7 @@
       code: cfg.code || null,
       cfg: {
         topicKeys: (cfg.topicKeys || []).slice(), count: qs.length, timer: timer,
-        title: cfg.title || 'Викторина', subtitle: cfg.subtitle || '', theme: cfg.theme || 'violet', winVideo: cfg.winVideo || ''
+        title: cfg.title || _t("Викторина"), subtitle: cfg.subtitle || '', theme: cfg.theme || 'violet', winVideo: cfg.winVideo || ''
       },
       qs: qs, qi: -1, phase: 'lobby', players: {}, cur: null, until: null
     };

@@ -26,14 +26,14 @@
   T.WIN_BONUS = 300;        // каждому из победившей стороны
 
   T.ROLES = {
-    traitor: { id: 'traitor', name: 'Предатель', many: 'Предатели', img: 'traitor', bad: true,
-      about: 'Каждую ночь выбиваешь одного игрока. Днём веди себя как все, чтобы тебя не выгнали.' },
-    medic: { id: 'medic', name: 'Медик', img: 'medic',
-      about: 'Каждую ночь лечишь одного игрока. Если предатель нападёт именно на него, тот останется в игре. Одного и того же — не две ночи подряд.' },
-    sheriff: { id: 'sheriff', name: 'Шериф', img: 'sheriff',
-      about: 'Каждую ночь проверяешь одного игрока. Угадал предателя — он выбывает. Нет — утром все узнают, что он не предатель.' },
-    civ: { id: 'civ', name: 'Мирный житель', many: 'Мирные жители', img: 'civ',
-      about: 'Отвечай на вопросы, собирай улики и вычисли предателя на голосовании.' }
+    traitor: { id: 'traitor', name: _t("Предатель"), many: _t("Предатели"), img: 'traitor', bad: true,
+      about: _t("Каждую ночь выбиваешь одного игрока. Днём веди себя как все, чтобы тебя не выгнали.") },
+    medic: { id: 'medic', name: _t("Медик"), img: 'medic',
+      about: _t("Каждую ночь лечишь одного игрока. Если предатель нападёт именно на него, тот останется в игре. Одного и того же — не две ночи подряд.") },
+    sheriff: { id: 'sheriff', name: _t("Шериф"), img: 'sheriff',
+      about: _t("Каждую ночь проверяешь одного игрока. Угадал предателя — он выбывает. Нет — утром все узнают, что он не предатель.") },
+    civ: { id: 'civ', name: _t("Мирный житель"), many: _t("Мирные жители"), img: 'civ',
+      about: _t("Отвечай на вопросы, собирай улики и вычисли предателя на голосовании.") }
   };
   T.ORDER = ['traitor', 'medic', 'sheriff', 'civ'];
 
@@ -87,7 +87,7 @@
       kind: 'traitor', mode: 'traitor', id: rid(), v: 1, created: now, code: cfg.code || null,
       cfg: {
         topicKeys: (cfg.topicKeys || []).slice(), perDay: perDay, traitors: (cfg.traitors | 0) === 2 ? 2 : 1,
-        title: cfg.title || 'Предатель', subtitle: cfg.subtitle || '', theme: cfg.theme || 'violet', winVideo: cfg.winVideo || ''
+        title: cfg.title || _t("Предатель"), subtitle: cfg.subtitle || '', theme: cfg.theme || 'violet', winVideo: cfg.winVideo || ''
       },
       pool: T.makePool(cfg.topicKeys), phase: 'lobby', day: 0, until: null, total: null,
       players: {}, attack: null, news: [], verdict: null, winner: null, log: [], sus: {}, nTraitors: 0
@@ -145,8 +145,8 @@
     p.out = { day: s.day, how: how, role: p.role };
     s.log.push({ day: s.day, how: how, p: who(p), role: p.role });
     p.pick = null; p.vote = null;
-    alert(p, how === 'vote' ? 'Тебя выгнали голосованием. Теперь ты призрак: молчи и смотри.' :
-      (how === 'shot' ? 'Шериф вычислил тебя! Теперь ты призрак.' : 'Ночью предатель выбил тебя из игры. Теперь ты призрак: молчи и смотри.'), -1);
+    alert(p, how === 'vote' ? _t("Тебя выгнали голосованием. Теперь ты призрак: молчи и смотри.") :
+      (how === 'shot' ? _t("Шериф вычислил тебя! Теперь ты призрак.") : _t("Ночью предатель выбил тебя из игры. Теперь ты призрак: молчи и смотри.")), -1);
   }
 
   /* Кого игрок может выбрать ночью (или за кого голосовать) */
@@ -214,7 +214,7 @@
         if (medic && medic.pick === victim.id) {
           news.unshift({ k: 'saved', p: who(victim) });
           s.log.push({ day: s.day, how: 'saved', p: who(victim) });
-          alert(victim, 'Ночью на тебя напал предатель, но медик тебя спас!', 1);
+          alert(victim, _t("Ночью на тебя напал предатель, но медик тебя спас!"), 1);
           ev.push({ type: 'tsaved' });
         } else {
           kill(s, victim, 'night');

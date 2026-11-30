@@ -13,12 +13,12 @@
   var B = {};
 
   B.GAMES = {
-    gold: { id: 'gold', name: 'Золотая лихорадка', unit: 'золота', img: 'gold',
-      about: 'Верный ответ — открываешь сундук: золото, удвоение, кража у соперника или обмен.' },
-    hack: { id: 'hack', name: 'Кибер-хак', unit: 'крипты', img: 'hack',
-      about: 'Верный ответ — добываешь крипту или взламываешь соперника, угадав его пароль.' },
-    fish: { id: 'fish', name: 'Рыбалка', unit: 'кг', img: 'rod',
-      about: 'Верный ответ — закидываешь удочку. Ловишь рыбу, у кого улов тяжелее — тот и победил.' }
+    gold: { id: 'gold', name: _t("Золотая лихорадка"), unit: _t("золота"), img: 'gold',
+      about: _t("Верный ответ — открываешь сундук: золото, удвоение, кража у соперника или обмен.") },
+    hack: { id: 'hack', name: _t("Кибер-хак"), unit: _t("крипты"), img: 'hack',
+      about: _t("Верный ответ — добываешь крипту или взламываешь соперника, угадав его пароль.") },
+    fish: { id: 'fish', name: _t("Рыбалка"), unit: _t("кг"), img: 'rod',
+      about: _t("Верный ответ — закидываешь удочку. Ловишь рыбу, у кого улов тяжелее — тот и победил.") }
   };
   B.ORDER = ['gold', 'hack', 'fish'];
   B.MINUTES = [3, 5, 7, 10];
@@ -80,14 +80,14 @@
   B.label = function (game, it) {
     var g = game === 'hack';
     switch (it.k) {
-      case 'add': return { t: '+' + it.n, s: g ? 'крипты' : 'золота', img: g ? 'mine' : (it.n >= 100 ? 'bag' : 'gold') };
-      case 'pct': return { t: '+' + it.n + '%', s: 'к золоту', img: 'up' };
-      case 'mul': return { t: '×' + it.n, s: it.n === 2 ? 'удвоение' : 'утроение', img: it.n === 2 ? 'x2' : 'x3' };
-      case 'lose': return { t: '−' + it.n + '%', s: g ? 'вирус!' : 'потеря', img: g ? 'virus' : 'lose' };
-      case 'none': return { t: g ? 'Сбой' : 'Пусто', s: g ? 'ничего не вышло' : 'ничего нет', img: 'web' };
-      case 'steal': return { t: 'Кража', s: it.n + '% у соперника', img: 'ninja' };
-      case 'swap': return { t: 'Обмен', s: 'золотом с соперником', img: 'swap' };
-      case 'hack': return { t: 'Взлом', s: 'угадай пароль соперника', img: 'unlock' };
+      case 'add': return { t: '+' + it.n, s: g ? _t("крипты") : _t("золота"), img: g ? 'mine' : (it.n >= 100 ? 'bag' : 'gold') };
+      case 'pct': return { t: '+' + it.n + '%', s: _t("к золоту"), img: 'up' };
+      case 'mul': return { t: '×' + it.n, s: it.n === 2 ? _t("удвоение") : _t("утроение"), img: it.n === 2 ? 'x2' : 'x3' };
+      case 'lose': return { t: '−' + it.n + '%', s: g ? _t("вирус!") : _t("потеря"), img: g ? 'virus' : 'lose' };
+      case 'none': return { t: g ? _t("Сбой") : _t("Пусто"), s: g ? _t("ничего не вышло") : _t("ничего нет"), img: 'web' };
+      case 'steal': return { t: _t("Кража"), s: _t("{0}% у соперника", [it.n]), img: 'ninja' };
+      case 'swap': return { t: _t("Обмен"), s: _t("золотом с соперником"), img: 'swap' };
+      case 'hack': return { t: _t("Взлом"), s: _t("угадай пароль соперника"), img: 'unlock' };
     }
     return { t: '?', s: '', img: 'web' };
   };
@@ -95,24 +95,24 @@
   /* ---------- Рыбалка ---------- */
   // w — вес (вероятность) для уровней наживки 0..4
   B.FISH = [
-    { id: 'boot', name: 'Старый ботинок', tier: 0, min: 0, max: 0, w: [8, 6, 5, 4, 3] },
-    { id: 'shrimp', name: 'Креветка', tier: 1, min: 1, max: 3, w: [18, 14, 11, 8, 6] },
-    { id: 'fish1', name: 'Карась', tier: 1, min: 2, max: 6, w: [20, 16, 13, 10, 8] },
-    { id: 'tropic', name: 'Тропическая рыбка', tier: 1, min: 3, max: 8, w: [14, 13, 12, 10, 8] },
-    { id: 'crab', name: 'Краб', tier: 2, min: 4, max: 10, w: [10, 11, 11, 10, 9] },
-    { id: 'puffer', name: 'Рыба-фугу', tier: 2, min: 6, max: 14, w: [8, 9, 10, 10, 9] },
-    { id: 'squid', name: 'Кальмар', tier: 3, min: 10, max: 25, w: [5, 7, 9, 10, 11] },
-    { id: 'octopus', name: 'Осьминог', tier: 3, min: 15, max: 35, w: [4, 6, 8, 9, 10] },
-    { id: 'turtle', name: 'Черепаха', tier: 3, min: 20, max: 45, w: [3, 4, 6, 8, 9] },
-    { id: 'dolphin', name: 'Дельфин', tier: 4, min: 40, max: 80, w: [1.5, 2.5, 4, 5, 7] },
-    { id: 'shark', name: 'Акула', tier: 4, min: 60, max: 120, w: [1, 2, 3, 4, 6] },
-    { id: 'whale', name: 'Кит', tier: 5, min: 150, max: 300, w: [0.3, 0.5, 1, 1.5, 2.5] },
-    { id: 'worm', name: 'Наживка', special: 'lure', w: [6, 5, 4, 3, 0] },
-    { id: 'frenzy', name: 'Клёв!', special: 'frenzy', w: [3, 3, 3, 3, 3] }
+    { id: 'boot', name: _t("Старый ботинок"), tier: 0, min: 0, max: 0, w: [8, 6, 5, 4, 3] },
+    { id: 'shrimp', name: _t("Креветка"), tier: 1, min: 1, max: 3, w: [18, 14, 11, 8, 6] },
+    { id: 'fish1', name: _t("Карась"), tier: 1, min: 2, max: 6, w: [20, 16, 13, 10, 8] },
+    { id: 'tropic', name: _t("Тропическая рыбка"), tier: 1, min: 3, max: 8, w: [14, 13, 12, 10, 8] },
+    { id: 'crab', name: _t("Краб"), tier: 2, min: 4, max: 10, w: [10, 11, 11, 10, 9] },
+    { id: 'puffer', name: _t("Рыба-фугу"), tier: 2, min: 6, max: 14, w: [8, 9, 10, 10, 9] },
+    { id: 'squid', name: _t("Кальмар"), tier: 3, min: 10, max: 25, w: [5, 7, 9, 10, 11] },
+    { id: 'octopus', name: _t("Осьминог"), tier: 3, min: 15, max: 35, w: [4, 6, 8, 9, 10] },
+    { id: 'turtle', name: _t("Черепаха"), tier: 3, min: 20, max: 45, w: [3, 4, 6, 8, 9] },
+    { id: 'dolphin', name: _t("Дельфин"), tier: 4, min: 40, max: 80, w: [1.5, 2.5, 4, 5, 7] },
+    { id: 'shark', name: _t("Акула"), tier: 4, min: 60, max: 120, w: [1, 2, 3, 4, 6] },
+    { id: 'whale', name: _t("Кит"), tier: 5, min: 150, max: 300, w: [0.3, 0.5, 1, 1.5, 2.5] },
+    { id: 'worm', name: _t("Наживка"), special: 'lure', w: [6, 5, 4, 3, 0] },
+    { id: 'frenzy', name: _t("Клёв!"), special: 'frenzy', w: [3, 3, 3, 3, 3] }
   ];
   B.FISH_BY = {};
   B.FISH.forEach(function (f) { B.FISH_BY[f.id] = f; });
-  B.TIERS = ['мусор', 'обычная', 'необычная', 'редкая', 'эпическая', 'легендарная'];
+  B.TIERS = [_t("мусор"), _t("обычная"), _t("необычная"), _t("редкая"), _t("эпическая"), _t("легендарная")];
   B.rollFish = function (lure) {
     var L = Math.max(0, Math.min(B.LURE_MAX, lure | 0));
     return pickW(B.FISH, function (f) { return f.w[L]; });
@@ -134,7 +134,7 @@
       code: cfg.code || null,
       cfg: {
         topicKeys: (cfg.topicKeys || []).slice(), minutes: minutes, game: game,
-        title: cfg.title || 'Викторина', subtitle: cfg.subtitle || '', theme: cfg.theme || 'violet', winVideo: cfg.winVideo || ''
+        title: cfg.title || _t("Викторина"), subtitle: cfg.subtitle || '', theme: cfg.theme || 'violet', winVideo: cfg.winVideo || ''
       },
       pool: makePool(cfg.topicKeys), phase: 'lobby', start: null, ends: null, frenzy: 0,
       players: {}, feed: [], fn: 0
@@ -195,7 +195,7 @@
     addScore(p, d);
     p.res = { k: it.k, n: it.n, delta: d };
     if ((it.k === 'mul' && it.n === 3 && d > 0) || (it.k === 'add' && it.n >= 100)) {
-      feed(s, now, { k: 'big', a: who(p), img: B.label(s.game, it).img, txt: (it.k === 'mul' ? 'утроение: ' : '') + '+' + d + ' ' + B.GAMES[s.game].unit });
+      feed(s, now, { k: 'big', a: who(p), img: B.label(s.game, it).img, txt: (it.k === 'mul' ? _t("утроение: ") : '') + '+' + d + ' ' + B.GAMES[s.game].unit });
       ev.push({ type: 'bbig' });
     }
     setSt(p, 'reveal');
@@ -337,9 +337,9 @@
             addScore(t, -amt); addScore(p, amt);
             p.res = { k: 'steal', n: item.n, delta: amt, who: who(t) };
             if (amt > 0) {
-              alert(t, p.name + ' крадёт у тебя ' + amt + ' золота!', -1);
+              alert(t, _t("{0} крадёт у тебя {1} золота!", [p.name, amt]), -1);
               touched.push(t.id);
-              feed(s, now, { k: 'steal', a: who(p), b: who(t), img: 'ninja', txt: 'кража ' + amt + ' золота' });
+              feed(s, now, { k: 'steal', a: who(p), b: who(t), img: 'ninja', txt: _t("кража {0} золота", [amt]) });
               ev.push({ type: 'bsteal' });
             }
             setSt(p, 'reveal');
@@ -347,9 +347,9 @@
             var mineScore = p.score;
             p.score = t.score; t.score = mineScore;
             p.res = { k: 'swap', delta: p.score - mineScore, who: who(t) };
-            alert(t, p.name + ' меняется с тобой золотом! Теперь у тебя ' + t.score + '.', t.score >= mineScore ? 1 : -1);
+            alert(t, _t("{0} меняется с тобой золотом! Теперь у тебя {1}.", [p.name, t.score]), t.score >= mineScore ? 1 : -1);
             touched.push(t.id);
-            feed(s, now, { k: 'swap', a: who(p), b: who(t), img: 'swap', txt: 'обмен золотом' });
+            feed(s, now, { k: 'swap', a: who(p), b: who(t), img: 'swap', txt: _t("обмен золотом") });
             ev.push({ type: 'bswap' });
             setSt(p, 'reveal');
           } else if (item.k === 'hack') {
@@ -369,14 +369,14 @@
             addScore(tg, -got); addScore(p, got);
             p.res = { k: 'hackok', n: pct, delta: got, who: who(tg), word: word };
             tg.repass = passwords(s, B.PASS_CHOICES, tg.pass);
-            alert(tg, got > 0 ? p.name + ' взламывает тебя и крадёт ' + got + ' крипты! Смени пароль.' : p.name + ' узнаёт твой пароль! Смени его, пока не поздно.', -1);
+            alert(tg, got > 0 ? _t("{0} взламывает тебя и крадёт {1} крипты! Смени пароль.", [p.name, got]) : _t("{0} узнаёт твой пароль! Смени его, пока не поздно.", [p.name]), -1);
             if (got > 0) {
-              feed(s, now, { k: 'hack', a: who(p), b: who(tg), img: 'unlock', txt: 'взлом: ' + got + ' крипты' });
+              feed(s, now, { k: 'hack', a: who(p), b: who(tg), img: 'unlock', txt: _t("взлом: {0} крипты", [got]) });
               ev.push({ type: 'bsteal' });
             }
           } else {
             p.res = { k: 'hackfail', delta: 0, who: who(tg), word: word };
-            alert(tg, p.name + ' пытается тебя взломать, но не угадывает пароль.', 1);
+            alert(tg, _t("{0} пытается тебя взломать, но не угадывает пароль.", [p.name]), 1);
             ev.push({ type: 'bfail' });
           }
           touched.push(tg.id);
@@ -391,7 +391,7 @@
             res.lure = p.lure;
           } else if (f.special === 'frenzy') {
             s.frenzy = Math.max(s.frenzy || 0, now) + B.FRENZY_MS;
-            feed(s, now, { k: 'frenzy', a: who(p), img: 'frenzy', txt: 'Клёв! 20 секунд все ловят вдвое больше' });
+            feed(s, now, { k: 'frenzy', a: who(p), img: 'frenzy', txt: _t("Клёв! 20 секунд все ловят вдвое больше") });
             ev.push({ type: 'bfrenzy' });
           } else {
             var kg = rint(f.min, f.max), x2 = now < (s.frenzy || 0);
@@ -399,7 +399,7 @@
             res.kg = kg; res.x2 = x2;
             addScore(p, kg);
             if (f.tier >= 4) {
-              feed(s, now, { k: 'big', a: who(p), img: f.id, txt: f.name + ', ' + kg + ' кг' });
+              feed(s, now, { k: 'big', a: who(p), img: f.id, txt: _t("{0}, {1} кг", [f.name, kg]) });
               ev.push({ type: 'bbig' });
             }
           }
@@ -474,7 +474,7 @@
 
   /* Счёт с единицей: «120 золота», «35 кг» */
   B.fmt = function (game, n) {
-    if (game === 'fish') return n + ' кг';
+    if (game === 'fish') return _t("{0} кг", [n]);
     return String(n);
   };
 

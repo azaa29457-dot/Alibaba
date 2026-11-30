@@ -7,16 +7,16 @@
 
   E.POINTS = { 1: 10, 2: 15, 3: 20 };
   E.TEAM_COLORS = ['#FF3D68', '#2FB8FF', '#8BE04E', '#FFC23D'];
-  E.TEAM_NAMES = ['Ньютоны', 'Кванты', 'Атомы', 'Протоны', 'Галилейцы', 'Паскали', 'Джоули', 'Молекулы', 'Ракеты', 'Магниты', 'Импульсы', 'Электроны'];
+  E.TEAM_NAMES = [_t("Ньютоны"), _t("Кванты"), _t("Атомы"), _t("Протоны"), _t("Галилейцы"), _t("Паскали"), _t("Джоули"), _t("Молекулы"), _t("Ракеты"), _t("Магниты"), _t("Импульсы"), _t("Электроны")];
   /* Аватарки-животные (картинки в img/av) */
   E.AVATARS = ['dragon', 'lion', 'tiger', 'giraffe', 'fox', 'panda', 'monkey', 'unicorn', 'frog', 'penguin', 'koala', 'cat',
     'dog', 'rabbit', 'bear', 'elephant', 'owl', 'shark', 'octopus', 'turtle', 'hamster', 'zebra', 'wolf', 'dino',
     'chick', 'pig', 'cow', 'horse', 'butterfly', 'bee', 'ladybug', 'crab', 'whale', 'dolphin', 'flamingo', 'peacock'];
-  E.AVATAR_NAMES = { dragon: 'Дракон', lion: 'Лев', tiger: 'Тигр', giraffe: 'Жираф', fox: 'Лиса', panda: 'Панда', monkey: 'Обезьяна',
-    unicorn: 'Единорог', frog: 'Лягушка', penguin: 'Пингвин', koala: 'Коала', cat: 'Кот', dog: 'Пёс', rabbit: 'Кролик', bear: 'Медведь',
-    elephant: 'Слон', owl: 'Сова', shark: 'Акула', octopus: 'Осьминог', turtle: 'Черепаха', hamster: 'Хомяк', zebra: 'Зебра', wolf: 'Волк', dino: 'Динозавр',
-    chick: 'Цыплёнок', pig: 'Поросёнок', cow: 'Корова', horse: 'Лошадь', butterfly: 'Бабочка', bee: 'Пчела', ladybug: 'Божья коровка', crab: 'Краб',
-    whale: 'Кит', dolphin: 'Дельфин', flamingo: 'Фламинго', peacock: 'Павлин' };
+  E.AVATAR_NAMES = { dragon: _t("Дракон"), lion: _t("Лев"), tiger: _t("Тигр"), giraffe: _t("Жираф"), fox: _t("Лиса"), panda: _t("Панда"), monkey: _t("Обезьяна"),
+    unicorn: _t("Единорог"), frog: _t("Лягушка"), penguin: _t("Пингвин"), koala: _t("Коала"), cat: _t("Кот"), dog: _t("Пёс"), rabbit: _t("Кролик"), bear: _t("Медведь"),
+    elephant: _t("Слон"), owl: _t("Сова"), shark: _t("Акула"), octopus: _t("Осьминог"), turtle: _t("Черепаха"), hamster: _t("Хомяк"), zebra: _t("Зебра"), wolf: _t("Волк"), dino: _t("Динозавр"),
+    chick: _t("Цыплёнок"), pig: _t("Поросёнок"), cow: _t("Корова"), horse: _t("Лошадь"), butterfly: _t("Бабочка"), bee: _t("Пчела"), ladybug: _t("Божья коровка"), crab: _t("Краб"),
+    whale: _t("Кит"), dolphin: _t("Дельфин"), flamingo: _t("Фламинго"), peacock: _t("Павлин") };
   E.FREQ = { low: 0.15, mid: 0.25, high: 0.35 };
   E.TILE_COLORS = 8;
   E.THEMES = ['violet', 'space', 'ocean', 'sunset', 'blueprint'];
@@ -24,21 +24,21 @@
   /* 15 бонусов. Бонусы спрятаны за отдельными плитками поля: открыл плитку — бонус срабатывает сразу.
      rnd — случайное количество очков 5…25, target — команда выбирает соперника (если команд больше двух). */
   E.POWERUPS = [
-    { id: 'double', icon: '⭐', name: 'Double points' },
-    { id: 'jackpot', icon: '💰', name: 'Win 50 points' },
-    { id: 'gift', icon: '🎁', name: 'Win 5–25 points', fmt: 'Win {n} points', rnd: true },
-    { id: 'rocket', icon: '🚀', name: 'Go to first place' },
-    { id: 'magnet', icon: '🧲', name: 'Take 5–25 points', fmt: 'Take {n} points', rnd: true, target: true },
-    { id: 'zap', icon: '⚡', name: 'Others lose 5–25', fmt: 'Others lose {n} points', rnd: true },
-    { id: 'swap', icon: '🔄', name: 'Swap points', target: true },
-    { id: 'heart', icon: '💖', name: 'Other team wins 5–25', fmt: 'Other team wins {n} points', rnd: true, target: true },
-    { id: 'ghost', icon: '👻', name: 'Give 5–25 points', fmt: 'Give {n} points', rnd: true, target: true },
-    { id: 'trap', icon: '🪤', name: 'No points' },
-    { id: 'boom', icon: '💥', name: 'Lose 50 points' },
-    { id: 'croc', icon: '🐊', name: 'Lose 5–25 points', fmt: 'Lose {n} points', rnd: true },
-    { id: 'banana', icon: '🍌', name: 'Go to last place' },
-    { id: 'eraser', icon: '🧽', name: 'Reset your score' },
-    { id: 'virus', icon: '🦠', name: 'Reset all scores' }
+    { id: 'double', icon: '⭐', name: _t('Double points') },
+    { id: 'jackpot', icon: '💰', name: _t('Win 50 points') },
+    { id: 'gift', icon: '🎁', name: _t('Win 5–25 points'), fmt: _t('Win {n} points'), rnd: true },
+    { id: 'rocket', icon: '🚀', name: _t('Go to first place') },
+    { id: 'magnet', icon: '🧲', name: _t('Take 5–25 points'), fmt: _t('Take {n} points'), rnd: true, target: true },
+    { id: 'zap', icon: '⚡', name: _t('Others lose 5–25'), fmt: _t('Others lose {n} points'), rnd: true },
+    { id: 'swap', icon: '🔄', name: _t('Swap points'), target: true },
+    { id: 'heart', icon: '💖', name: _t('Other team wins 5–25'), fmt: _t('Other team wins {n} points'), rnd: true, target: true },
+    { id: 'ghost', icon: '👻', name: _t('Give 5–25 points'), fmt: _t('Give {n} points'), rnd: true, target: true },
+    { id: 'trap', icon: '🪤', name: _t('No points') },
+    { id: 'boom', icon: '💥', name: _t('Lose 50 points') },
+    { id: 'croc', icon: '🐊', name: _t('Lose 5–25 points'), fmt: _t('Lose {n} points'), rnd: true },
+    { id: 'banana', icon: '🍌', name: _t('Go to last place') },
+    { id: 'eraser', icon: '🧽', name: _t('Reset your score') },
+    { id: 'virus', icon: '🦠', name: _t('Reset all scores') }
   ];
   E.POWERUPS.forEach(function (p) { p.img = 'img/power/' + p.id + '.webp'; });
   /* Название бонуса с конкретным числом очков: «Take 15 points» */
@@ -75,7 +75,7 @@
       var f = FB.findTopic(key);
       if (!f) return;
       f.topic.q.forEach(function (qq) {
-        out.push({ d: qq.d, text: qq.text, opts: qq.opts, topic: f.topic.title, subject: f.subject.title, key: key });
+        out.push({ d: qq.d, text: qq.text, opts: qq.opts, topic: f.topic.title, subject: f.subject.title, key: key, hid: qq.hid });
       });
     });
     return out;
@@ -87,7 +87,8 @@
      и только когда они закончатся — те, что были давнее всего. E.history подключает интерфейс (localStorage). */
   E.history = null;
   E.qid = function (x) {
-    var s = x.key + '|' + x.text + '|' + (x.opts ? x.opts[0] : ''), h = 5381;
+    // hid — русский идентификатор переведённого вопроса: история общая для обоих языков
+    var s = x.key + '|' + (x.hid || (x.text + '|' + (x.opts ? x.opts[0] : ''))), h = 5381;
     for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0;
     return (h >>> 0).toString(36);
   };
@@ -196,7 +197,7 @@
   E.createGame = function (cfg, now) {
     now = now || Date.now();
     var names = (cfg.teams || []).slice(0, 4);
-    while (names.length < 2) names.push('Команда ' + (names.length + 1));
+    while (names.length < 2) names.push(_t("Команда {0}", [(names.length + 1)]));
     var c = {
       mode: cfg.mode === 'phones' ? 'phones' : 'screen',
       topicKeys: (cfg.topicKeys || []).slice(),
@@ -209,7 +210,7 @@
         ids: ((cfg.powerups && cfg.powerups.ids) || []).filter(function (id) { return E.POWER[id]; })
       },
       winVideo: String(cfg.winVideo || '').trim().slice(0, 400),
-      title: cfg.title || 'Викторина',
+      title: cfg.title || _t("Викторина"),
       subtitle: cfg.subtitle || ''
     };
     if (!c.powerups.ids.length) c.powerups.on = false;
@@ -218,7 +219,7 @@
       created: now, v: 1,
       cfg: c, mode: c.mode, code: cfg.code || null,
       teams: names.map(function (n, i) {
-        return { name: E.cleanName(n, 24) || ('Команда ' + (i + 1)), color: E.TEAM_COLORS[i], score: 0, correct: 0, answered: 0 };
+        return { name: E.cleanName(n, 24) || (_t("Команда {0}", [(i + 1)])), color: E.TEAM_COLORS[i], score: 0, correct: 0, answered: 0 };
       }),
       players: {},
       tiles: makeTiles(c),

@@ -3,6 +3,15 @@
    а вопрос появляется на листе школьной тетради с красными полями. */
 
 @font-face { font-family: 'Unbounded'; font-style: normal; font-display: swap; font-weight: 200 900;
+  src: url(../fonts/unbounded-cyrillic-ext-wght-normal.woff2) format('woff2-variations'), url(../fonts/unbounded-cyrillic-ext-wght-normal.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; } /* казахские буквы ә ғ қ ң ө ұ ү һ */
+@font-face { font-family: 'Onest'; font-style: normal; font-display: swap; font-weight: 200 900;
+  src: url(../fonts/onest-cyrillic-ext-wght-normal.woff2) format('woff2-variations'), url(../fonts/onest-cyrillic-ext-wght-normal.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; } /* казахские буквы ә ғ қ ң ө ұ ү һ */
+@font-face { font-family: 'Nunito'; font-style: normal; font-display: swap; font-weight: 200 900;
+  src: url(../fonts/nunito-cyrillic-ext-wght-normal.woff2) format('woff2-variations'), url(../fonts/nunito-cyrillic-ext-wght-normal.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; } /* казахские буквы ә ғ қ ң ө ұ ү һ */
+@font-face { font-family: 'Unbounded'; font-style: normal; font-display: swap; font-weight: 200 900;
   src: url(../fonts/unbounded-cyrillic-wght-normal.woff2) format('woff2-variations'), url(../fonts/unbounded-cyrillic-wght-normal.woff2) format('woff2');
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
 @font-face { font-family: 'Unbounded'; font-style: normal; font-display: swap; font-weight: 200 900;
@@ -1463,6 +1472,9 @@ img.kp-av { width: clamp(56px, 8vh, 84px); height: auto; animation: popIn .6s cu
 @font-face { font-family: 'Bz Slab'; font-style: normal; font-weight: 400; font-display: swap;
   src: url(../fonts/bitter-cyrillic-700-normal.woff2) format('woff2');
   unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Bz Slab'; font-style: normal; font-weight: 400; font-display: swap;
+  src: url(../fonts/bitter-cyrillic-ext-700-normal.woff2) format('woff2');
+  unicode-range: U+0460-052F, U+1C80-1C8A, U+20B4, U+2DE0-2DFF, U+A640-A69F, U+FE2E-FE2F; }
 @font-face { font-family: 'Lilita One'; font-style: normal; font-weight: 400; font-display: swap;
   src: url(../fonts/lilita-one-latin-400-normal.woff2) format('woff2'); }
 .game.bz { --bz-slab: 'Bz Slab', 'Bitter', Georgia, serif; --bz-num: 'Lilita One', 'Nunito', 'Arial Black', sans-serif; }
@@ -1784,3 +1796,12 @@ img.kp-av { width: clamp(56px, 8vh, 84px); height: auto; animation: popIn .6s cu
   .adm-when { grid-column: 1 / -1; }
 }
 .foot-copy { display: block; margin-top: 8px; font-size: .82rem; color: rgba(255, 255, 255, .55); }
+
+/* ======== Переключатель языка ҚАЗ / РУС ======== */
+.lang-sw { display: inline-flex; padding: 3px; border-radius: 999px; background: #F1ECFF; gap: 2px; }
+.lang-sw button { border: 0; background: transparent; color: var(--ink-2); font: inherit; font-weight: 800; font-size: .82rem; letter-spacing: .02em; padding: 6px 11px; border-radius: 999px; cursor: pointer; min-height: 32px; }
+.lang-sw button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+.lang-sw button:focus-visible { outline: 3px solid var(--signal); outline-offset: 1px; }
+.ph-lang { align-self: flex-end; background: rgba(255, 255, 255, .14); }
+.ph-lang button { color: rgba(255, 255, 255, .8); }
+.ph-lang button[aria-pressed="true"] { background: #fff; color: var(--ink); }

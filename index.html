@@ -19,6 +19,7 @@
   <noscript><p style="padding:2rem;color:#fff;font:18px sans-serif">Для игры нужен включённый JavaScript.</p></noscript>
 
   <script src="js/core.js"></script>
+  <script src="js/i18n-kk.js"></script>
 
   <!-- ===== ПРЕДМЕТЫ =====
        Каждый предмет — отдельный файл в папке data.
@@ -36,6 +37,11 @@
   <!-- Дополнительные курсы (group: 'extra') -->
   <script src="data/english-pre.js"></script>
   <script src="data/english-c2.js"></script>
+  <!-- Казахские вопросы: грузятся только когда выбран казахский (ҚАЗ). Список — FB.KK_FILES. -->
+  <script>
+    FB.KK_FILES = [];
+    if (FB.I18N.lang === 'kk') FB.KK_FILES.forEach(function (f) { document.write('<script src="data/kk/' + f + '.js"><\/script>'); });
+  </script>
   <!-- ===== конец списка предметов ===== -->
 
   <script src="vendor/qrcode.js"></script>
