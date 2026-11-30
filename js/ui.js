@@ -189,7 +189,9 @@
       return '<span aria-hidden="true" style="--i:' + i + '">' + l + '</span>';
     }).join('') + '</h1>';
   };
-  UI.norm = function (s) { return String(s || '').toLowerCase().replace(/ё/g, 'е'); };
+  /* Поиск без учёта регистра; казахские буквы приравниваются к похожим русским (ә = а, қ = к…), чтобы искать с любой клавиатуры. */
+  var KK_FOLD = { 'ё': 'е', 'ә': 'а', 'ғ': 'г', 'қ': 'к', 'ң': 'н', 'ө': 'о', 'ұ': 'у', 'ү': 'у', 'һ': 'х', 'і': 'и' };
+  UI.norm = function (s) { return String(s || '').toLowerCase().replace(/[ёәғқңөұүһі]/g, function (c) { return KK_FOLD[c]; }); };
   UI.qrSvg = function (text) {
     try {
       var q = root.qrcode(0, 'M');
