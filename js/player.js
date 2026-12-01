@@ -144,6 +144,7 @@
   /* ---------- Рендер ---------- */
   function render() {
     if (!view) return;
+    FX.setPack(view.kind === 'kahoot' ? 'kh' : 'bz');
     if (view.kind === 'kahoot') { renderK(); return; }
     if (view.kind === 'blooket') { renderB(); return; }
     if (view.kind === 'traitor') { renderT(); return; }
@@ -316,7 +317,7 @@
     if (ph === 'target' || ph === 'bonusReveal') {
       var cb = view.cur;
       var out = '<h2 class="ph-h">' + (mine ? _t("Бонус для твоей команды!") : _t("Бонус для команды {0}", [tname])) + '</h2>' +
-        '<div class="ph-power">' + UI.powerImg(cb.power.id, 'pw-big') + '<b>' + esc(E.powerLabel(cb.power.id, cb.power.amt)) + '</b></div>';
+        '<div class="ph-power pw-go pw-' + cb.power.id + '"><span class="pw-art">' + UI.powerImg(cb.power.id, 'pw-big') + '</span><b>' + esc(E.powerLabel(cb.power.id, cb.power.amt)) + '</b></div>';
       if (ph === 'target') {
         if (mine) out += "<p class=\"ph-h2\">" + _t("Кого выбираете?") + "</p><div class=\"ph-teams\">" + view.teams.map(function (t, i) {
           if (i === view.turn) return '';
@@ -375,20 +376,27 @@
   function fxFor(my) {
     var c = view.cur, key = null;
     if (view.phase === 'reveal' && c) key = 'r' + c.tile;
-    else if (view.phase === 'bonusReveal' && c) key = 'p' + c.tile;
+    else if ((view.phase === 'bonusReveal' || view.phase === 'target') && c && c.kind === 'p') key = 'p' + c.tile + (c.effect ? 'e' : '');
     else if (view.phase === 'end') key = 'e' + view.id;
     else if (view.phase === 'board' && view.turn === my.team) key = 't' + view.left;
     if (!key || key === lastFxKey) return;
-    var first = lastFxKey === null;
+    var first = lastFxKey === null, prev = lastFxKey;
     lastFxKey = key;
     if (first) return; // не шумим при входе в уже идущую игру
     var mine = view.turn === my.team;
     if (key[0] === 'r' && mine) {
       if (c.ok) { FX.play('correct'); FX.vibrate([30, 40, 30]); FX.confetti({ count: 60, y: innerHeight * 0.4 }); }
       else { FX.play('wrong'); FX.vibrate(200); }
+    } else if (key[0] === 'p' && !c.effect) {
+      if (mine) FX.play('pw_' + c.power.id); // бонус своей команды звучит и на телефоне
+      FX.vibrate(mine ? [40, 60, 40] : 30);
     } else if (key[0] === 'p' && c.effect) {
       var d = c.effect.delta[my.team];
-      if (d > 0) { FX.play('good'); FX.vibrate([30, 40, 30]); } else if (d < 0) { FX.play('bad'); FX.vibrate(200); }
+      var fresh = mine && prev !== 'p' + c.tile;
+      if (fresh) FX.play('pw_' + c.power.id); // бонус без выбора соперника — звучит сразу
+      setTimeout(function () {
+        if (d > 0) { FX.play('countUp'); FX.vibrate([30, 40, 30]); } else if (d < 0) { FX.play('countDown'); FX.vibrate(200); }
+      }, fresh ? 1300 : 0);
     } else if (key[0] === 'e') {
       var rk = E.ranking(view.teams);
       if (rk.filter(function (x) { return x.i === my.team; })[0].place === 1) { FX.play('win'); FX.confetti({ count: 150, rain: true }); }
@@ -734,7 +742,7 @@
     if (!b || !view || view.kind !== 'kahoot' || view.phase !== 'q' || !net) return;
     kSent = view.qi;
     net.send({ t: 'answer', opt: Number(b.getAttribute('data-kopt')) });
-    FX.vibrate(20);
+    FX.unlock(); FX.play('ksent'); FX.vibrate(20);
     renderK();
   });
   /* ================= Режим «Предатель» ================= */

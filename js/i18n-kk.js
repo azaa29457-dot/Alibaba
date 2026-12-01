@@ -662,7 +662,6 @@
  "<div class=\"win-card\" role=\"dialog\" aria-label=\"Итоги игры\"><img class=\"win-trophy\" src=\"img/ui/trophy.webp\" alt=\"\"><h1 class=\"win-title\">": "<div class=\"win-card\" role=\"dialog\" aria-label=\"Ойын қорытындысы\"><img class=\"win-trophy\" src=\"img/ui/trophy.webp\" alt=\"\"><h1 class=\"win-title\">",
  "\"><div class=\"pcard\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Бонус\"><h2 class=\"b-title\">": "\"><div class=\"pcard\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Бонус\"><h2 class=\"b-title\">",
  "</span><span class=\"bz-adj\"><button type=\"button\" data-adj=\"-5\" aria-label=\"Минус 5 очков\">−5</button><button type=\"button\" data-adj=\"5\" aria-label=\"Плюс 5 очков\">+5</button></span></div>": "</span><span class=\"bz-adj\"><button type=\"button\" data-adj=\"-5\" aria-label=\"5 ұпай шегеру\">−5</button><button type=\"button\" data-adj=\"5\" aria-label=\"5 ұпай қосу\">+5</button></span></div>",
- "</button><button class=\"bz-btn\" data-act=\"full\" type=\"button\" aria-label=\"Во весь экран\" title=\"Во весь экран (F)\">": "</button><button class=\"bz-btn\" data-act=\"full\" type=\"button\" aria-label=\"Толық экран\" title=\"Толық экран (F)\">",
  "<div class=\"bz-tools\"><button class=\"bz-btn\" data-act=\"menu\" type=\"button\" aria-label=\"Меню\" title=\"Меню\">": "<div class=\"bz-tools\"><button class=\"bz-btn\" data-act=\"menu\" type=\"button\" aria-label=\"Мәзір\" title=\"Мәзір\">",
  "</div><div class=\"qr\" aria-label=\"QR-код для входа\">": "</div><div class=\"qr\" aria-label=\"Кіруге арналған QR-код\">",
  "<div class=\"modal modal-code\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Код для входа\"><p class=\"lbl\">": "<div class=\"modal modal-code\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Кіру коды\"><p class=\"lbl\">",
@@ -705,5 +704,14 @@
  "Reset your score": "Өз ұпайыңды нөлдеу",
  "Reset all scores": "Барлық ұпайды нөлдеу",
  "Power-ups": "Бонус түрлері"
+});
+
+  /* Звук и музыка (Kahoot), пьедестал */
+  add({
+ "Выключить музыку": "Музыканы өшіру",
+ "Включить музыку": "Музыканы қосу",
+ "Музыка": "Музыка",
+ "Кто же победил?": "Кім жеңді екен?",
+ "<button class=\"bz-btn\" data-act=\"full\" type=\"button\" aria-label=\"Во весь экран\" title=\"Во весь экран (F)\">": "<button class=\"bz-btn\" data-act=\"full\" type=\"button\" aria-label=\"Толық экран\" title=\"Толық экран (F)\">"
 });
 })(typeof window !== 'undefined' ? window : globalThis);

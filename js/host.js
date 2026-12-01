@@ -87,6 +87,8 @@
     if (net) { var n = net; net = null; setTimeout(function () { n.stop(); }, 400); }
     netStatus = null;
     built = null; ovKey = null;
+    pClear(); kEndClear();
+    FX.music(null);
     removeCelebration();
     root.onbeforeunload = null;
     document.removeEventListener('keydown', onKey);
@@ -249,7 +251,7 @@
       if (['day', 'night', 'vote'].indexOf(s.phase) >= 0 && !s.winner) {
         if (nowT >= s.until || FB.Traitor.allDone(s)) { H.act({ type: 'tick' }); return; }
         var st = Math.ceil((s.until - nowT) / 1000);
-        if (st <= 5 && st !== lastTickSec) { lastTickSec = st; FX.play('tick'); }
+        if (st <= 5 && st !== lastTickSec) { lastTickSec = st; FX.play('tick', st); }
       }
       if (dirty && nowT - lastPub > 800) flush();
       return;
@@ -262,7 +264,7 @@
         var due = Object.keys(s.players).some(function (k) { var pl = s.players[k]; return pl.st === 'wrong' && nowB >= (pl.until || 0); });
         if (due) H.act({ type: 'tick' });
         var sb = Math.ceil((s.ends - nowB) / 1000);
-        if (sb <= 10 && sb !== lastTickSec) { lastTickSec = sb; FX.play('tick'); }
+        if (sb <= 10 && sb !== lastTickSec) { lastTickSec = sb; FX.play('tick', sb); }
       }
       if (dirty && nowB - lastPub > 800) flush();
       return;
@@ -274,7 +276,7 @@
         var rk = s.cur.deadline - Date.now();
         if (rk <= 0) { H.act({ type: 'tick' }); return; }
         var sk = Math.ceil(rk / 1000);
-        if (sk <= 5 && sk !== lastTickSec) { lastTickSec = sk; FX.play('tick'); }
+        if (sk <= 5 && sk !== lastTickSec) { lastTickSec = sk; FX.play('tick', sk); }
       }
       return;
     }
@@ -282,7 +284,7 @@
     var remain = s.cur.deadline - Date.now();
     if (remain <= 0) { H.act({ type: 'timeout' }); return; }
     var sec = Math.ceil(remain / 1000);
-    if (sec <= 5 && sec !== lastTickSec) { lastTickSec = sec; FX.play('tick'); }
+    if (sec <= 5 && sec !== lastTickSec) { lastTickSec = sec; FX.play('tick', sec); }
   }
   function frame() {
     raf = requestAnimationFrame(frame);
@@ -315,23 +317,19 @@
           break;
         case 'wrong': FX.play('wrong'); break;
         case 'timeup': FX.play('timeup'); break;
-        case 'openPower': FX.play('bonus'); break;
-        case 'power':
-          setTimeout(function () {
-            FX.play(e.mood > 0 ? 'good' : (e.mood < 0 ? 'bad' : 'neutral'));
-            if (e.mood > 0) FX.confetti({ count: 100, y: innerHeight * 0.35 });
-          }, 1000);
-          break;
+        // бонус: звуки и анимация — в pStart/pEffect (карточка бонуса), здесь ничего
+        case 'turn': if (s && s.kind !== 'kahoot' && s.kind !== 'blooket' && s.kind !== 'traitor') setTimeout(function () { FX.play('turn'); }, 120); break;
         case 'join': FX.play('join'); break;
         case 'vote': FX.play('vote'); break;
         case 'end':
-          setTimeout(celebrate, 250);
+          if (s && s.kind !== 'kahoot') setTimeout(celebrate, 250); // в Kahoot — пьедестал со своей дробью (kEndStart)
           break;
-        case 'restart': removeCelebration(); break;
-        case 'kq': FX.play('open'); break;
-        case 'kanswer': FX.play('vote'); break;
-        case 'kres': FX.play('bonus'); break;
-        case 'kget': FX.play('join'); break;
+        case 'restart': removeCelebration(); kEndClear(); break;
+        case 'kq': FX.play('kq'); break;
+        case 'kanswer': if (s && s.cur) { var na = Object.keys(s.cur.ans || {}).length, nn = Object.keys(s.players).length; FX.play('kanswer', nn ? na / nn : 0); } break;
+        case 'kres': FX.play('kres'); break;
+        case 'kget': FX.play('kget'); break;
+        case 'kboard': FX.play('kboard'); break;
         case 'bstart': FX.play('open'); break;
         case 'bsteal': case 'bswap': FX.play('bad'); break;
         case 'bbig': FX.play('good'); FX.confetti({ count: 60, x: innerWidth * 0.8, y: innerHeight * 0.4, power: 8 }); break;
@@ -366,6 +364,7 @@
     if (s.phase === 'question' && /^[1-4]$/.test(k)) { H.act({ type: 'answer', opt: Number(k) - 1 }); e.preventDefault(); return; }
     if ((k === ' ' || k === 'Enter') && (s.phase === 'reveal' || s.phase === 'bonusReveal')) {
       if (document.activeElement && document.activeElement.tagName === 'BUTTON' && k === 'Enter') return;
+      if (s.phase === 'bonusReveal' && pst && !pst.nextOk) { e.preventDefault(); return; } // бонус ещё показывается
       H.act({ type: 'next' }); e.preventDefault();
     }
   }
@@ -385,11 +384,21 @@
     on: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5h3.5l5-4v13l-5-4H3.5z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18.3 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>',
     off: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 9.5h3.5l5-4v13l-5-4H3.5z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M15.5 9.5l5 5M20.5 9.5l-5 5" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg>'
   };
+  ICO.note = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><circle cx="6.5" cy="17.5" r="2.8" fill="currentColor"/><circle cx="16.5" cy="15.5" r="2.8" fill="currentColor"/></svg>';
+  ICO.noteOff = ICO.note.replace('</svg>', '<path d="M4 4l16 16" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>');
   function soundIcon() { return FX.isMuted() ? ICO.off : ICO.on; }
+  function musicBtn() {
+    return '<button class="bz-btn" data-act="music" type="button" aria-pressed="' + (FX.isMusicOn() ? 'true' : 'false') + '" aria-label="' + (FX.isMusicOn() ? _t("Выключить музыку") : _t("Включить музыку")) + '" title="' + _t("Музыка") + '">' + (FX.isMusicOn() ? ICO.note : ICO.noteOff) + '</button>';
+  }
+  function toggleMusic() {
+    FX.setMusicOn(!FX.isMusicOn());
+    UI.$$('[data-act="music"]').forEach(function (b) { b.outerHTML = musicBtn(); });
+  }
 
   /* ================= Рендер ================= */
   function render(force) {
     if (!s) return;
+    FX.setPack(s.kind === 'kahoot' ? 'kh' : 'bz');
     if (s.kind === 'kahoot') { renderK(force); return; }
     if (s.kind === 'blooket') { renderB(force); return; }
     if (s.kind === 'traitor') { renderT(force); return; }
@@ -414,6 +423,7 @@
       if (!b) return;
       var a = b.getAttribute('data-act');
       if (a === 'sound') toggleSound();
+      else if (a === 'music') toggleMusic();
       else if (a === 'full') toggleFull();
       else if (a === 'code') showCode();
       else if (a === 'menu') showMenu(b);
@@ -537,7 +547,7 @@
 
   /* ---------- Игровое поле (как в Baamboozle: команды сверху, синие плитки) ---------- */
   function tools(v) {
-    return _t("<div class=\"bz-tools\"><button class=\"bz-btn\" data-act=\"menu\" type=\"button\" aria-label=\"Меню\" title=\"Меню\">") + ICO.close + "</button>" + _t("<button class=\"bz-btn\" data-act=\"sound\" type=\"button\" aria-label=\"{0}\" title=\"Звук (M)\">{1}", [(FX.isMuted() ? _t("Включить звук") : _t("Выключить звук")), soundIcon()]) + _t("</button><button class=\"bz-btn\" data-act=\"full\" type=\"button\" aria-label=\"Во весь экран\" title=\"Во весь экран (F)\">") + ICO.full + "</button>" + (isNetMode(v.mode) ? _t("<button class=\"bz-btn\" data-act=\"code\" type=\"button\" aria-label=\"Код для входа\" title=\"Код для входа\">#</button>") : '') + "</div>";
+    return _t("<div class=\"bz-tools\"><button class=\"bz-btn\" data-act=\"menu\" type=\"button\" aria-label=\"Меню\" title=\"Меню\">") + ICO.close + "</button>" + _t("<button class=\"bz-btn\" data-act=\"sound\" type=\"button\" aria-label=\"{0}\" title=\"Звук (M)\">{1}", [(FX.isMuted() ? _t("Включить звук") : _t("Выключить звук")), soundIcon()]) + "</button>" + (v.kind === 'kahoot' ? musicBtn() : '') + _t("<button class=\"bz-btn\" data-act=\"full\" type=\"button\" aria-label=\"Во весь экран\" title=\"Во весь экран (F)\">") + ICO.full + "</button>" + (isNetMode(v.mode) ? _t("<button class=\"bz-btn\" data-act=\"code\" type=\"button\" aria-label=\"Код для входа\" title=\"Код для входа\">#</button>") : '') + "</div>";
   }
   function buildGame(v) {
     var n = v.tiles.length;
@@ -569,11 +579,13 @@
   }
 
   function updateGame(v) {
+    // пока открыта карточка бонуса, очки наверху не меняются: команды видят пересчёт на карточке, а здесь — после «Дальше»
+    var hold = v.phase === 'target' || v.phase === 'bonusReveal';
     v.teams.forEach(function (t, i) {
       var el = document.querySelector('.bz-team[data-team="' + i + '"]');
       if (!el) return;
       el.classList.toggle('turn', v.turn === i);
-      FX.countTo(el.querySelector('.bz-score'), t.score);
+      if (!hold) FX.countTo(el.querySelector('.bz-score'), t.score);
     });
     var cols = Number(getComputedStyle(UI.$('#board')).getPropertyValue('--cols')) || 5;
     var boardHtml = v.tiles.map(function (t, i) {
@@ -582,18 +594,24 @@
         var tc = t.by != null && v.teams[t.by] ? v.teams[t.by].color : '#ccc';
         var cur = v.cur && v.cur.tile === i;
         var res = '';
-        if (t.kind === 'p') res = '<span class="tile-ico">' + UI.powerImg(t.icon) + '</span>';
+        if (t.kind === 'p') res = cur && hold ? '' : '<span class="tile-ico">' + UI.powerImg(t.icon) + '</span>'; // пока карточка открыта — не подсказываем
         else if (!(cur && t.ok == null)) res = '<span class="tile-res' + (t.ok ? ' ok' : '') + '">' + (t.ok ? '✓' : '✗') + '</span>';
-        return '<div class="tile used" style="--tc:' + tc + '"><span class="tile-n">' + t.n + '</span>' + res + '</div>';
+        return '<div class="tile used" data-ti="' + i + '" style="--tc:' + tc + '"><span class="tile-n">' + t.n + '</span>' + res + '</div>';
       }
-      return _t("<button type=\"button\" class=\"tile {0}\" data-tile=\"{1}\" aria-label=\"Плитка {2}\" style=\"animation-delay:{3}ms\"><span class=\"tile-n\">{4}</span>", [(dark ? 'dk' : 'lt'), i, t.n, Math.min(i * 20, 600), t.n]) + "</button>";
+      return _t("<button type=\"button\" class=\"tile {0}\" data-tile=\"{1}\" aria-label=\"Плитка {2}\" style=\"animation-delay:{3}ms\"><span class=\"tile-n\">{4}</span>", [(dark ? 'dk' : 'lt'), i, t.n, Math.min(i * 20, 600), t.n]).replace('<button ', '<button data-ti="' + i + '" ') + "</button>";
     }).join('');
+    var tileRect = null;
+    if (v.cur && v.cur.kind === 'p' && ovKey !== 'p' + v.cur.tile) {
+      // запоминаем, где была плитка, — карточка бонуса вылетит из неё
+      var te = document.querySelector('#board [data-ti="' + v.cur.tile + '"]');
+      if (te) tileRect = te.getBoundingClientRect();
+    }
     UI.patch(UI.$('#board'), boardHtml);
-    updateOverlay(v);
+    updateOverlay(v, tileRect);
   }
 
   /* ---------- Оверлей: вопрос и бонус ---------- */
-  function updateOverlay(v) {
+  function updateOverlay(v, tileRect) {
     var ov = UI.$('#overlay');
     if (!ov) return;
     var c = v.cur, key = null;
@@ -601,10 +619,11 @@
     else if (c && c.kind === 'p' && (v.phase === 'target' || v.phase === 'bonusReveal')) key = 'p' + c.tile;
     if (key !== ovKey) {
       ovKey = key;
+      pClear();
       if (!key) { ov.innerHTML = ''; ov.className = ''; return; }
       ov.className = 'on';
       ov.innerHTML = key[0] === 'q' ? qHtml(v) : pHtml(v);
-      if (key[0] === 'p') setTimeout(function () { var f = UI.$('.ov-p .pflip'); if (f) f.classList.add('flipped'); }, 500);
+      if (key[0] === 'p') pStart(v, key, tileRect);
     }
     if (!key) return;
     if (key[0] === 'q') updateQ(v); else updateP(v);
@@ -665,16 +684,102 @@
     }
   }
 
+  /* ---------- Бонус, как в Baamboozle ----------
+     Карточка с «?» вылетает из открытой плитки и трясётся под барабанную дробь, потом переворачивается:
+     большая картинка бонуса, свой звук и своя анимация (звёзды, монеты, взрыв…). Потом — выбор соперника,
+     если он нужен, и пересчёт очков команд прямо на карточке. «Дальше» появляется, когда всё показано. */
+  var PT = { flip: 950, go: 1150, ready: 1900 };
+  var pst = null;
+  var PW_FX = {
+    double: { img: 'img/fx/star.webp', n: 16 },
+    jackpot: { img: 'img/fx/coin.webp', n: 28, rain: true },
+    gift: { confetti: true },
+    rocket: { img: 'img/fx/smoke.webp', n: 9 },
+    magnet: { img: 'img/fx/coin.webp', n: 9 },
+    zap: { img: 'img/fx/sparkle.webp', n: 10 },
+    swap: { img: 'img/fx/sparkle.webp', n: 8 },
+    heart: { img: 'img/fx/heart.webp', n: 12 },
+    ghost: { img: 'img/fx/money.webp', n: 8 },
+    boom: { img: 'img/fx/smoke.webp', n: 14 },
+    banana: { img: 'img/fx/dizzy.webp', n: 6 },
+    eraser: { img: 'img/fx/bubbles.webp', n: 10 },
+    virus: { img: 'img/power/virus.webp', n: 12, size: 30 }
+  };
+  function pClear() { if (pst) pst.timers.forEach(clearTimeout); pst = null; }
+  function pLater(ms, fn) { var k = pst; if (k) k.timers.push(setTimeout(function () { if (pst === k) fn(); }, ms)); }
+  function reducedMotion() { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); }
+  function pRefresh() { if (s && built === 'game' && s.kind !== 'kahoot' && s.kind !== 'blooket' && s.kind !== 'traitor') updateP(E.view(s)); }
+
   function pHtml(v) {
-    var team = v.teams[v.turn], c = v.cur;
-    return "<div class=\"ov-p\" style=\"--tc:" + team.color + _t("\"><div class=\"pcard\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Бонус\"><h2 class=\"b-title\">") + _t("Плитка {0}: бонус для команды <span>«{1}»</span>", [c.n, esc(team.name)]) + "</h2><div class=\"pflip\"><div class=\"pflip-inner\"><div class=\"pf-front\" aria-hidden=\"true\"><span class=\"box-q\">?</span></div><div class=\"pf-back\"><span class=\"rays\" aria-hidden=\"true\"></span>" + UI.powerImg(c.power.id, 'pw-big') + "<b class=\"pw-name\">" + esc(E.powerLabel(c.power.id, c.power.amt)) + "</b></div></div></div><p class=\"b-sub\" id=\"bSub\"></p><div class=\"b-target\" id=\"bTarget\" hidden></div><div class=\"b-effect\" id=\"bEffect\" role=\"status\"></div><div class=\"b-foot\"><button type=\"button\" class=\"btn btn-yellow btn-lg\" data-q=\"next\" hidden>" + _t("Дальше") + "</button></div></div></div>";
+    var team = v.teams[v.turn], c = v.cur, id = c.power.id;
+    return "<div class=\"ov-p pw-" + id + "\" style=\"--tc:" + team.color + _t("\"><div class=\"pcard\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Бонус\"><h2 class=\"b-title\">") + _t("Плитка {0}: бонус для команды <span>«{1}»</span>", [c.n, esc(team.name)]) + "</h2><div class=\"pflip\"><div class=\"pflip-inner\"><div class=\"pf-front\" aria-hidden=\"true\"><span class=\"box-q\">?</span></div><div class=\"pf-back\"><span class=\"rays\" aria-hidden=\"true\"></span><span class=\"pw-art\">" + UI.powerImg(id, 'pw-big') + "</span><b class=\"pw-name\">" + esc(E.powerLabel(id, c.power.amt)) + "</b>" + (id === 'double' ? '<span class="pw-stamp" aria-hidden="true">×2</span>' : '') + "</div></div></div><div class=\"b-stage\"><p class=\"b-sub\" id=\"bSub\"></p><div class=\"b-target\" id=\"bTarget\" hidden></div><div class=\"b-effect\" id=\"bEffect\" role=\"status\"></div></div><div class=\"b-foot\"><button type=\"button\" class=\"btn btn-yellow btn-lg\" data-q=\"next\" hidden>" + _t("Дальше") + "</button></div></div></div>";
+  }
+  function pStart(v, key, tileRect) {
+    var id = v.cur.power.id;
+    pst = { key: key, timers: [], ready: false, effDone: false, nextOk: false };
+    var flip = UI.$('.ov-p .pflip');
+    // карточка вылетает из плитки, которую открыли
+    if (tileRect && flip && flip.animate && !reducedMotion()) {
+      var r = flip.getBoundingClientRect();
+      var dx = (tileRect.left + tileRect.width / 2) - (r.left + r.width / 2), dy = (tileRect.top + tileRect.height / 2) - (r.top + r.height / 2);
+      var sc = Math.max(0.15, Math.min(tileRect.width / r.width, tileRect.height / r.height));
+      flip.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ')', opacity: 0.5 }, { transform: 'none', opacity: 1 }],
+        { duration: 480, easing: 'cubic-bezier(.25,1.25,.5,1)' });
+    }
+    FX.play('mystery');
+    pLater(PT.flip, function () {
+      var f = UI.$('.ov-p .pflip');
+      if (f) f.classList.add('flipped');
+      FX.play('reveal');
+    });
+    pLater(PT.go, function () {
+      var o = UI.$('.ov-p');
+      if (o) o.classList.add('pw-go');
+      FX.play('pw_' + id);
+      var f = UI.$('.ov-p .pflip'), fx = PW_FX[id];
+      if (f && fx) {
+        var r2 = f.getBoundingClientRect(), x = r2.left + r2.width / 2, y = r2.top + r2.height * 0.42;
+        if (fx.confetti) FX.confetti({ count: 110, x: x, y: y, power: 12 });
+        else FX.burst(fx.img, { count: fx.n, x: x, y: y, rain: fx.rain, size: fx.size || 42, power: 12 });
+      }
+    });
+    pLater(PT.ready, function () { pst.ready = true; pRefresh(); });
+  }
+  // очки команд пересчитываются на карточке: было → стало, потом выскакивают +N / −N
+  function pEffect(v, ef) {
+    var e = v.cur.effect, me = v.turn;
+    var mark = { double: '×2', swap: '⇄', eraser: '0', virus: '0' }[e.id];
+    function marked(i) {
+      if (!mark || !e.delta[i]) return false;
+      return e.id === 'virus' || i === me || (e.id === 'swap' && i === e.target);
+    }
+    ef.innerHTML = (e.target != null || e.id === 'zap' ? '<p class="eff-text">' + esc(e.text) + '</p>' : '') + '<div class="eff-scores">' + v.teams.map(function (t, i) {
+      var d = e.delta[i];
+      return '<span class="eff-team' + (i === me ? ' me' : '') + '" style="--tc:' + t.color + ';--i:' + i + '"><b>' + esc(t.name) + '</b>' +
+        '<span class="eff-sc" data-val="' + e.before[i] + '">' + e.before[i] + '</span>' +
+        '<span class="eff-d' + (d > 0 ? ' up' : (d < 0 ? ' down' : '')) + '">' + (d ? (d > 0 ? '+' : '−') + Math.abs(d) : '±0') + '</span>' +
+        (marked(i) ? '<span class="eff-mark">' + mark + '</span>' : '') + '</span>';
+    }).join('') + '</div>';
+    ef.classList.add('on');
+    var up = 0, down = 0;
+    e.delta.forEach(function (d) { if (d > 0) up += d; else down -= d; });
+    pLater(380, function () {
+      UI.$$('#bEffect .eff-sc').forEach(function (el, i) { FX.countTo(el, e.after[i], 1000); });
+      if (up || down) FX.play(up >= down ? 'countUp' : 'countDown');
+    });
+    pLater(1350, function () { var w = UI.$('#bEffect .eff-scores'); if (w) w.classList.add('counted'); });
+    pLater(1650, function () {
+      pst.nextOk = true;
+      var nx = UI.$('.ov-p [data-q="next"]');
+      if (nx && s && s.phase === 'bonusReveal') { nx.hidden = false; nx.focus({ preventScroll: true }); }
+    });
   }
   function updateP(v) {
-    var c = v.cur, team = v.teams[v.turn];
-    var sub = v.phase === 'target' ? (v.mode === 'phones' && team.players ? _t("Кого выбирает команда? Можно на телефоне или здесь") : _t("Кого выбирает команда?")) : '';
+    var c = v.cur, team = v.teams[v.turn], ready = !!(pst && pst.ready);
+    var sub = v.phase === 'target' && ready ? (v.mode === 'phones' && team.players ? _t("Кого выбирает команда? Можно на телефоне или здесь") : _t("Кого выбирает команда?")) : '';
     UI.patch(UI.$('#bSub'), esc(sub));
     var tg = UI.$('#bTarget');
-    if (v.phase === 'target') {
+    if (v.phase === 'target' && ready) {
       tg.hidden = false;
       UI.patch(tg, v.teams.map(function (t, i) {
         if (i === v.turn) return '';
@@ -682,18 +787,11 @@
       }).join(''));
     } else { tg.hidden = true; UI.patch(tg, ''); }
     var ef = UI.$('#bEffect');
-    if (v.phase === 'bonusReveal' && c.effect) {
-      var e = c.effect;
-      UI.patch(ef, (e.target != null || e.id === 'zap' ? '<p class="eff-text">' + esc(e.text) + '</p>' : '') + '<div class="eff-scores">' + v.teams.map(function (t, i) {
-        var d = e.delta[i];
-        return '<span class="eff-team" style="--tc:' + t.color + '"><b>' + esc(t.name) + '</b><span class="eff-sc">' + e.after[i] + '</span>' +
-          (d ? '<span class="eff-d ' + (d > 0 ? 'up' : 'down') + '">' + (d > 0 ? '+' : '−') + Math.abs(d) + '</span>' : '<span class="eff-d">±0</span>') + '</span>';
-      }).join('') + '</div>');
-      ef.classList.add('on');
-    } else { UI.patch(ef, ''); ef.classList.remove('on'); }
+    if (v.phase === 'bonusReveal' && c.effect && ready) {
+      if (!pst.effDone) { pst.effDone = true; pEffect(v, ef); }
+    } else if (!(pst && pst.effDone)) { UI.patch(ef, ''); ef.classList.remove('on'); }
     var nx = UI.$('.ov-p [data-q="next"]');
-    nx.hidden = v.phase !== 'bonusReveal';
-    if (!nx.hidden) setTimeout(function () { if (!nx.hidden) nx.focus({ preventScroll: true }); }, 1300);
+    nx.hidden = !(v.phase === 'bonusReveal' && pst && pst.nextOk);
   }
 
   function onOverlayClick(e) {
@@ -734,12 +832,29 @@
     var want = v.phase === 'lobby' ? 'k-lobby' : (v.phase === 'end' ? 'k-end' : 'k-game');
     if (force || built !== want) {
       built = want;
+      if (want !== 'k-end') kEndClear();
       if (want === 'k-lobby') buildKLobby(v);
       else if (want === 'k-end') buildKEnd(v);
       else buildKGame(v);
     }
     if (want === 'k-lobby') updateKLobby(v);
     else if (want === 'k-game') updateKGame(v);
+    // музыка как в Kahoot: в лобби — весёлая, во время вопроса — с тиканьем, на пьедестале — после фанфар
+    FX.music(v.phase === 'lobby' ? 'lobby' : (v.phase === 'q' ? 'think' : (v.phase === 'end' && kEnd && kEnd.done ? 'podium' : null)));
+  }
+  /* Пьедестал как в Kahoot: барабанная дробь — 3-е место, дробь — 2-е, длинная дробь — победитель и фанфары */
+  var kEnd = null;
+  function kEndClear() { if (kEnd) kEnd.timers.forEach(clearTimeout); kEnd = null; }
+  function kEndSchedule(n) { return n >= 3 ? { p3: 2.3, p2: 4.5, p1: 7.6 } : (n === 2 ? { p2: 1.8, p1: 4.7 } : { p1: 2.6 }); }
+  function kEndStart(n) {
+    kEndClear();
+    var sc = kEndSchedule(n);
+    kEnd = { timers: [], done: false };
+    var k = kEnd;
+    FX.play('kend', sc);
+    k.timers.push(setTimeout(function () { if (kEnd === k && built === 'k-end') FX.confetti({ count: 220, rain: true }); }, sc.p1 * 1000 + 80));
+    k.timers.push(setTimeout(function () { if (kEnd === k && built === 'k-end') FX.confetti({ count: 120, y: innerHeight * 0.3, power: 13 }); }, sc.p1 * 1000 + 900));
+    k.timers.push(setTimeout(function () { if (kEnd !== k) return; k.done = true; if (s && s.phase === 'end') FX.music('podium'); }, sc.p1 * 1000 + 2600));
   }
   function buildKLobby(v) {
     var url = UI.joinUrl(v.code);
@@ -873,14 +988,18 @@
   }
   function buildKEnd(v) {
     var P = v.players;
+    // в Kahoot места открываются по очереди под барабанную дробь; --d — когда появится элемент
+    var seq = s.kind === 'kahoot', sc = kEndSchedule(Math.min(3, P.length));
+    function d(x) { return seq ? ' style="--d:' + x.toFixed(2) + 's"' : ''; }
     var pod = [P[1], P[0], P[2]].map(function (p, k) {
       if (!p) return '<div class="kp empty"></div>';
       var place = [2, 1, 3][k];
-      return "<div class=\"kp kp" + place + "\">" + UI.avImg(p.av, 'av kp-av') + "<span class=\"kp-name\">" + esc(p.name) + "</span><span class=\"kp-score\">" + scoreTxt(p.score) + "</span><div class=\"kp-bar\">" + _t("<img src=\"img/ui/medal{0}.webp\" alt=\"{1} место\">", [place, place]) + "</div></div>";
+      return "<div class=\"kp kp" + place + "\"" + d(sc['p' + place] || 0) + ">" + UI.avImg(p.av, 'av kp-av') + "<span class=\"kp-name\">" + esc(p.name) + "</span><span class=\"kp-score\">" + scoreTxt(p.score) + "</span><div class=\"kp-bar\">" + _t("<img src=\"img/ui/medal{0}.webp\" alt=\"{1} место\">", [place, place]) + "</div></div>";
     }).join('');
     UI.screen('k-end',
-      "<div class=\"kh kh-end\">" + tools(v) + "<h1 class=\"kh-end-title\">" + (P[0] ? _t("Победитель: {0}!", [esc(P[0].name)]) : _t("Игра окончена")) + "</h1><div class=\"kh-end-row\"><div class=\"kh-end-left\"><div class=\"kh-podium\">" + pod + "</div>" + (P.length > 3 ? '<ol class="kh-rest" start="4">' + P.slice(3, 13).map(function (p) { return '<li>' + UI.avImg(p.av) + '<span>' + esc(p.name) + '</span><b>' + scoreTxt(p.score) + '</b></li>'; }).join('') + '</ol>' : '') + "</div><div class=\"win-video\" id=\"winVideo\"></div></div><div class=\"win-actions\"><button class=\"btn bz-primary btn-lg\" type=\"button\" id=\"againBtn\">" + _t("Играть ещё раз") + "</button><button class=\"btn bz-secondary\" type=\"button\" id=\"newBtn\">" + _t("Новая игра") + "</button><button class=\"btn bz-secondary\" type=\"button\" id=\"homeBtn\">" + _t("На главную") + "</button></div></div>");
+      "<div class=\"kh kh-end" + (seq ? ' kseq' : '') + "\">" + tools(v) + (seq ? '<p class="kh-drum"' + d(sc.p1) + '>' + _t("Кто же победил?") + '</p>' : '') + "<h1 class=\"kh-end-title\"" + d(sc.p1 + 0.25) + ">" + (P[0] ? _t("Победитель: {0}!", [esc(P[0].name)]) : _t("Игра окончена")) + "</h1><div class=\"kh-end-row\"><div class=\"kh-end-left\"><div class=\"kh-podium\">" + pod + "</div>" + (P.length > 3 ? '<ol class="kh-rest" start="4"' + d(sc.p1 + 0.9) + '>' + P.slice(3, 13).map(function (p) { return '<li>' + UI.avImg(p.av) + '<span>' + esc(p.name) + '</span><b>' + scoreTxt(p.score) + '</b></li>'; }).join('') + '</ol>' : '') + "</div><div class=\"win-video\" id=\"winVideo\"" + d(sc.p1 + 1.3) + "></div></div><div class=\"win-actions\"><button class=\"btn bz-primary btn-lg\" type=\"button\" id=\"againBtn\">" + _t("Играть ещё раз") + "</button><button class=\"btn bz-secondary\" type=\"button\" id=\"newBtn\">" + _t("Новая игра") + "</button><button class=\"btn bz-secondary\" type=\"button\" id=\"homeBtn\">" + _t("На главную") + "</button></div></div>");
     bindTop(UI.$('.kh .bz-tools'));
+    if (seq) kEndStart(Math.min(3, P.length));
     UI.winVideo(UI.$('#winVideo'), s.cfg.winVideo);
     UI.$('#againBtn').addEventListener('click', function () { H.act({ type: 'restart' }); });
     UI.$('#newBtn').addEventListener('click', function () { H.clearSave(); closePlayers(); s = null; H.stop(); UI.setup(); });
