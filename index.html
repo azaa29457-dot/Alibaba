@@ -34,13 +34,15 @@
   <script src="data/russian-literature-7.js"></script>
   <script src="data/russian-language-7.js"></script>
   <script src="data/informatics-7.js"></script>
+  <script src="data/algebra-7.js"></script>
+  <script src="data/geometry-7.js"></script>
   <!-- Дополнительные курсы (group: 'extra') -->
   <script src="data/english-elem.js"></script>
   <script src="data/english-pre.js"></script>
   <script src="data/english-c2.js"></script>
   <!-- Казахские вопросы: грузятся только когда выбран казахский (ҚАЗ). Список — FB.KK_FILES. -->
   <script>
-    FB.KK_FILES = ['kz-history-7', 'biology-7', 'geography-7', 'physics-7', 'informatics-7', 'world-history-7'];
+    FB.KK_FILES = ['kz-history-7', 'biology-7', 'geography-7', 'physics-7', 'informatics-7', 'world-history-7', 'algebra-7', 'geometry-7'];
     if (FB.I18N.lang === 'kk') FB.KK_FILES.forEach(function (f) { document.write('<script src="data/kk/' + f + '.js"><\/script>'); });
   </script>
   <!-- ===== конец списка предметов ===== -->
