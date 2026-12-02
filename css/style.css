@@ -1877,3 +1877,25 @@ img.kp-av { width: clamp(56px, 8vh, 84px); height: auto; animation: popIn .6s cu
 @keyframes drumPulse { from { transform: scale(1); } to { transform: scale(1.06); } }
 @keyframes drumOut { to { opacity: 0; visibility: hidden; } }
 .kh-end { position: relative; }
+/* Телефон: Baamboozle создаётся только на компьютере */
+.mode.off { opacity: .45; cursor: not-allowed; filter: grayscale(.6); }
+.mode .mode-note { display: block; font-size: .72rem; font-weight: 700; line-height: 1.2; margin-top: 2px; }
+/* Лобби Kahoot/Blooket/«Предатель», когда игру ведут с телефона */
+@media (max-width: 560px) {
+  .kh-bar { flex-wrap: wrap; justify-content: center; gap: 10px; padding: 12px; }
+  .kh-name { order: -1; flex-basis: 100%; }
+  .kh-start { font-size: 1.15rem; padding: .6em 1.5em; }
+  .kh-count b { font-size: 1.6rem; }
+}
+/* Игру ведут с телефона: кнопки управления — строкой сверху, а не колонкой поверх экрана */
+@media (max-width: 560px) {
+  .kh > .bz-tools { position: static; flex-direction: row; justify-content: flex-end; flex-wrap: wrap; gap: 8px; padding: 8px 10px 0; }
+  .kh-pinbar { max-width: calc(100% - 24px); margin: 8px auto 0; padding: 10px 14px; }
+  .kh-qbar { width: calc(100% - 24px); margin-top: 8px; }
+  .bk-top { grid-template-columns: 1fr auto; gap: 10px; padding: 8px 12px 0; }
+  .bk-clock { font-size: 30px; padding: 4px 16px 4px 8px; }
+  .bk-title img { width: 40px; }
+  .bk-main { padding: 10px 12px; gap: 12px; }
+  .bk-ctl { position: sticky; bottom: 0; z-index: 5; justify-content: center; padding: 10px 12px 12px; background: linear-gradient(180deg, transparent, rgba(0, 0, 0, .35)); }
+  .kh-end { padding-top: 0; }
+}

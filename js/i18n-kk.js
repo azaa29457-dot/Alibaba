@@ -712,6 +712,7 @@
  "Включить музыку": "Музыканы қосу",
  "Музыка": "Музыка",
  "Кто же победил?": "Кім жеңді екен?",
+ "только на компьютере": "тек компьютерде",
  "<button class=\"bz-btn\" data-act=\"full\" type=\"button\" aria-label=\"Во весь экран\" title=\"Во весь экран (F)\">": "<button class=\"bz-btn\" data-act=\"full\" type=\"button\" aria-label=\"Толық экран\" title=\"Толық экран (F)\">"
 });
 })(typeof window !== 'undefined' ? window : globalThis);

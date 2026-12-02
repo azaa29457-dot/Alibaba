@@ -18,7 +18,8 @@
     var id = E.AVATARS.indexOf(av) >= 0 ? av : 'cat';
     return '<img class="' + (cls || 'av') + '" src="img/av/' + id + '.webp" alt="' + UI.esc(E.AVATAR_NAMES[id] || '') + '" draggable="false">';
   };
-  /* Телефон: только вход в игру по коду, создавать игры нельзя */
+  /* Телефон: можно войти в игру по коду и создать игру Kahoot, Blooket или «Предатель».
+     Baamboozle — только на компьютере или большом экране: там всё поле с плитками видно классу. */
   UI.isPhone = function () {
     var ua = navigator.userAgent || '';
     var mobileUA = /Android.+Mobile|iPhone|iPod|Windows Phone|Mobile Safari/i.test(ua) && !/iPad|Tablet/i.test(ua);
@@ -262,9 +263,9 @@
     var qCount = FB.subjects.reduce(function (a, s) { return a + s.topics.reduce(function (b, t) { return b + t.q.length; }, 0); }, 0);
     UI.applyTheme(UI.savedTheme());
     var phone = UI.isPhone();
-    if (phone) hostSave = null;
+    if (phone && hostSave && !hostSave.phoneOk) hostSave = null; // незаконченный Baamboozle продолжают на компьютере
     var html =
-      "<div class=\"home" + (phone ? ' is-phone' : '') + "\"><header class=\"nav\">" + _t("<a class=\"nav-logo\" href=\"#\" data-nav=\"top\" aria-label=\"Alibaba — на главную\">{0}</a>", [UI.wordmark('wordmark-nav')]) + _t("<nav class=\"nav-links\" aria-label=\"Разделы\">") + _t("{0}<a href=\"#how\" data-nav=\"how\">Как играть</a>", [(phone ? '' : _t("<a href=\"#topics\" data-nav=\"topics\">Темы</a>"))]) + "</nav><div class=\"nav-cta\">" + UI.langSwitch() + "<button type=\"button\" class=\"btn btn-ghost btn-small\" data-nav=\"code\">" + _t("Ввести код") + "</button>" + (phone ? '' : _t("<button type=\"button\" class=\"btn btn-yellow btn-small\" id=\"createBtnNav\">Создать игру</button>")) + "</div></header>" + (hostSave ? "<div class=\"resume-bar\">" + _t("<span>У вас есть незаконченная игра «{0}» — {1}.</span><span class=\"resume-btns\">", [UI.esc(hostSave.title), (hostSave.text || _t("осталось {0} {1}", [hostSave.left, UI.plural(hostSave.left, 'плитка', 'плитки', 'плиток')]))]) + "<button class=\"btn btn-small btn-yellow\" id=\"resumeBtn\" type=\"button\">" + _t("Продолжить") + "</button><button class=\"btn btn-small btn-ghost\" id=\"dropBtn\" type=\"button\">" + _t("Удалить") + "</button></span></div>" : '') + "<section class=\"hero\"><div class=\"hero-text\">" + UI.wordmark('wordmark-xl drop') + "<p class=\"hero-lead\">" + _t("Командная викторина для урока. Разделитесь на команды, открывайте плитки, отвечайте и ловите бонусы.") + "</p><form class=\"joinbar\" id=\"joinForm\" autocomplete=\"off\" novalidate><label class=\"sr-only\" for=\"codeInput\">" + _t("Код игры") + _t("</label><input id=\"codeInput\" class=\"code-input\" inputmode=\"numeric\" pattern=\"[0-9 ]*\" maxlength=\"7\" placeholder=\"Код игры\" aria-describedby=\"joinErr\"><button class=\"btn btn-yellow btn-lg\" type=\"submit\">") + _t("Войти") + "</button></form><p class=\"form-err\" id=\"joinErr\" role=\"alert\"></p><div class=\"hero-actions\">" + (phone ? '' : _t("<button class=\"btn btn-white btn-lg\" id=\"createBtn\" type=\"button\">Создать игру</button>")) + (plSave ? "<button class=\"btn btn-ghost\" type=\"button\" id=\"rejoinBtn\">" + _t("Вернуться в игру {0}", [UI.esc(UI.fmtCode(plSave.code))]) + "</button>" : '') + "</div><ul class=\"hero-facts\"><li><b>" + qCount + "</b> " + UI.plural(qCount, 'вопрос', 'вопроса', 'вопросов') + "</li><li><b>" + topicCount + "</b> " + UI.plural(topicCount, 'тема', 'темы', 'тем') + "</li><li>" + _t("<b>15</b> бонусов") + "</li></ul></div><div class=\"hero-art\">" + heroBoard() + "</div></section>" + (phone ? '' : "<section class=\"lib-wrap\" id=\"topics\"><div class=\"lib-head\"><h2 class=\"sec-h\">" + _t("Выберите тему и играйте") + "</h2><div class=\"search lib-search\">" + UI.SEARCH_ICO + _t("<input type=\"search\" id=\"homeSearch\" placeholder=\"Поиск по темам и вопросам\" aria-label=\"Поиск темы\"></div></div>") + (subjCount > 1 ? libChips() : '') + "<div id=\"libArea\">" + homeTopicCards('') + "</div></section>") + "<section class=\"how-wrap\" id=\"how\"><h2 class=\"sec-h\">" + _t("Как играть") + "</h2><ol class=\"how\"><li>" + _t("<b>Создайте игру</b><span>Выберите предмет и темы, количество команд, таймер, фон и бонусы.</span>") + "</li><li>" + _t("<b>Разделитесь на команды</b><span>Отвечайте вслух у доски — или заходите с телефонов по коду с экрана.</span>") + "</li><li>" + _t("<b>Открывайте плитки</b><span>Лёгкий вопрос — 10 очков, средний — 15, сложный — 20. За некоторыми плитками прячутся бонусы.</span>") + "</li></ol></section><footer class=\"foot\">" + _t("Alibaba — командная викторина. В базе: {0}.<span class=\"foot-copy\">© 2026 azaa29457-dot. Все права защищены. Копировать сайт и вопросы без разрешения автора нельзя.</span>", [FB.subjects.map(function (s) { return UI.esc(s.title + (s.grade ? ' ' + s.grade : '')); }).join(', ')]) + "</footer></div>";
+      "<div class=\"home" + (phone ? ' is-phone' : '') + "\"><header class=\"nav\">" + _t("<a class=\"nav-logo\" href=\"#\" data-nav=\"top\" aria-label=\"Alibaba — на главную\">{0}</a>", [UI.wordmark('wordmark-nav')]) + _t("<nav class=\"nav-links\" aria-label=\"Разделы\">") + _t("{0}<a href=\"#how\" data-nav=\"how\">Как играть</a>", [(phone ? '' : _t("<a href=\"#topics\" data-nav=\"topics\">Темы</a>"))]) + "</nav><div class=\"nav-cta\">" + UI.langSwitch() + "<button type=\"button\" class=\"btn btn-ghost btn-small\" data-nav=\"code\">" + _t("Ввести код") + "</button>" + _t("<button type=\"button\" class=\"btn btn-yellow btn-small\" id=\"createBtnNav\">Создать игру</button>") + "</div></header>" + (hostSave ? "<div class=\"resume-bar\">" + _t("<span>У вас есть незаконченная игра «{0}» — {1}.</span><span class=\"resume-btns\">", [UI.esc(hostSave.title), (hostSave.text || _t("осталось {0} {1}", [hostSave.left, UI.plural(hostSave.left, 'плитка', 'плитки', 'плиток')]))]) + "<button class=\"btn btn-small btn-yellow\" id=\"resumeBtn\" type=\"button\">" + _t("Продолжить") + "</button><button class=\"btn btn-small btn-ghost\" id=\"dropBtn\" type=\"button\">" + _t("Удалить") + "</button></span></div>" : '') + "<section class=\"hero\"><div class=\"hero-text\">" + UI.wordmark('wordmark-xl drop') + "<p class=\"hero-lead\">" + _t("Командная викторина для урока. Разделитесь на команды, открывайте плитки, отвечайте и ловите бонусы.") + "</p><form class=\"joinbar\" id=\"joinForm\" autocomplete=\"off\" novalidate><label class=\"sr-only\" for=\"codeInput\">" + _t("Код игры") + _t("</label><input id=\"codeInput\" class=\"code-input\" inputmode=\"numeric\" pattern=\"[0-9 ]*\" maxlength=\"7\" placeholder=\"Код игры\" aria-describedby=\"joinErr\"><button class=\"btn btn-yellow btn-lg\" type=\"submit\">") + _t("Войти") + "</button></form><p class=\"form-err\" id=\"joinErr\" role=\"alert\"></p><div class=\"hero-actions\">" + _t("<button class=\"btn btn-white btn-lg\" id=\"createBtn\" type=\"button\">Создать игру</button>") + (plSave ? "<button class=\"btn btn-ghost\" type=\"button\" id=\"rejoinBtn\">" + _t("Вернуться в игру {0}", [UI.esc(UI.fmtCode(plSave.code))]) + "</button>" : '') + "</div><ul class=\"hero-facts\"><li><b>" + qCount + "</b> " + UI.plural(qCount, 'вопрос', 'вопроса', 'вопросов') + "</li><li><b>" + topicCount + "</b> " + UI.plural(topicCount, 'тема', 'темы', 'тем') + "</li><li>" + _t("<b>15</b> бонусов") + "</li></ul></div><div class=\"hero-art\">" + heroBoard() + "</div></section>" + (phone ? '' : "<section class=\"lib-wrap\" id=\"topics\"><div class=\"lib-head\"><h2 class=\"sec-h\">" + _t("Выберите тему и играйте") + "</h2><div class=\"search lib-search\">" + UI.SEARCH_ICO + _t("<input type=\"search\" id=\"homeSearch\" placeholder=\"Поиск по темам и вопросам\" aria-label=\"Поиск темы\"></div></div>") + (subjCount > 1 ? libChips() : '') + "<div id=\"libArea\">" + homeTopicCards('') + "</div></section>") + "<section class=\"how-wrap\" id=\"how\"><h2 class=\"sec-h\">" + _t("Как играть") + "</h2><ol class=\"how\"><li>" + _t("<b>Создайте игру</b><span>Выберите предмет и темы, количество команд, таймер, фон и бонусы.</span>") + "</li><li>" + _t("<b>Разделитесь на команды</b><span>Отвечайте вслух у доски — или заходите с телефонов по коду с экрана.</span>") + "</li><li>" + _t("<b>Открывайте плитки</b><span>Лёгкий вопрос — 10 очков, средний — 15, сложный — 20. За некоторыми плитками прячутся бонусы.</span>") + "</li></ol></section><footer class=\"foot\">" + _t("Alibaba — командная викторина. В базе: {0}.<span class=\"foot-copy\">© 2026 azaa29457-dot. Все права защищены. Копировать сайт и вопросы без разрешения автора нельзя.</span>", [FB.subjects.map(function (s) { return UI.esc(s.title + (s.grade ? ' ' + s.grade : '')); }).join(', ')]) + "</footer></div>";
     UI.screen('home', html);
     var input = UI.$('#codeInput');
     if (opts.code) input.value = UI.fmtCode(opts.code);
@@ -284,10 +285,8 @@
     var rj = UI.$('#rejoinBtn');
     if (rj) rj.addEventListener('click', function () { FB.FX.unlock(); FB.Player.start(plSave.code); });
     function create() { FB.FX.unlock(); UI.setup(); }
-    if (!phone) {
-      UI.$('#createBtn').addEventListener('click', create);
-      UI.$('#createBtnNav').addEventListener('click', create);
-    }
+    UI.$('#createBtn').addEventListener('click', create);
+    UI.$('#createBtnNav').addEventListener('click', create);
     UI.$('.nav').addEventListener('click', function (e) {
       var a = e.target.closest('[data-nav]');
       if (!a) return;
@@ -355,6 +354,7 @@
     if (!out.powerIds.length) out.powerIds = E.PRESETS.classic.slice();
     if ([2, 3, 4].indexOf(out.teamCount) < 0) out.teamCount = 2;
     if (['screen', 'blooket', 'traitor'].indexOf(out.mode) < 0) out.mode = 'kahoot';
+    if (out.mode === 'screen' && UI.isPhone()) out.mode = 'kahoot'; // на телефоне Baamboozle не создаётся
     if (out.traitors !== 2) out.traitors = 1;
     if (FB.Traitor && FB.Traitor.PER_DAY.indexOf(out.perDay) < 0) out.perDay = 5;
     if (!FB.Blooket || !FB.Blooket.GAMES[out.bgame]) out.bgame = 'gold';
@@ -365,7 +365,6 @@
   function subjectById(id) { return FB.subjects.filter(function (x) { return x.id === id; })[0] || null; }
 
   UI.setup = function (startStep, preselect) {
-    if (UI.isPhone()) { UI.home(); return; }
     S = {
       step: startStep || 1,
       subjectId: FB.subjects.length === 1 ? FB.subjects[0].id : null,
@@ -559,9 +558,9 @@
     if (c.mode === 'traitor' && !trOk) { c.mode = 'kahoot'; saveCfg(); }
     var isK = c.mode === 'kahoot', isB = c.mode === 'blooket', isT = c.mode === 'traitor';
     var modes = [['screen', 'Baamboozle', 'screen'], ['kahoot', 'Kahoot', 'phones'], ['blooket', 'Blooket', 'blooket'], ['traitor', _t("Предатель"), 'traitor']].filter(function (m) { return m[0] !== 'traitor' || trOk; }).map(function (m) {
-      var on = c.mode === m[0];
-      return '<button type="button" role="radio" aria-checked="' + on + '" class="mode' + (on ? ' on' : '') + '" data-mode="' + m[0] + '">' +
-        '<img src="' + (m[0] === 'traitor' ? 'img/tr/traitor.svg' : 'img/ui/' + m[2] + '.webp') + '" alt="" draggable="false"><b>' + m[1] + '</b></button>';
+      var on = c.mode === m[0], off = m[0] === 'screen' && UI.isPhone();
+      return '<button type="button" role="radio" aria-checked="' + on + '" class="mode' + (on ? ' on' : '') + (off ? ' off' : '') + '" data-mode="' + m[0] + '"' + (off ? ' disabled' : '') + '>' +
+        '<img src="' + (m[0] === 'traitor' ? 'img/tr/traitor.svg' : 'img/ui/' + m[2] + '.webp') + '" alt="" draggable="false"><b>' + m[1] + '</b>' + (off ? '<small class="mode-note">' + _t("только на компьютере") + '</small>' : '') + '</button>';
     }).join('');
     var BL = FB.Blooket;
     var bgames = isB ? BL.ORDER.map(function (id) {

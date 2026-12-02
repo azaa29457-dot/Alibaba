@@ -21,6 +21,8 @@
   var lastTickSec = null;
 
   /* ---------- Сохранение ---------- */
+  /* Какие игры можно вести с телефона: все, кроме Baamboozle (там нужен большой экран) */
+  function phoneOk(kind) { return kind === 'kahoot' || kind === 'blooket' || kind === 'traitor'; }
   H.savedGame = function () {
     var g = UI.store.get('alibaba.host', null);
     if (!g || !g.s || g.s.phase === 'end') return null;
@@ -28,16 +30,16 @@
     if (g.s.kind === 'kahoot') {
       if (!g.s.qs) return null;
       var kl = FB.Kahoot.left(g.s);
-      return { title: g.s.cfg.title, left: kl, text: _t("осталось {0} {1}", [kl, UI.plural(kl, 'вопрос', 'вопроса', 'вопросов')]) };
+      return { phoneOk: true, title: g.s.cfg.title, left: kl, text: _t("осталось {0} {1}", [kl, UI.plural(kl, 'вопрос', 'вопроса', 'вопросов')]) };
     }
     if (g.s.kind === 'blooket') {
       if (!g.s.pool) return null;
       var bm = g.s.phase === 'play' ? Math.max(1, Math.ceil((g.s.ends - (g.t || 0)) / 60000)) : 0;
-      return { title: g.s.cfg.title, left: bm, text: bm ? _t("осталось около {0} мин", [bm]) : _t("игра ещё не началась") };
+      return { phoneOk: true, title: g.s.cfg.title, left: bm, text: bm ? _t("осталось около {0} мин", [bm]) : _t("игра ещё не началась") };
     }
     if (g.s.kind === 'traitor') {
       if (!g.s.pool) return null;
-      return { title: g.s.cfg.title, left: 1, text: g.s.day ? _t("идёт день {0}", [g.s.day]) : _t("игра ещё не началась") };
+      return { phoneOk: true, title: g.s.cfg.title, left: 1, text: g.s.day ? _t("идёт день {0}", [g.s.day]) : _t("игра ещё не началась") };
     }
     return g.s.tiles ? { title: g.s.cfg.title, left: E.leftTiles(g.s) } : null;
   };
@@ -50,7 +52,7 @@
 
   /* ---------- Запуск ---------- */
   H.create = function (cfg) {
-    if (UI.isPhone()) { UI.home(); return; }
+    if (UI.isPhone() && !phoneOk(cfg.mode)) { UI.home(); return; } // Baamboozle — только на большом экране
     H.stop();
     if (isNetMode(cfg.mode)) cfg.code = FB.Net.makeCode();
     s = cfg.mode === 'kahoot' ? FB.Kahoot.create(cfg, Date.now()) :
@@ -60,9 +62,9 @@
     begin(false);
   };
   H.resume = function () {
-    if (UI.isPhone()) { UI.home(); return; }
     var g = UI.store.get('alibaba.host', null);
     if (!g || !g.s) { UI.home(); return; }
+    if (UI.isPhone() && !phoneOk(g.s.kind)) { UI.home(); return; }
     H.stop();
     s = g.s;
     Object.keys(s.players || {}).forEach(function (k) { s.players[k].online = false; });
