@@ -15,7 +15,7 @@ FB.addSubject({
   color: '#00A3C4',
   topics: [
     {
-      id: 'kz-p1', icon: '🗣️', img: 'img/topics/kz-p1.webp',
+      id: 'kaz-p1', icon: '🗣️', img: 'img/topics/kaz-p1.webp',
       title: 'Көп тіл білгім келеді',
       tags: 'көп тіл білгім келеді',
       q: [
@@ -38,7 +38,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p2', icon: '🏅', img: 'img/topics/kz-p2.webp',
+      id: 'kaz-p2', icon: '🏅', img: 'img/topics/kaz-p2.webp',
       title: 'Талаптыға нұр жауар',
       tags: 'талаптыға нұр жауар',
       q: [
@@ -61,7 +61,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p3', icon: '📜', img: 'img/topics/kz-p3.webp',
+      id: 'kaz-p3', icon: '📜', img: 'img/topics/kaz-p3.webp',
       title: '«Қазақ тілі» өлеңі',
       tags: 'қазақ тілі өлеңі',
       q: [
@@ -84,7 +84,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p4', icon: '👨‍👩‍👧‍👦', img: 'img/topics/kz-p4.webp',
+      id: 'kaz-p4', icon: '👨‍👩‍👧‍👦', img: 'img/topics/kaz-p4.webp',
       title: 'Біз отбасымызбен мемлекеттік тілде сөйлейміз',
       tags: 'біз отбасымызбен мемлекеттік тілде сөйлейміз',
       q: [
@@ -107,7 +107,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p5', icon: '🤝', img: 'img/topics/kz-p5.webp',
+      id: 'kaz-p5', icon: '🤝', img: 'img/topics/kaz-p5.webp',
       title: 'Тіл табыса білу — өнер',
       tags: 'тіл табыса білу өнер',
       q: [
@@ -130,7 +130,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p6', icon: '⏰', img: 'img/topics/kz-p6.webp',
+      id: 'kaz-p6', icon: '⏰', img: 'img/topics/kaz-p6.webp',
       title: 'Уақыт — сый',
       tags: 'уақыт сый',
       q: [
@@ -153,7 +153,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p7', icon: '⌛', img: 'img/topics/kz-p7.webp',
+      id: 'kaz-p7', icon: '⌛', img: 'img/topics/kaz-p7.webp',
       title: 'Уақыттың бос өткені',
       tags: 'уақыттың бос өткені',
       q: [
@@ -176,7 +176,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p8', icon: '📅', img: 'img/topics/kz-p8.webp',
+      id: 'kaz-p8', icon: '📅', img: 'img/topics/kaz-p8.webp',
       title: 'Уақытты бағалайсың ба?',
       tags: 'уақытты бағалайсың ба',
       q: [
@@ -199,7 +199,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p9', icon: '🌊', img: 'img/topics/kz-p9.webp',
+      id: 'kaz-p9', icon: '🌊', img: 'img/topics/kaz-p9.webp',
       title: 'Өмір, дүние дегенің ағып жатқан су екен...',
       tags: 'өмір дүние дегенің ағып жатқан су екен',
       q: [
@@ -222,7 +222,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p10', icon: '🕰️', img: 'img/topics/kz-p10.webp',
+      id: 'kaz-p10', icon: '🕰️', img: 'img/topics/kaz-p10.webp',
       title: 'Бір минут — бір кісінің өмірі',
       tags: 'бір минут бір кісінің өмірі',
       q: [
@@ -245,7 +245,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p11', icon: '🌍', img: 'img/topics/kz-p11.webp',
+      id: 'kaz-p11', icon: '🌍', img: 'img/topics/kaz-p11.webp',
       title: 'Ғаламдық экология мәселелері',
       tags: 'ғаламдық экология мәселелері',
       q: [
@@ -268,7 +268,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p12', icon: '♻️', img: 'img/topics/kz-p12.webp',
+      id: 'kaz-p12', icon: '♻️', img: 'img/topics/kaz-p12.webp',
       title: 'Экологиялық сауаттылық',
       tags: 'экологиялық сауаттылық',
       q: [
@@ -291,7 +291,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p13', icon: '💧', img: 'img/topics/kz-p13.webp',
+      id: 'kaz-p13', icon: '💧', img: 'img/topics/kaz-p13.webp',
       title: 'Ауызсу қоры не себепті азаятынын білесің бе?',
       tags: 'ауызсу қоры не себепті азаятынын білесің бе',
       q: [
@@ -314,7 +314,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p14', icon: '🏝️', img: 'img/topics/kz-p14.webp',
+      id: 'kaz-p14', icon: '🏝️', img: 'img/topics/kaz-p14.webp',
       title: 'Д. Дефо «Робинзон Крузо» (үзінді)',
       tags: 'д дефо робинзон крузо үзінді',
       q: [
@@ -337,7 +337,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p15', icon: '🐎', img: 'img/topics/kz-p15.webp',
+      id: 'kaz-p15', icon: '🐎', img: 'img/topics/kaz-p15.webp',
       title: 'Ұлы Дала өркениеті',
       tags: 'ұлы дала өркениеті',
       q: [
@@ -360,7 +360,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p16', icon: '🏛️', img: 'img/topics/kz-p16.webp',
+      id: 'kaz-p16', icon: '🏛️', img: 'img/topics/kaz-p16.webp',
       title: 'Отырар — өркениет ордасы',
       tags: 'отырар өркениет ордасы',
       q: [
@@ -383,7 +383,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p17', icon: '🐫', img: 'img/topics/kz-p17.webp',
+      id: 'kaz-p17', icon: '🐫', img: 'img/topics/kaz-p17.webp',
       title: 'Ұлы Жібек жолы',
       tags: 'ұлы жібек жолы',
       q: [
@@ -406,7 +406,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p18', icon: '🐉', img: 'img/topics/kz-p18.webp',
+      id: 'kaz-p18', icon: '🐉', img: 'img/topics/kaz-p18.webp',
       title: 'Б. Ұзақов «Жантаза»',
       tags: 'б ұзақов жантаза',
       q: [
@@ -429,7 +429,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p19', icon: '🏞️', img: 'img/topics/kz-p19.webp',
+      id: 'kaz-p19', icon: '🏞️', img: 'img/topics/kaz-p19.webp',
       title: '«Туған жер» бағдарламасы туралы не білеміз?',
       tags: 'туған жер бағдарламасы туралы не білеміз',
       q: [
@@ -452,7 +452,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p20', icon: '📺', img: 'img/topics/kz-p20.webp',
+      id: 'kaz-p20', icon: '📺', img: 'img/topics/kaz-p20.webp',
       title: 'Туған өлке туралы телехабарлар',
       tags: 'туған өлке туралы телехабарлар',
       q: [
@@ -475,7 +475,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p21', icon: '🕌', img: 'img/topics/kz-p21.webp',
+      id: 'kaz-p21', icon: '🕌', img: 'img/topics/kaz-p21.webp',
       title: 'Туған өлкедегі киелі жерлер',
       tags: 'туған өлкедегі киелі жерлер',
       q: [
@@ -498,7 +498,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p22', icon: '🏋️', img: 'img/topics/kz-p22.webp',
+      id: 'kaz-p22', icon: '🏋️', img: 'img/topics/kaz-p22.webp',
       title: 'Спорт — денсаулық кепілі',
       tags: 'спорт денсаулық кепілі',
       q: [
@@ -521,7 +521,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p23', icon: '🌾', img: 'img/topics/kz-p23.webp',
+      id: 'kaz-p23', icon: '🌾', img: 'img/topics/kaz-p23.webp',
       title: 'Еңбек мұратқа жеткізер',
       tags: 'еңбек мұратқа жеткізер',
       q: [
@@ -544,7 +544,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p24', icon: '💪', img: 'img/topics/kz-p24.webp',
+      id: 'kaz-p24', icon: '💪', img: 'img/topics/kaz-p24.webp',
       title: 'Еңбек етсең ерінбей',
       tags: 'еңбек етсең ерінбей',
       q: [
@@ -567,7 +567,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p25', icon: '🥇', img: 'img/topics/kz-p25.webp',
+      id: 'kaz-p25', icon: '🥇', img: 'img/topics/kaz-p25.webp',
       title: 'Еңбекпен келген жеңіс',
       tags: 'еңбекпен келген жеңіс',
       q: [
@@ -590,7 +590,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p26', icon: '👔', img: 'img/topics/kz-p26.webp',
+      id: 'kaz-p26', icon: '👔', img: 'img/topics/kaz-p26.webp',
       title: 'Киім кию мәдениеті',
       tags: 'киім кию мәдениеті',
       q: [
@@ -613,7 +613,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p27', icon: '👗', img: 'img/topics/kz-p27.webp',
+      id: 'kaz-p27', icon: '👗', img: 'img/topics/kaz-p27.webp',
       title: 'Жарасымды да сәнді киінеміз',
       tags: 'жарасымды да сәнді киінеміз',
       q: [
@@ -636,7 +636,7 @@ FB.addSubject({
       ]
     },
     {
-      id: 'kz-p28', icon: '🎻', img: 'img/topics/kz-p28.webp',
+      id: 'kaz-p28', icon: '🎻', img: 'img/topics/kaz-p28.webp',
       title: 'Ақан сері Қорамсаұлы «Жігіт сипаты», «Қыз сипаты»',
       tags: 'ақан сері қорамсаұлы жігіт сипаты қыз сипаты',
       q: [
