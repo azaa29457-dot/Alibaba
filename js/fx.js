@@ -341,15 +341,18 @@
       osc({ t: t + 0.55, f: 220, to: 1100, slideT: 0.25, dur: 0.3, type: 'sine', vol: 0.2 });
       for (var i = 0; i < 4; i++) coin(t + 0.85 + i * 0.09, 0.03);
     },
-    // ⚡ Others lose 5–25: электрический разряд
+    // 🦈 Others lose 5–25: акула — всплеск, два «клац» и вода уходит вниз
     zap: function (t) {
-      for (var i = 0; i < 6; i++) {
-        osc({ t: t + i * 0.07, f: 2200 - i * 120, to: 90, slideT: 0.06, dur: 0.07, type: 'sawtooth', vol: 0.09, a: 0.001 });
-        noise({ t: t + i * 0.07 + 0.01, dur: 0.04, vol: 0.12, ft: 'highpass', f: 3500 });
-      }
-      osc({ t: t + 0.45, f: 60, dur: 0.5, type: 'sawtooth', vol: 0.08, lp: 900, vib: 30, vibDepth: 10 });
+      whoosh(t, 0.35, 600, 2400, 0.16);
+      noise({ t: t + 0.05, dur: 0.5, vol: 0.12, ft: 'lowpass', f: 2600, to: 400, a: 0.01 });
+      [0.32, 0.5].forEach(function (d) {
+        osc({ t: t + d, f: 190, to: 70, slideT: 0.08, dur: 0.12, type: 'square', vol: 0.12, a: 0.001, lp: 1400 });
+        noise({ t: t + d, dur: 0.06, vol: 0.2, ft: 'highpass', f: 1800 });
+      });
+      osc({ t: t + 0.62, f: 140, to: 45, slideT: 0.6, dur: 0.7, type: 'sawtooth', vol: 0.09, lp: 700, a: 0.02 });
+      for (var i = 0; i < 5; i++) osc({ t: t + 0.7 + i * 0.07, f: 900 + i * 260, to: 1500 + i * 300, slideT: 0.05, dur: 0.06, type: 'sine', vol: 0.05, a: 0.002 });
     },
-    // 🔄 Swap points: качели — пружинки туда-сюда
+    // ⚖️ Swap points: качели — пружинки туда-сюда
     swap: function (t) { [0, 1, 0, 1].forEach(function (k, i) { boing(t + i * 0.2, k ? 660 : 440, 0.2); }); },
     // 💖 Other team wins 5–25: арфа и тёплый аккорд
     heart: function (t) {

@@ -195,7 +195,7 @@
     if (net) { net.sendTo(pid, { t: 'kicked', to: pid }); net.broadcast({ t: 'kicked', to: pid }); }
     H.act({ type: 'kick', pid: pid });
   }
-  var BK_MOVES = ['answer', 'next', 'pick', 'target', 'guess', 'setpass', 'cast'];
+  var BK_MOVES = ['answer', 'next', 'pick', 'target', 'guess', 'setpass', 'cast', 'bt'];
   var TR_MOVES = ['open', 'answer', 'back', 'choose', 'vote'];
 
   function onMsg(pid, m, via) {
@@ -219,6 +219,7 @@
       case 'vote': H.act({ type: 'vote', pid: pid, opt: Number(m.opt) }); break;
       case 'answer': H.act({ type: 'answer', pid: pid, opt: Number(m.opt) }); break;
       case 'target': if (p) H.act({ type: 'target', target: Number(m.target), team: p.team }); break;
+      case 'bpick': if (p && s.kind === 'kahoot') H.act({ type: 'bpick', pid: pid, target: String(m.target || '') }); break;
       case 'bye': H.act({ type: 'online', pid: pid, on: false }); break;
       case 'sync': net.sendTo(pid, { t: 'state', s: G().view(s) }); sendMe([pid]); break;
       case 'bk':
@@ -274,6 +275,7 @@
     if (s && s.kind === 'kahoot') {
       if (s.phase === 'get' && Date.now() >= s.until) { H.act({ type: 'tick' }); return; }
       if ((s.phase === 'res' || s.phase === 'board') && s.until && Date.now() >= s.until) { H.act({ type: 'tick' }); return; }
+      if (s.phase === 'bonus' && s.bonus && ((s.bonus.pickUntil && Date.now() >= s.bonus.pickUntil) || (s.until && Date.now() >= s.until))) { H.act({ type: 'tick' }); return; }
       if (s.phase === 'q') {
         var rk = s.cur.deadline - Date.now();
         if (rk <= 0) { H.act({ type: 'tick' }); return; }
@@ -319,7 +321,7 @@
           break;
         case 'wrong': FX.play('wrong'); break;
         case 'timeup': FX.play('timeup'); break;
-        // бонус: звуки и анимация — в pStart/pEffect (карточка бонуса), здесь ничего
+        // бонус: звуки и анимация — в pStart (карточка бонуса), здесь ничего
         case 'turn': if (s && s.kind !== 'kahoot' && s.kind !== 'blooket' && s.kind !== 'traitor') setTimeout(function () { FX.play('turn'); }, 120); break;
         case 'join': FX.play('join'); break;
         case 'vote': FX.play('vote'); break;
@@ -332,10 +334,22 @@
         case 'kres': FX.play('kres'); break;
         case 'kget': FX.play('kget'); break;
         case 'kboard': FX.play('kboard'); break;
+        case 'kbonus':
+          FX.play('open');
+          setTimeout(function () {
+            var c = document.querySelector('.kb .bzc');
+            if (!c || !s || s.phase !== 'bonus') return;
+            c.classList.add('pw-go');
+            FX.play('pw_' + e.id);
+            H.pBurst(e.id, c.querySelector('.bzc-box'));
+          }, 260);
+          break;
+        case 'kbonusfx': setTimeout(function () { if (e.d) FX.play(e.d > 0 ? 'countUp' : 'countDown'); }, 900); break;
         case 'bstart': FX.play('open'); break;
         case 'bsteal': case 'bswap': FX.play('bad'); break;
         case 'bbig': FX.play('good'); FX.confetti({ count: 60, x: innerWidth * 0.8, y: innerHeight * 0.4, power: 8 }); break;
         case 'bfrenzy': FX.play('bonus'); FX.confetti({ count: 120, rain: true }); break;
+        case 'bbonus': FX.play('pw_' + e.id); break;
         case 'bfail': FX.play('neutral'); break;
         case 'tstart': FX.play('open'); break;
         case 'tday': FX.play('join'); break;
@@ -360,7 +374,7 @@
     if (k === 'm' || k === 'M' || k === 'ь' || k === 'Ь') { toggleSound(); return; }
     if (s.kind === 'traitor' || s.kind === 'blooket') return;
     if (s.kind === 'kahoot') {
-      if ((k === ' ' || k === 'Enter') && (s.phase === 'res' || s.phase === 'board' || s.phase === 'get')) { H.act({ type: 'next' }); e.preventDefault(); }
+      if ((k === ' ' || k === 'Enter') && (s.phase === 'res' || s.phase === 'board' || s.phase === 'get' || s.phase === 'bonus')) { H.act({ type: 'next' }); e.preventDefault(); }
       return;
     }
     if (s.phase === 'question' && /^[1-4]$/.test(k)) { H.act({ type: 'answer', opt: Number(k) - 1 }); e.preventDefault(); return; }
@@ -552,6 +566,7 @@
     return _t("<div class=\"bz-tools\"><button class=\"bz-btn\" data-act=\"menu\" type=\"button\" aria-label=\"Меню\" title=\"Меню\">") + ICO.close + "</button>" + _t("<button class=\"bz-btn\" data-act=\"sound\" type=\"button\" aria-label=\"{0}\" title=\"Звук (M)\">{1}", [(FX.isMuted() ? _t("Включить звук") : _t("Выключить звук")), soundIcon()]) + "</button>" + (v.kind === 'kahoot' ? musicBtn() : '') + _t("<button class=\"bz-btn\" data-act=\"full\" type=\"button\" aria-label=\"Во весь экран\" title=\"Во весь экран (F)\">") + ICO.full + "</button>" + (isNetMode(v.mode) ? _t("<button class=\"bz-btn\" data-act=\"code\" type=\"button\" aria-label=\"Код для входа\" title=\"Код для входа\">#</button>") : '') + "</div>";
   }
   function buildGame(v) {
+    shown = []; pendSnd = null;
     var n = v.tiles.length;
     var cols = n <= 9 ? 3 : (n <= 24 ? 4 : (n <= 30 ? 5 : 6));
     var rows = Math.ceil(n / cols);
@@ -587,8 +602,14 @@
       var el = document.querySelector('.bz-team[data-team="' + i + '"]');
       if (!el) return;
       el.classList.toggle('turn', v.turn === i);
-      if (!hold) FX.countTo(el.querySelector('.bz-score'), t.score);
+      if (hold) return;
+      var was = shown[i];
+      shown[i] = t.score;
+      FX.countTo(el.querySelector('.bz-score'), t.score);
+      if (was != null && was !== t.score) scoreBadge(el, t.score - was);
     });
+    // после «Okay!» у бонуса — звук пересчёта очков
+    if (!hold && pendSnd != null) { if (pendSnd) FX.play(pendSnd > 0 ? 'countUp' : 'countDown'); pendSnd = null; }
     var cols = Number(getComputedStyle(UI.$('#board')).getPropertyValue('--cols')) || 5;
     var boardHtml = v.tiles.map(function (t, i) {
       var dark = ((Math.floor(i / cols) + (i % cols)) % 2) === 1;
@@ -612,6 +633,16 @@
     updateOverlay(v, tileRect);
   }
 
+  /* +15 / −15 выскакивает у счёта команды, как в Baamboozle */
+  var shown = [];
+  function scoreBadge(el, d) {
+    var b = document.createElement('span');
+    b.className = 'bz-delta ' + (d > 0 ? 'up' : 'down');
+    b.textContent = (d > 0 ? '+' : '−') + Math.abs(d);
+    el.appendChild(b);
+    setTimeout(function () { b.remove(); }, 2200);
+  }
+
   /* ---------- Оверлей: вопрос и бонус ---------- */
   function updateOverlay(v, tileRect) {
     var ov = UI.$('#overlay');
@@ -623,7 +654,7 @@
       ovKey = key;
       pClear();
       if (!key) { ov.innerHTML = ''; ov.className = ''; return; }
-      ov.className = 'on';
+      ov.className = key[0] === 'p' ? 'on bzp' : 'on';
       ov.innerHTML = key[0] === 'q' ? qHtml(v) : pHtml(v);
       if (key[0] === 'p') pStart(v, key, tileRect);
     }
@@ -687,18 +718,18 @@
   }
 
   /* ---------- Бонус, как в Baamboozle ----------
-     Карточка с «?» вылетает из открытой плитки и трясётся под барабанную дробь, потом переворачивается:
-     большая картинка бонуса, свой звук и своя анимация (звёзды, монеты, взрыв…). Потом — выбор соперника,
-     если он нужен, и пересчёт очков команд прямо на карточке. «Дальше» появляется, когда всё показано. */
-  var PT = { flip: 950, go: 1150, ready: 1900 };
-  var pst = null;
+     Как в оригинале: поле закрывается серым, полоса команд остаётся сверху. Белая карточка с зелёной полосой
+     (у плохих бонусов — красной), картинка-наклейка в голубом квадрате, ниже — надпись «Go to first place!»
+     и зелёная кнопка «Okay!». Если бонус про соперника — сначала кнопки команд. Очки меняются наверху после «Okay!». */
+  var PT = { pop: 260, ready: 750 };
+  var pst = null, pendSnd = null;
   var PW_FX = {
     double: { img: 'img/fx/star.webp', n: 16 },
     jackpot: { img: 'img/fx/coin.webp', n: 28, rain: true },
     gift: { confetti: true },
     rocket: { img: 'img/fx/smoke.webp', n: 9 },
     magnet: { img: 'img/fx/coin.webp', n: 9 },
-    zap: { img: 'img/fx/sparkle.webp', n: 10 },
+    zap: { img: 'img/fx/drop.webp', n: 14 },
     swap: { img: 'img/fx/sparkle.webp', n: 8 },
     heart: { img: 'img/fx/heart.webp', n: 12 },
     ghost: { img: 'img/fx/money.webp', n: 8 },
@@ -707,93 +738,73 @@
     eraser: { img: 'img/fx/bubbles.webp', n: 10 },
     virus: { img: 'img/power/virus.webp', n: 12, size: 30 }
   };
+  H.PW_FX = PW_FX;
   function pClear() { if (pst) pst.timers.forEach(clearTimeout); pst = null; }
   function pLater(ms, fn) { var k = pst; if (k) k.timers.push(setTimeout(function () { if (pst === k) fn(); }, ms)); }
   function reducedMotion() { return !!(root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches); }
   function pRefresh() { if (s && built === 'game' && s.kind !== 'kahoot' && s.kind !== 'blooket' && s.kind !== 'traitor') updateP(E.view(s)); }
+  // частицы бонуса (звёзды, монеты, конфетти…) из картинки на карточке
+  function pBurst(id, box) {
+    var fx = PW_FX[id];
+    if (!fx || !box) return;
+    var r = box.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height * 0.45;
+    if (fx.confetti) FX.confetti({ count: 110, x: x, y: y, power: 12 });
+    else FX.burst(fx.img, { count: fx.n, x: x, y: y, rain: fx.rain, size: fx.size || 42, power: 12 });
+  }
+  H.pBurst = pBurst;
 
   function pHtml(v) {
-    var team = v.teams[v.turn], c = v.cur, id = c.power.id;
-    return "<div class=\"ov-p pw-" + id + "\" style=\"--tc:" + team.color + _t("\"><div class=\"pcard\" role=\"dialog\" aria-modal=\"true\" aria-label=\"Бонус\"><h2 class=\"b-title\">") + _t("Плитка {0}: бонус для команды <span>«{1}»</span>", [c.n, esc(team.name)]) + "</h2><div class=\"pflip\"><div class=\"pflip-inner\"><div class=\"pf-front\" aria-hidden=\"true\"><span class=\"box-q\">?</span></div><div class=\"pf-back\"><span class=\"rays\" aria-hidden=\"true\"></span><span class=\"pw-art\">" + UI.powerImg(id, 'pw-big') + "</span><b class=\"pw-name\">" + esc(E.powerLabel(id, c.power.amt)) + "</b>" + (id === 'double' ? '<span class="pw-stamp" aria-hidden="true">×2</span>' : '') + "</div></div></div><div class=\"b-stage\"><p class=\"b-sub\" id=\"bSub\"></p><div class=\"b-target\" id=\"bTarget\" hidden></div><div class=\"b-effect\" id=\"bEffect\" role=\"status\"></div></div><div class=\"b-foot\"><button type=\"button\" class=\"btn btn-yellow btn-lg\" data-q=\"next\" hidden>" + _t("Дальше") + "</button></div></div></div>";
+    var c = v.cur, id = c.power.id;
+    return '<div class="ov-p pw-' + id + '" role="dialog" aria-modal="true" aria-label="' + _t("Бонус") + '">' +
+      UI.bzCard({ id: id, text: E.powerSay(id, c.power.amt, 'points'), close: true, labelId: 'bLabel',
+        extra: '<p class="bzc-sub" id="bSub"></p><div class="bzc-targets" id="bTarget" hidden></div>' +
+          '<div class="bzc-foot">' + UI.bzOk('data-q="next" hidden') + '</div>' }) +
+      '</div>';
   }
   function pStart(v, key, tileRect) {
     var id = v.cur.power.id;
-    pst = { key: key, timers: [], ready: false, effDone: false, nextOk: false };
-    var flip = UI.$('.ov-p .pflip');
+    pst = { key: key, timers: [], ready: false, nextOk: false, said: '' };
+    var ov = UI.$('#overlay'), hd = document.querySelector('.game.bz .bz-head');
+    if (ov && hd) ov.style.setProperty('--ovTop', Math.round(hd.getBoundingClientRect().bottom) + 'px');
+    var card = UI.$('.ov-p .bzc-card');
     // карточка вылетает из плитки, которую открыли
-    if (tileRect && flip && flip.animate && !reducedMotion()) {
-      var r = flip.getBoundingClientRect();
+    if (tileRect && card && card.animate && !reducedMotion()) {
+      var r = card.getBoundingClientRect();
       var dx = (tileRect.left + tileRect.width / 2) - (r.left + r.width / 2), dy = (tileRect.top + tileRect.height / 2) - (r.top + r.height / 2);
-      var sc = Math.max(0.15, Math.min(tileRect.width / r.width, tileRect.height / r.height));
-      flip.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(' + sc + ')', opacity: 0.5 }, { transform: 'none', opacity: 1 }],
-        { duration: 480, easing: 'cubic-bezier(.25,1.25,.5,1)' });
+      card.animate([{ transform: 'translate(' + dx + 'px,' + dy + 'px) scale(.12)', opacity: 0.4 }, { transform: 'none', opacity: 1 }],
+        { duration: 420, easing: 'cubic-bezier(.25,1.2,.5,1)' });
     }
-    FX.play('mystery');
-    pLater(PT.flip, function () {
-      var f = UI.$('.ov-p .pflip');
-      if (f) f.classList.add('flipped');
-      FX.play('reveal');
-    });
-    pLater(PT.go, function () {
+    FX.play('open');
+    pLater(PT.pop, function () {
       var o = UI.$('.ov-p');
       if (o) o.classList.add('pw-go');
       FX.play('pw_' + id);
-      var f = UI.$('.ov-p .pflip'), fx = PW_FX[id];
-      if (f && fx) {
-        var r2 = f.getBoundingClientRect(), x = r2.left + r2.width / 2, y = r2.top + r2.height * 0.42;
-        if (fx.confetti) FX.confetti({ count: 110, x: x, y: y, power: 12 });
-        else FX.burst(fx.img, { count: fx.n, x: x, y: y, rain: fx.rain, size: fx.size || 42, power: 12 });
-      }
+      pBurst(id, UI.$('.ov-p .bzc-box'));
     });
     pLater(PT.ready, function () { pst.ready = true; pRefresh(); });
   }
-  // очки команд пересчитываются на карточке: было → стало, потом выскакивают +N / −N
-  function pEffect(v, ef) {
-    var e = v.cur.effect, me = v.turn;
-    var mark = { double: '×2', swap: '⇄', eraser: '0', virus: '0' }[e.id];
-    function marked(i) {
-      if (!mark || !e.delta[i]) return false;
-      return e.id === 'virus' || i === me || (e.id === 'swap' && i === e.target);
-    }
-    ef.innerHTML = (e.target != null || e.id === 'zap' ? '<p class="eff-text">' + esc(e.text) + '</p>' : '') + '<div class="eff-scores">' + v.teams.map(function (t, i) {
-      var d = e.delta[i];
-      return '<span class="eff-team' + (i === me ? ' me' : '') + '" style="--tc:' + t.color + ';--i:' + i + '"><b>' + esc(t.name) + '</b>' +
-        '<span class="eff-sc" data-val="' + e.before[i] + '">' + e.before[i] + '</span>' +
-        '<span class="eff-d' + (d > 0 ? ' up' : (d < 0 ? ' down' : '')) + '">' + (d ? (d > 0 ? '+' : '−') + Math.abs(d) : '±0') + '</span>' +
-        (marked(i) ? '<span class="eff-mark">' + mark + '</span>' : '') + '</span>';
-    }).join('') + '</div>';
-    ef.classList.add('on');
-    var up = 0, down = 0;
-    e.delta.forEach(function (d) { if (d > 0) up += d; else down -= d; });
-    pLater(380, function () {
-      UI.$$('#bEffect .eff-sc').forEach(function (el, i) { FX.countTo(el, e.after[i], 1000); });
-      if (up || down) FX.play(up >= down ? 'countUp' : 'countDown');
-    });
-    pLater(1350, function () { var w = UI.$('#bEffect .eff-scores'); if (w) w.classList.add('counted'); });
-    pLater(1650, function () {
-      pst.nextOk = true;
-      var nx = UI.$('.ov-p [data-q="next"]');
-      if (nx && s && s.phase === 'bonusReveal') { nx.hidden = false; nx.focus({ preventScroll: true }); }
-    });
-  }
   function updateP(v) {
-    var c = v.cur, team = v.teams[v.turn], ready = !!(pst && pst.ready);
-    var sub = v.phase === 'target' && ready ? (v.mode === 'phones' && team.players ? _t("Кого выбирает команда? Можно на телефоне или здесь") : _t("Кого выбирает команда?")) : '';
-    UI.patch(UI.$('#bSub'), esc(sub));
+    var c = v.cur, team = v.teams[v.turn], ready = !!(pst && pst.ready), e = c.effect;
+    var say = e && e.target != null && v.teams[e.target] ? E.powerSay(c.power.id, c.power.amt, 'points', v.teams[e.target].name) : E.powerSay(c.power.id, c.power.amt, 'points');
+    var lb = UI.$('#bLabel');
+    if (lb && pst && pst.said !== say) {
+      if (pst.said) { lb.classList.remove('bump'); void lb.offsetWidth; lb.classList.add('bump'); }
+      pst.said = say; lb.textContent = say;
+    }
+    var picking = v.phase === 'target' && ready;
+    UI.patch(UI.$('#bSub'), picking ? esc(v.mode === 'phones' && team.players ? _t("Кого выбирает команда? Можно на телефоне или здесь") : _t("Кого выбирает команда?")) : '');
     var tg = UI.$('#bTarget');
-    if (v.phase === 'target' && ready) {
-      tg.hidden = false;
-      UI.patch(tg, v.teams.map(function (t, i) {
-        if (i === v.turn) return '';
-        return '<button type="button" class="btn target-btn" data-target="' + i + '" style="--tc:' + t.color + '">' + esc(t.name) + ' <span>' + t.score + '</span></button>';
-      }).join(''));
-    } else { tg.hidden = true; UI.patch(tg, ''); }
-    var ef = UI.$('#bEffect');
-    if (v.phase === 'bonusReveal' && c.effect && ready) {
-      if (!pst.effDone) { pst.effDone = true; pEffect(v, ef); }
-    } else if (!(pst && pst.effDone)) { UI.patch(ef, ''); ef.classList.remove('on'); }
-    var nx = UI.$('.ov-p [data-q="next"]');
-    nx.hidden = !(v.phase === 'bonusReveal' && pst && pst.nextOk);
+    tg.hidden = !picking;
+    UI.patch(tg, picking ? v.teams.map(function (t, i) {
+      if (i === v.turn) return '';
+      return '<button type="button" class="bzc-team" data-target="' + i + '" style="--tc:' + t.color + '">' + esc(t.name) + '<span>' + t.score + '</span></button>';
+    }).join('') : '');
+    if (v.phase === 'bonusReveal' && e) pendSnd = e.delta[v.turn] || 0;
+    var okNow = !!(pst && ready && v.phase === 'bonusReveal');
+    if (pst) pst.nextOk = okNow;
+    UI.$$('.ov-p [data-q="next"]').forEach(function (b) { b.hidden = !okNow; });
+    var ok = UI.$('.ov-p .bzc-ok');
+    if (okNow && ok && document.activeElement !== ok) ok.focus({ preventScroll: true });
   }
 
   function onOverlayClick(e) {
@@ -948,7 +959,7 @@
     var q = v.q, ph = v.phase;
     UI.$('.kh-game').setAttribute('data-ph', ph);
     UI.$('#kNum').textContent = ph === 'board' ? _t("Таблица лидеров") : _t("Вопрос {0} из {1}", [(v.qi + 1), v.total]);
-    UI.patch(UI.$('#kText'), ph === 'board' ? '' : esc(q ? q.text : ''));
+    UI.patch(UI.$('#kText'), ph === 'board' || ph === 'bonus' ? '' : esc(q ? q.text : ''));
     var mid = '', ans = '', ctl = '';
     if (ph === 'get') {
       mid = _t("<div class=\"kh-ready\"><div class=\"kh-ring\"><span id=\"kCount3\">3</span></div><p>Приготовьтесь!</p></div>");
@@ -961,6 +972,9 @@
       mid = resHtml(v);
       ans = ansHtml(q, true);
       ctl = autoNext(v, v.qi >= v.total - 1 ? _t("Итоги") : _t("Дальше"));
+    } else if (ph === 'bonus' && v.bonus) {
+      mid = kbCard(v.bonus);
+      ctl = v.bonus.pick ? '<button class="btn kh-next" data-k="next" type="button">' + _t("Выбрать за игрока") + '</button>' : autoNext(v, _t("Дальше"));
     } else if (ph === 'board') {
       mid = '<ol class="kh-board">' + v.players.slice(0, 5).map(function (p, i) {
         var up = p.last && p.last.prev && p.last.prev > p.place ? '<span class="kh-up">▲ ' + (p.last.prev - p.place) + '</span>' : '';
@@ -972,6 +986,36 @@
     UI.patch(UI.$('#kMid'), mid);
     UI.patch(UI.$('#kAns'), ans);
     UI.patch(UI.$('#kCtl'), ctl);
+    if (ph === 'bonus' && v.bonus) kbUpdate(v.bonus);
+  }
+  /* Бонус в Kahoot — та же карточка, что в Baamboozle. Сверху на зелёной полосе — кому выпал бонус */
+  var kbShown = null;
+  function kbCard(b) {
+    return '<div class="kb">' + UI.bzCard({ id: b.id, cls: 'bzc-k', text: b.label, labelId: 'kbLabel',
+      head: '<span class="bzc-who">' + UI.avImg(b.av) + _t("{0} получает бонус!", [esc(b.name)]) + '</span>',
+      extra: '<div class="kb-extra" id="kbExtra"></div>' }) + '</div>';
+  }
+  function kbUpdate(b) {
+    var lb = UI.$('#kbLabel'), say = b.rows ? b.text : b.label;
+    if (lb && lb.textContent !== say) { lb.textContent = say; lb.classList.remove('bump'); void lb.offsetWidth; lb.classList.add('bump'); }
+    var ex = UI.$('#kbExtra');
+    if (b.pick) {
+      UI.patch(ex, '<p class="kb-wait">' + _t("{0} выбирает игрока на телефоне…", [esc(b.name)]) + ' <b id="kPickSec">' + Math.ceil((b.left || 0) / 1000) + '</b></p>');
+      return;
+    }
+    var key = (s ? s.qi : 0) + ':' + b.id + ':' + (b.target || '');
+    UI.patch(ex, '<div class="kb-rows">' + (b.rows || []).map(function (r, i) {
+      return '<span class="kb-row' + (r.id === b.pid ? ' me' : '') + '" style="--i:' + i + '">' + UI.avImg(r.av) + '<b>' + esc(r.name) + '</b>' +
+        '<span class="kb-sc" data-val="' + r.before + '">' + r.before + '</span>' +
+        '<i class="kb-d' + (r.d > 0 ? ' up' : (r.d < 0 ? ' down' : '')) + '">' + (r.d ? (r.d > 0 ? '+' : '−') + Math.abs(r.d) : '±0') + '</i></span>';
+    }).join('') + '</div>');
+    if (kbShown !== key) {
+      kbShown = key;
+      setTimeout(function () {
+        UI.$$('#kbExtra .kb-sc').forEach(function (el, i) { if (b.rows[i]) FX.countTo(el, b.rows[i].after, 1000); });
+        var w = UI.$('#kbExtra .kb-rows'); if (w) w.classList.add('counted');
+      }, 700);
+    }
   }
   function kFrame() {
     if (!s) return;
@@ -979,9 +1023,13 @@
       var el = document.getElementById('kTimer');
       var t = String(Math.max(0, Math.ceil((s.cur.deadline - Date.now()) / 1000)));
       if (el && el.textContent !== t) el.textContent = t;
-    } else if ((s.phase === 'res' || s.phase === 'board') && s.until) {
+    } else if ((s.phase === 'res' || s.phase === 'board' || s.phase === 'bonus') && s.until) {
       var fill = document.getElementById('kAutoFill');
-      if (fill) fill.style.transform = 'scaleX(' + Math.min(1, Math.max(0, 1 - (s.until - Date.now()) / FB.Kahoot.AUTO_NEXT)).toFixed(3) + ')';
+      var span = s.phase === 'bonus' ? FB.Kahoot.BONUS_MS : FB.Kahoot.AUTO_NEXT;
+      if (fill) fill.style.transform = 'scaleX(' + Math.min(1, Math.max(0, 1 - (s.until - Date.now()) / span)).toFixed(3) + ')';
+    } else if (s.phase === 'bonus' && s.bonus && s.bonus.pickUntil) {
+      var ps = document.getElementById('kPickSec'), tp = String(Math.max(0, Math.ceil((s.bonus.pickUntil - Date.now()) / 1000)));
+      if (ps && ps.textContent !== tp) ps.textContent = tp;
     } else if (s.phase === 'get') {
       var c3 = document.getElementById('kCount3');
       var t3 = String(Math.max(1, Math.ceil((s.until - Date.now()) / 1000)));
@@ -1046,7 +1094,7 @@
     }).join('') + (v.players.length > 12 ? "<li class=\"bk-more\">" + _t("и ещё {0}", [(v.players.length - 12)]) + "</li>" : '') : _t("<li class=\"bk-more\">Никого нет</li>"));
     UI.patch(UI.$('#bFeed'), v.feed.length ? v.feed.slice().reverse().map(function (f) {
       return '<li class="bf-' + f.k + '">' + UI.avImg(f.a.av) + '<b>' + esc(f.a.name) + '</b>' +
-        '<img class="bf-ico" src="img/bk/' + esc(f.img) + '.webp" alt="">' +
+        (f.pw && E.POWER[f.pw] ? '<img class="bf-ico bf-pw" src="' + E.POWER[f.pw].sticker + '" alt="">' : '<img class="bf-ico" src="img/bk/' + esc(f.img) + '.webp" alt="">') +
         (f.b ? UI.avImg(f.b.av) + '<b>' + esc(f.b.name) + '</b>' : '') +
         '<span>' + esc(f.txt) + '</span></li>';
     }).join('') : '<li class="bk-quiet">' + ({ gold: _t("Здесь появятся кражи, обмены и крупные выигрыши"), hack: _t("Здесь появятся взломы и крупная добыча"), fish: _t("Здесь появятся редкие уловы и клёв") })[v.game] + '</li>');

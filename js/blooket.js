@@ -27,6 +27,11 @@
   B.FEED_MAX = 24;
   B.LURE_MAX = 4;
   B.WRONG_MS = 3000;     // после неверного ответа — 3 секунды на правильный ответ, потом сам следующий вопрос
+  /* Бонусы как в Baamboozle: иногда после верного ответа вместо сундука (удочки) выпадает бонус.
+     Золото и крипта — в 2 раза крупнее, чем очки в Baamboozle (10–50 и 100), рыба — 5–25 кг и 50 кг. */
+  B.BONUS_P = { low: 0.08, mid: 0.14, high: 0.22 };
+  B.BONUS_SCALE = { gold: 2, hack: 2, fish: 1 };
+  B.BONUS_UNIT = { gold: 'gold', hack: 'crypto', fish: 'kg' };
 
   /* Пароли как в Blooket (Crypto Hack): цифры, «клавиатурные», популярные слабые пароли, смешные длинные слова.
      Плюс к ним каждый раз добавляются случайные наборы букв и цифр. Во всех предметах одинаково. */
@@ -134,13 +139,18 @@
       code: cfg.code || null,
       cfg: {
         topicKeys: (cfg.topicKeys || []).slice(), minutes: minutes, game: game,
-        title: cfg.title || _t("Викторина"), subtitle: cfg.subtitle || '', theme: cfg.theme || 'violet', winVideo: cfg.winVideo || ''
+        title: cfg.title || _t("Викторина"), subtitle: cfg.subtitle || '', theme: cfg.theme || 'violet', winVideo: cfg.winVideo || '',
+        bonus: bonusCfg(cfg.powerups)
       },
       pool: makePool(cfg.topicKeys), phase: 'lobby', start: null, ends: null, frenzy: 0,
       players: {}, feed: [], fn: 0
     };
   };
 
+  function bonusCfg(p) {
+    var ids = ((p && p.ids) || []).filter(function (id) { return E.POWER[id]; });
+    return { on: !!(p && p.on && ids.length), freq: (p && B.BONUS_P[p.freq]) ? p.freq : 'mid', ids: ids };
+  }
   function list(s) { return Object.keys(s.players).map(function (k) { return s.players[k]; }); }
   B.ranking = function (s) {
     return list(s).sort(function (a, b) { return b.score - a.score || (a.joined || 0) - (b.joined || 0); })
@@ -201,6 +211,33 @@
     setSt(p, 'reveal');
   }
   function others(s, p) { return list(s).filter(function (o) { return o.id !== p.id; }); }
+
+  /* ---------- Бонус ---------- */
+  function rollBonus(s, p, now, ev, touched) {
+    var bc = s.cfg.bonus;
+    if (!bc || !bc.on || !others(s, p).length || E.random() >= (B.BONUS_P[bc.freq] || B.BONUS_P.mid)) return false;
+    var all = list(s), box = E.makePower(E.usefulPowers(bc.ids, all, all.indexOf(p)), B.BONUS_SCALE[s.game]);
+    if (!box) return false;
+    p.bonus = { id: box.id, amt: box.amt, eff: null };
+    if (E.POWER[box.id].target) setSt(p, 'btarget');
+    else applyBonus(s, p, null, now, ev, touched);
+    return true;
+  }
+  function applyBonus(s, p, t, now, ev, touched) {
+    var T = list(s), me = T.indexOf(p), ti = t ? T.indexOf(t) : null, b = p.bonus, unit = B.BONUS_UNIT[s.game];
+    var e = E.powerOn(T, me, { id: b.id, amt: b.amt }, ti, B.BONUS_SCALE[s.game]);
+    var text = E.powerSay(b.id, b.amt, unit, t ? t.name : null, true);
+    b.eff = { d: e.delta[me], after: p.score, text: text, who: t ? who(t) : null };
+    T.forEach(function (o, i) {
+      var d = e.delta[i];
+      if (o === p || !d) return;
+      alert(o, _t("Бонус у игрока {0}: {1} У тебя {2}.", [p.name, text, (d > 0 ? '+' : '−') + Math.abs(d)]), d > 0 ? 1 : -1);
+      touched.push(o.id);
+    });
+    feed(s, now, { k: 'bonus', a: who(p), b: t ? who(t) : null, pw: b.id, txt: text });
+    ev.push({ type: 'bbonus', id: b.id });
+    setSt(p, 'breveal');
+  }
 
   B.act = function (s, a, now) {
     now = now || Date.now();
@@ -267,7 +304,7 @@
           s.phase = 'lobby'; s.start = null; s.ends = null; s.frenzy = 0; s.feed = [];
           list(s).forEach(function (pl) {
             pl.score = 0; pl.right = 0; pl.wrong = 0; pl.lure = 0; pl.order = null; pl.q = null; pl.box = null; pl.res = null;
-            pl.guess = null; pl.pass = null; pl.passOpts = null; pl.repass = null; pl.alerts = [];
+            pl.guess = null; pl.pass = null; pl.passOpts = null; pl.repass = null; pl.alerts = []; pl.bonus = null;
             setSt(pl, 'wait'); touched.push(pl.id);
           });
           ev.push({ type: 'restart' });
@@ -297,6 +334,7 @@
           var right = p.q.perm[o] === 0;
           if (right) {
             p.right++;
+            if (rollBonus(s, p, now, ev, touched)) { ev.push({ type: 'bright' }); return true; }
             if (s.game === 'fish') setSt(p, 'cast');
             else { p.box = { items: B.rollBox(s.game, p.score), pick: null }; setSt(p, 'chest'); }
             ev.push({ type: 'bright' });
@@ -309,7 +347,7 @@
           return true;
         }
         case 'next':
-          if (!p || s.phase !== 'play' || ['reveal', 'catch'].indexOf(p.st) < 0) return false; // после ошибки — только по таймеру
+          if (!p || s.phase !== 'play' || ['reveal', 'catch', 'breveal'].indexOf(p.st) < 0) return false; // после ошибки — только по таймеру
           if (a.step != null && Number(a.step) !== p.step) return false;
           touched.push(p.id);
           nextQ(s, p);
@@ -357,6 +395,13 @@
             p.guess = { id: t.id, opts: E.shuffle([real].concat(passwords(s, B.GUESS_CHOICES - 1, real))) };
             setSt(p, 'guess');
           }
+          return true;
+        }
+        case 'bt': {
+          if (!mine('btarget') || !p.bonus) return false;
+          var bt = s.players[a.target];
+          if (!bt || bt.id === p.id) return false;
+          applyBonus(s, p, bt, now, ev, touched);
           return true;
         }
         case 'guess': {
@@ -468,6 +513,11 @@
       out.guess = { name: t ? t.name : '—', av: t ? t.av : null, opts: p.guess.opts };
     }
     if (p.res && (p.st === 'reveal' || p.st === 'catch')) out.res = p.res;
+    if (p.bonus && (p.st === 'btarget' || p.st === 'breveal')) {
+      var bb = p.bonus;
+      out.bonus = { id: bb.id, amt: bb.amt, label: E.powerSay(bb.id, bb.amt, B.BONUS_UNIT[s.game], null, true), eff: bb.eff };
+      if (p.st === 'btarget') out.targets = rk.filter(function (o) { return o.id !== p.id; }).map(function (o) { return { id: o.id, name: o.name, av: o.av, score: o.score }; });
+    }
     if (s.game === 'fish') out.frenzy = s.frenzy && now < s.frenzy ? s.frenzy - now : 0;
     return out;
   };

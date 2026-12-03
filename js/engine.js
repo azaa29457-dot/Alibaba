@@ -25,22 +25,25 @@
      rnd — случайное количество очков 5…25, target — команда выбирает соперника (если команд больше двух). */
   E.POWERUPS = [
     { id: 'double', icon: '⭐', name: _t('Double points') },
-    { id: 'jackpot', icon: '💰', name: _t('Win 50 points') },
+    { id: 'jackpot', icon: '💰', name: _t('Win 50 points'), fmt: _t('Win {n} points') },
     { id: 'gift', icon: '🎁', name: _t('Win 5–25 points'), fmt: _t('Win {n} points'), rnd: true },
     { id: 'rocket', icon: '🚀', name: _t('Go to first place') },
     { id: 'magnet', icon: '🧲', name: _t('Take 5–25 points'), fmt: _t('Take {n} points'), rnd: true, target: true },
-    { id: 'zap', icon: '⚡', name: _t('Others lose 5–25'), fmt: _t('Others lose {n} points'), rnd: true },
-    { id: 'swap', icon: '🔄', name: _t('Swap points'), target: true },
+    { id: 'zap', icon: '🦈', name: _t('Others lose 5–25'), fmt: _t('Others lose {n} points'), rnd: true },
+    { id: 'swap', icon: '⚖️', name: _t('Swap points'), target: true },
     { id: 'heart', icon: '💖', name: _t('Other team wins 5–25'), fmt: _t('Other team wins {n} points'), rnd: true, target: true },
     { id: 'ghost', icon: '👻', name: _t('Give 5–25 points'), fmt: _t('Give {n} points'), rnd: true, target: true },
     { id: 'trap', icon: '🪤', name: _t('No points') },
-    { id: 'boom', icon: '💥', name: _t('Lose 50 points') },
+    { id: 'boom', icon: '💥', name: _t('Lose 50 points'), fmt: _t('Lose {n} points') },
     { id: 'croc', icon: '🐊', name: _t('Lose 5–25 points'), fmt: _t('Lose {n} points'), rnd: true },
     { id: 'banana', icon: '🍌', name: _t('Go to last place') },
     { id: 'eraser', icon: '🧽', name: _t('Reset your score') },
     { id: 'virus', icon: '🦠', name: _t('Reset all scores') }
   ];
-  E.POWERUPS.forEach(function (p) { p.img = 'img/power/' + p.id + '.webp'; });
+  E.POWERUPS.forEach(function (p) { p.img = 'img/power/' + p.id + '.webp'; p.sticker = 'img/power/s-' + p.id + '.webp'; });
+  /* Хорошо или плохо для того, кому выпал бонус: от этого цвет полосы на карточке (зелёная, красная, синяя) */
+  E.POWER_TONE = { double: 'good', jackpot: 'good', gift: 'good', rocket: 'good', magnet: 'good', zap: 'good',
+    swap: 'mid', trap: 'mid', heart: 'bad', ghost: 'bad', boom: 'bad', croc: 'bad', banana: 'bad', eraser: 'bad', virus: 'bad' };
   /* Название бонуса с конкретным числом очков: «Take 15 points» */
   E.powerLabel = function (id, amt) {
     var p = E.POWER[id];
@@ -292,6 +295,79 @@
     s.phase = 'board';
     ev.push({ type: 'turn', team: s.turn });
   }
+
+  /* Случайный бонус из разрешённых для режимов «каждый за себя» (Kahoot, Blooket).
+     scale — во сколько раз очки крупнее, чем в Baamboozle (там 5–25 и 50). */
+  E.makePower = function (ids, scale) {
+    var ok = (ids || []).filter(function (id) { return E.POWER[id]; });
+    if (!ok.length) return null;
+    var id = ok[rnd(ok.length)], k = scale || 1, p = E.POWER[id];
+    return { id: id, amt: p.rnd ? 5 * (1 + rnd(5)) * k : (id === 'jackpot' || id === 'boom' ? 50 * k : 0) };
+  };
+  /* Только те бонусы, которые сейчас что-то изменят: забирать у тех, у кого 0, или удваивать 0 — скучно.
+     Если таких нет — все разрешённые. */
+  E.usefulPowers = function (ids, T, me) {
+    var my = T[me].score, oth = T.filter(function (_, i) { return i !== me; }).map(function (x) { return x.score; });
+    var anyOther = oth.some(function (x) { return x > 0; }), diff = oth.some(function (x) { return x !== my; });
+    var ok = (ids || []).filter(function (id) {
+      switch (id) {
+        case 'magnet': case 'zap': return anyOther;
+        case 'swap': return diff;
+        case 'double': case 'ghost': case 'boom': case 'croc': case 'eraser': return my > 0;
+        case 'banana': return my > 0 || anyOther;
+        case 'virus': return my > 0 || anyOther;
+      }
+      return true;
+    });
+    return ok.length ? ok : (ids || []).slice();
+  };
+  /* Бонус для списка игроков (Kahoot, Blooket): T — массив {score}, me и target — индексы.
+     Счёт не уходит в минус: забрать и отдать можно только то, что есть. */
+  E.powerOn = function (T, me, box, target, scale) {
+    var k = scale || 1, t = T[me], o = target == null ? null : T[target], id = box.id;
+    var amt = box.amt || (id === 'jackpot' || id === 'boom' ? 50 * k : 0);
+    var before = T.map(function (x) { return x.score; });
+    var others = T.filter(function (_, i) { return i !== me; }).map(function (x) { return x.score; });
+    function clamp(x) { return Math.max(0, x); }
+    var mv;
+    switch (id) {
+      case 'double': t.score *= 2; break;
+      case 'jackpot': case 'gift': t.score += amt; break;
+      case 'rocket': if (others.length) t.score = Math.max(t.score + 5 * k, Math.max.apply(null, others) + 5 * k); break;
+      case 'magnet': mv = Math.min(amt, clamp(o.score)); o.score -= mv; t.score += mv; break;
+      case 'zap': T.forEach(function (x, i) { if (i !== me) x.score = clamp(x.score - amt); }); break;
+      case 'swap': mv = t.score; t.score = o.score; o.score = mv; break;
+      case 'heart': o.score += amt; break;
+      case 'ghost': mv = Math.min(amt, clamp(t.score)); t.score -= mv; o.score += mv; break;
+      case 'boom': case 'croc': t.score = clamp(t.score - amt); break;
+      case 'banana': if (others.length) t.score = clamp(Math.min(t.score, Math.min.apply(null, others) - 5 * k)); break;
+      case 'eraser': t.score = 0; break;
+      case 'virus': T.forEach(function (x) { x.score = 0; }); break;
+    }
+    var after = T.map(function (x) { return x.score; });
+    return { id: id, amt: amt, target: target == null ? null : target, before: before, after: after,
+      delta: after.map(function (a, i) { return a - before[i]; }) };
+  };
+  /* Надпись на карточке бонуса, как в Baamboozle: «Go to first place!», «Take 150 points from «Боря»!».
+     unit — во что играют: points (очки), gold, crypto, kg. */
+  var UNIT_WORD = { gold: ['gold', 'алтын', 'gold'], crypto: ['crypto', 'крипто', 'crypto'], kg: ['kg', 'кг', 'fish'] };
+  function unitize(str, unit) {
+    var w = UNIT_WORD[unit];
+    if (!w) return str;
+    // «Swap points» → «Swap gold» / «Swap fish» (не «Swap kg»)
+    return str.replace(/\bSwap points\b/g, 'Swap ' + w[2]).replace(/\bpoints\b/g, w[0]).replace(/ұпай(?=[\s!]|$)/g, w[1]);
+  }
+  /* solo — игра «каждый за себя» (Kahoot, Blooket): там не «другая команда», а «другой игрок» */
+  E.powerSay = function (id, amt, unit, targetName, solo) {
+    var q = targetName != null ? '«' + targetName + '»' : null, out;
+    if (q && id === 'magnet') out = _t('Take {n} points from {0}!', [q]);
+    else if (q && id === 'swap') out = _t('Swap points with {0}!', [q]);
+    else if (q && id === 'heart') out = _t('{0} wins {n} points!', [q]);
+    else if (q && id === 'ghost') out = _t('Give {n} points to {0}!', [q]);
+    else if (solo && id === 'heart') out = _t('Other player wins {n} points') + '!';
+    else out = E.powerLabel(id, amt) + '!';
+    return unitize(out.replace('{n}', amt), unit);
+  };
 
   /* Применяет бонус. Как в Baamboozle, очки могут уходить в минус. */
   E.applyPower = function (s, box, target) {

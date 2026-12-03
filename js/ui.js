@@ -337,6 +337,20 @@
     var p = E.POWER[id];
     return p ? '<img class="' + (cls || 'pw-img') + '" src="' + p.img + '" alt="" draggable="false">' : '';
   };
+  /* Карточка бонуса как в Baamboozle: белая карточка с цветной полосой сверху, картинка-наклейка в голубом квадрате,
+     под ней — отдельная полоса с надписью («Go to first place!»). o.extra — что поставить под надписью (кнопки). */
+  UI.bzCard = function (o) {
+    var p = E.POWER[o.id];
+    if (!p) return '';
+    var tone = o.tone || E.POWER_TONE[o.id] || 'good';
+    return '<div class="bzc bzc-' + tone + ' pw-' + o.id + (o.cls ? ' ' + o.cls : '') + '">' +
+      '<div class="bzc-card"><div class="bzc-head">' + (o.close ? '<button type="button" class="bzc-x" data-q="next" aria-label="' + _t("Закрыть") + '" hidden>✖</button>' : '') + (o.head || '') + '</div>' +
+      '<div class="bzc-body"><div class="bzc-box"><span class="pw-art"><img class="bzc-img" src="' + p.sticker + '" alt="" draggable="false"></span></div></div></div>' +
+      '<div class="bzc-label"' + (o.labelId ? ' id="' + o.labelId + '"' : '') + '>' + UI.esc(o.text || '') + '</div>' + (o.extra || '') + '</div>';
+  };
+  UI.bzOk = function (attrs) {
+    return '<button type="button" class="bzc-ok" ' + (attrs || '') + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12.5l5 5L19.5 7" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' + _t("Okay!") + '</button>';
+  };
 
   var DEFAULT_CFG = {
     mode: 'screen', teamCount: 2, teams: [_t("Команда 1"), _t("Команда 2"), _t("Команда 3"), _t("Команда 4")],
@@ -591,7 +605,9 @@
             (!isK && !c.powerOn && avail < 24 ? "<p class=\"set-note\">" + _t("Поле из 24 плиток без бонусов: нужно хотя бы 24 вопроса, а в выбранных темах {0}.", [avail]) + "</p>" : ''))) +
           row(_t("Таймер"), seg('timer', timers.map(function (n) { return { v: n, t: n ? _t("{0} с", [n]) : _t("Нет") }; }), c.timer))) +
         row(_t("Фон"), '<div class="themes" role="radiogroup">' + themes + '</div>') +
-        (isK || isB || isT ? '' : row(_t("Бонусы"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"powerOn\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Бонусы</span>", [(c.powerOn ? ' checked' : '')]) + "</label>") +
+        (isT ? '' : row(_t("Бонусы"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"powerOn\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Бонусы</span>", [(c.powerOn ? ' checked' : '')]) + "</label>" +
+          (isK ? "<p class=\"set-note\">" + _t("После вопроса одному из ответивших верно может выпасть бонус, как в Baamboozle.") + "</p>" : '') +
+          (isB ? "<p class=\"set-note\">" + _t("Иногда после верного ответа выпадает бонус, как в Baamboozle.") + "</p>" : '')) +
         (c.powerOn ?
           row(_t("Частота"), seg('freq', [{ v: 'low', t: _t("Мало") }, { v: 'mid', t: _t("Средне") }, { v: 'high', t: _t("Много") }], c.freq)) +
           row(_t('Power-ups'), "<div class=\"pws\">" + pws + "</div><button type=\"button\" class=\"btn btn-ghost btn-small\" data-preset=\"all\">" + _t("Выбрать все") + "</button>", 'tall') : '')) +

@@ -9,10 +9,10 @@
 
   var net = null, code = null, pid = null, view = null, prof = null;
   var status = 'connecting', joinedSent = 0, myVote = null, picking = null;
-  var shellBuilt = false, bodyKey = null, raf = 0, recvAt = 0, lastFxKey = null, changingTeam = false, kSent = null;
+  var shellBuilt = false, bodyKey = null, raf = 0, recvAt = 0, lastFxKey = null, changingTeam = false, kSent = null, kbSent = null;
   var KCOL = ['#E21B3C', '#1368CE', '#D89E00', '#26890C'], SHAPES = ['▲', '◆', '●', '■'];
   // Blooket: mine — личная часть (свой вопрос, свой ход), view — общая (таймер, лидеры)
-  var mine = null, meAt = 0, bkPend = null, lastAlert = null, castT = null, lastStKey = null;
+  var mine = null, meAt = 0, bkPend = null, lastAlert = null, castT = null, lastStKey = null, lastBSt = null;
 
   P.savedSession = function () {
     var x = UI.store.get('alibaba.player', null);
@@ -317,7 +317,8 @@
     if (ph === 'target' || ph === 'bonusReveal') {
       var cb = view.cur;
       var out = '<h2 class="ph-h">' + (mine ? _t("Бонус для твоей команды!") : _t("Бонус для команды {0}", [tname])) + '</h2>' +
-        '<div class="ph-power pw-go pw-' + cb.power.id + '"><span class="pw-art">' + UI.powerImg(cb.power.id, 'pw-big') + '</span><b>' + esc(E.powerLabel(cb.power.id, cb.power.amt)) + '</b></div>';
+        '<div class="pw-go pw-' + cb.power.id + '">' + UI.bzCard({ id: cb.power.id, cls: 'bzc-sm',
+          text: cb.effect && cb.effect.target != null && view.teams[cb.effect.target] ? E.powerSay(cb.power.id, cb.power.amt, 'points', view.teams[cb.effect.target].name) : E.powerSay(cb.power.id, cb.power.amt, 'points') }) + '</div>';
       if (ph === 'target') {
         if (mine) out += "<p class=\"ph-h2\">" + _t("Кого выбираете?") + "</p><div class=\"ph-teams\">" + view.teams.map(function (t, i) {
           if (i === view.turn) return '';
@@ -325,7 +326,7 @@
         }).join('') + "</div>";
         else out += _t("<p class=\"muted center\">Команда выбирает соперника…</p>");
       }
-      if (ph === 'bonusReveal' && cb.effect) out += (cb.effect.target != null ? '<p class="ph-effect">' + esc(cb.effect.text) + '</p>' : '') + scoreboard();
+      if (ph === 'bonusReveal' && cb.effect) out += scoreboard();
       return out;
     }
     if (ph === 'end') {
@@ -424,10 +425,32 @@
     var res = view.phase === 'res' && my.last;
     shell.classList.toggle('k-good', !!(res && my.last.ok));
     shell.classList.toggle('k-bad', !!(view.phase === 'res' && !(my.last && my.last.ok)));
-    UI.patch(main, kBody(my));
+    if (view.phase === 'bonus' && view.bonus) kbPhone(main, my); else UI.patch(main, kBody(my));
     var wv = UI.$('#phWinVideo');
     if (wv && !wv.firstChild) UI.winVideo(wv);
     kFx(my);
+  }
+  /* Бонус как в Baamboozle на телефоне: карточка не перерисовывается, меняется только то, что под ней */
+  var PICK_Q = { magnet: _t("У кого забрать очки?"), swap: _t("С кем поменяться очками?"), heart: _t("Кому подарить очки?"), ghost: _t("Кому отдать очки?") };
+  function kbPhone(main, my) {
+    var b = view.bonus, lucky = b.pid === my.id;
+    if (!main.querySelector('#kbpCard')) { main.innerHTML = '<h2 class="ph-h center" id="kbpHead"></h2><div class="kbp" id="kbpCard"></div><div id="kbpRest"></div>'; main._html = null; }
+    UI.patch(UI.$('#kbpHead'), lucky ? _t("Тебе выпал бонус!") : _t("Бонус у игрока {0}", [esc(b.name)]));
+    UI.patch(UI.$('#kbpCard'), '<div class="pw-go pw-' + b.id + '">' + UI.bzCard({ id: b.id, cls: 'bzc-sm', text: b.label }) + '</div>');
+    var rest = '';
+    if (b.pick) {
+      if (!lucky) rest = '<p class="muted center">' + _t("{0} выбирает игрока…", [esc(b.name)]) + '</p>';
+      else if (kbSent === view.qi) rest = '<div class="k-wait"><div class="spinner" aria-hidden="true"></div><p class="muted">' + _t("Выбор отправлен") + '</p></div>';
+      else rest = '<p class="ph-h2">' + esc(PICK_Q[b.id] || _t("Выбери игрока")) + '</p><div class="bk-targets">' + view.players.filter(function (p) { return p.id !== my.id; }).map(function (p) {
+        return '<button type="button" class="bk-target" data-kbt="' + esc(p.id) + '">' + UI.avImg(p.av) + '<b>' + esc(p.name) + '</b><span>' + p.score + '</span></button>';
+      }).join('') + '</div>';
+    } else {
+      var row = (b.rows || []).filter(function (r) { return r.id === my.id; })[0];
+      if (b.target) rest += '<p class="kbp-text">' + esc(b.text) + '</p>';
+      if (row && row.d) rest += '<div class="bk-result ' + (row.d > 0 ? 'good' : 'bad') + '"><h2>' + (row.d > 0 ? '+' : '−') + Math.abs(row.d) + '</h2><p>' + _t("Теперь у тебя {0} очков", [row.after]) + '</p></div>';
+      else if (lucky && !(b.rows || []).some(function (r) { return r.d; })) rest += '<div class="bk-result"><h2>±0</h2><p>' + (b.id === 'trap' ? _t("В этот раз без очков") : _t("Очки не изменились")) + '</p></div>';
+    }
+    UI.patch(UI.$('#kbpRest'), rest);
   }
   function kBody(my) {
     var ph = view.phase, q = view.q;
@@ -468,10 +491,19 @@
     if (view.phase === 'res') key = 'r' + view.qi;
     else if (view.phase === 'end') key = 'e' + view.id;
     else if (view.phase === 'q') key = 'q' + view.qi;
+    else if (view.phase === 'bonus' && view.bonus) key = (view.bonus.rows ? 'x' : 'b') + view.qi;
     if (!key || key === lastFxKey) return;
-    var first = lastFxKey === null;
+    var first = lastFxKey === null, prev = lastFxKey;
     lastFxKey = key;
     if (first) return;
+    if (key[0] === 'b' || key[0] === 'x') {
+      var b = view.bonus, lucky = b.pid === my.id, row = (b.rows || []).filter(function (r) { return r.id === my.id; })[0];
+      if (prev !== 'b' + view.qi) { // карточка только что появилась
+        if (lucky) { FX.play('pw_' + b.id); FX.vibrate([40, 40, 40]); } else FX.play('pop');
+      }
+      if (key[0] === 'x' && row && row.d) setTimeout(function () { FX.play(row.d > 0 ? 'good' : 'bad'); FX.vibrate(row.d > 0 ? 30 : 180); }, 900);
+      return;
+    }
     if (key[0] === 'r') {
       if (my.last && my.last.ok) { FX.play('correct'); FX.vibrate([30, 40, 30]); FX.confetti({ count: 60, y: innerHeight * 0.35 }); }
       else { FX.play('wrong'); FX.vibrate(200); }
@@ -583,9 +615,30 @@
         return "" + fz + "<div class=\"bk-cast\"><div class=\"k-res-ico bk-ok\">✓</div><h2 class=\"ph-h\">" + _t("Верно!") + "</h2>" + _t("{0}<button type=\"button\" class=\"btn btn-yellow btn-lg bk-castbtn\" data-bcast=\"1\"{1}>Закинуть удочку", [bImg('rod', 'bk-hero'), dis]) + "</button>" + lureHtml() + "</div>";
       }
       case 'catch': return catchHtml() + nextBtn(dis);
+      case 'btarget': case 'breveal': {
+        var bb = mine.bonus;
+        if (!bb) break;
+        var out = '<div class="k-res-ico bk-ok bk-ok-sm">✓</div><h2 class="ph-h center">' + _t("Верно! Тебе выпал бонус!") + '</h2>' +
+          '<div class="kbp pw-go pw-' + bb.id + '">' + UI.bzCard({ id: bb.id, cls: 'bzc-sm', text: bb.label }) + '</div>';
+        if (st === 'btarget') {
+          return top + out + '<p class="ph-h2">' + esc((PICK_QB[bb.id] || PICK_QB.magnet)()) + '</p><div class="bk-targets">' + (mine.targets || []).map(function (t) {
+            return '<button type="button" class="bk-target" data-bbt="' + esc(t.id) + '"' + dis + '>' + UI.avImg(t.av) + '<b>' + esc(t.name) + '</b><span>' + esc(FB.Blooket.fmt(view.game, t.score)) + '</span></button>';
+          }).join('') + '</div>';
+        }
+        var ef = bb.eff || {};
+        if (ef.who) out += '<p class="kbp-text">' + esc(ef.text) + '</p>';
+        out += '<div class="bk-result ' + (ef.d > 0 ? 'good' : (ef.d < 0 ? 'bad' : '')) + '"><h2>' + (ef.d ? (ef.d > 0 ? '+' : '−') + Math.abs(ef.d) + ' ' + bUnit() : _t("Без изменений")) + '</h2><p>' + _t("Теперь у тебя {0}", [esc(FB.Blooket.fmt(view.game, ef.after != null ? ef.after : mine.score)) + (view.game === 'fish' ? '' : ' ' + bUnit())]) + '</p></div>';
+        return top + out + nextBtn(dis);
+      }
     }
     return _t("<p class=\"muted\">Ждём…</p>");
   }
+  var PICK_QB = {
+    magnet: function () { return view.game === 'fish' ? _t("У кого забрать улов?") : (view.game === 'hack' ? _t("У кого забрать крипту?") : _t("У кого забрать золото?")); },
+    swap: function () { return view.game === 'fish' ? _t("С кем поменяться уловом?") : (view.game === 'hack' ? _t("С кем поменяться криптой?") : _t("С кем поменяться золотом?")); },
+    heart: function () { return _t("Кому подарить?"); },
+    ghost: function () { return _t("Кому отдать?"); }
+  };
   function waitLeft() { return mine && mine.wait != null ? Math.max(0, mine.wait - (Date.now() - meAt)) : 0; }
   function lureHtml() {
     var L = mine.lure | 0, w = '';
@@ -657,6 +710,7 @@
     else if (t.hasAttribute('data-bpass')) { chosen(t, '[data-bpass]'); bk('setpass', { word: t.getAttribute('data-bpass') }); }
     else if (t.hasAttribute('data-bpick')) { chosen(t, '[data-bpick]'); FX.play('open'); bk('pick', { i: Number(t.getAttribute('data-bpick')) }); }
     else if (t.hasAttribute('data-btarget')) { chosen(t, '[data-btarget]'); bk('target', { target: t.getAttribute('data-btarget') }); }
+    else if (t.hasAttribute('data-bbt')) { chosen(t, '[data-bbt]'); bk('bt', { target: t.getAttribute('data-bbt') }); }
     else if (t.hasAttribute('data-bword')) { chosen(t, '[data-bword]'); bk('guess', { word: t.getAttribute('data-bword') }); }
     else if (t.hasAttribute('data-bnext')) { chosen(t, '[data-bnext]'); bk('next', {}); }
     else if (t.hasAttribute('data-bcast')) {
@@ -715,6 +769,7 @@
     var key = view.phase === 'end' ? 'end:' + view.id : mine.st + ':' + mine.step;
     if (key === lastStKey) return;
     var first = lastStKey === null;
+    lastBSt = lastStKey ? lastStKey.split(':')[0] : null;
     lastStKey = key;
     if (first) return;
     var r = mine.res || {};
@@ -727,6 +782,15 @@
         else if (r.delta < 0 || r.k === 'hackfail') FX.play('bad');
         else FX.play('neutral');
         break;
+      case 'btarget': FX.play('correct'); setTimeout(function () { if (mine && mine.bonus) FX.play('pw_' + mine.bonus.id); }, 350); FX.vibrate([40, 40, 40]); break;
+      case 'breveal': {
+        var be = mine.bonus && mine.bonus.eff, bid = mine.bonus && mine.bonus.id, viaTarget = lastBSt === 'btarget';
+        if (!viaTarget) { FX.play('correct'); setTimeout(function () { FX.play('pw_' + bid); }, 350); FX.vibrate([40, 40, 40]); }
+        setTimeout(function () {
+          if (be && be.d > 0) { FX.play('good'); FX.confetti({ count: 50, y: innerHeight * 0.35 }); } else if (be && be.d < 0) FX.play('bad');
+        }, viaTarget ? 200 : 1300);
+        break;
+      }
       case 'catch': {
         var f = FB.Blooket.FISH_BY[r.id] || {};
         if (f.special || f.tier >= 3) { FX.play('good'); FX.confetti({ count: f.tier >= 4 ? 120 : 60, y: innerHeight * 0.35 }); }
@@ -737,6 +801,14 @@
       case 'q': castStep = null; break;
     }
   }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-kbt]');
+    if (!b || !view || view.kind !== 'kahoot' || view.phase !== 'bonus' || !net) return;
+    kbSent = view.qi;
+    net.send({ t: 'bpick', target: b.getAttribute('data-kbt') });
+    FX.unlock(); FX.play('click'); FX.vibrate(20);
+    renderK();
+  });
   document.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('[data-kopt]');
     if (!b || !view || view.kind !== 'kahoot' || view.phase !== 'q' || !net) return;
