@@ -12,7 +12,9 @@
   UI.app = function () { return document.getElementById('app'); };
   UI.THEMES = [
     { id: 'violet', name: _t("Фиолетовый") }, { id: 'space', name: _t("Космос") }, { id: 'ocean', name: _t("Океан") },
-    { id: 'sunset', name: _t("Закат") }, { id: 'blueprint', name: _t("Тетрадь") }
+    { id: 'sunset', name: _t("Закат") }, { id: 'blueprint', name: _t("Тетрадь") }, { id: 'forest', name: _t("Лес") },
+    { id: 'candy', name: _t("Конфета") }, { id: 'winter', name: _t("Зима") }, { id: 'lava', name: _t("Лава") },
+    { id: 'mint', name: _t("Мята") }, { id: 'night', name: _t("Ночь") }
   ];
   UI.avImg = function (av, cls) {
     var id = E.AVATARS.indexOf(av) >= 0 ? av : 'cat';
@@ -333,9 +335,22 @@
       return t.img ? '<img src="' + UI.esc(t.img) + '" alt="" draggable="false">' : '<i>' + (t.icon || '📘') + '</i>';
     }).join('') + '</span>';
   };
+  /* Свои картинки бонусов: организатор выбирает файл на своём устройстве, картинка хранится только в этом браузере */
+  var ownPw = null;
+  UI.ownPw = function () { if (!ownPw) ownPw = UI.store.get('alibaba.pwimg', {}) || {}; return ownPw; };
+  UI.setOwnPw = function (id, url) {
+    var m = UI.ownPw();
+    if (url) m[id] = url; else delete m[id];
+    try { localStorage.setItem('alibaba.pwimg', JSON.stringify(m)); return true; }
+    catch (e) { delete m[id]; return false; }
+  };
+  UI.pwSrc = function (id, sticker) {
+    var o = UI.ownPw()[id], p = E.POWER[id];
+    return o || (p ? (sticker ? p.sticker : p.img) : '');
+  };
   UI.powerImg = function (id, cls) {
     var p = E.POWER[id];
-    return p ? '<img class="' + (cls || 'pw-img') + '" src="' + p.img + '" alt="" draggable="false">' : '';
+    return p ? '<img class="' + (cls || 'pw-img') + (UI.ownPw()[id] ? ' own' : '') + '" src="' + UI.pwSrc(id) + '" alt="" draggable="false">' : '';
   };
   /* Карточка бонуса как в Baamboozle: белая карточка с цветной полосой сверху, картинка-наклейка в голубом квадрате,
      под ней — отдельная полоса с надписью («Go to first place!»). o.extra — что поставить под надписью (кнопки). */
@@ -345,7 +360,7 @@
     var tone = o.tone || E.POWER_TONE[o.id] || 'good';
     return '<div class="bzc bzc-' + tone + ' pw-' + o.id + (o.cls ? ' ' + o.cls : '') + '">' +
       '<div class="bzc-card"><div class="bzc-head">' + (o.close ? '<button type="button" class="bzc-x" data-q="next" aria-label="' + _t("Закрыть") + '" hidden>✖</button>' : '') + (o.head || '') + '</div>' +
-      '<div class="bzc-body"><div class="bzc-box"><span class="pw-art"><img class="bzc-img" src="' + p.sticker + '" alt="" draggable="false"></span></div></div></div>' +
+      '<div class="bzc-body"><div class="bzc-box' + (UI.ownPw()[o.id] ? ' own' : '') + '"><span class="pw-art"><img class="bzc-img" src="' + UI.pwSrc(o.id, true) + '" alt="" draggable="false"></span></div></div></div>' +
       '<div class="bzc-label"' + (o.labelId ? ' id="' + o.labelId + '"' : '') + '>' + UI.esc(o.text || '') + '</div>' + (o.extra || '') + '</div>';
   };
   UI.bzOk = function (attrs) {
@@ -589,10 +604,16 @@
       return '<button type="button" role="radio" aria-checked="' + on + '" class="theme-sw th-' + t.id + (on ? ' on' : '') + '" data-theme-pick="' + t.id + '">' +
         '<span class="sw-prev" aria-hidden="true"><i></i><i></i><i></i></span><span class="sw-name">' + t.name + '</span></button>';
     }).join('');
+    // бонусы как в Baamboozle: у каждого картинка и переключатель; картинку можно заменить своей
+    var CAM = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><circle cx="12" cy="13" r="3.4" fill="none" stroke="currentColor" stroke-width="2"/></svg>';
     var pws = E.POWERUPS.map(function (p) {
-      var on = c.powerIds.indexOf(p.id) >= 0;
-      return '<button type="button" class="pw' + (on ? ' on' : '') + '" data-pw="' + p.id + '" aria-pressed="' + on + '">' +
-        UI.powerImg(p.id) + '<b>' + UI.esc(p.name) + '</b></button>';
+      var on = c.powerIds.indexOf(p.id) >= 0, own = !!UI.ownPw()[p.id];
+      return '<div class="pwc pw-' + p.id + (on ? ' on' : '') + '">' +
+        '<button type="button" class="pwc-main" data-pw="' + p.id + '" role="switch" aria-checked="' + on + '">' +
+          '<span class="pwc-box' + (own ? ' own' : '') + '"><img src="' + UI.pwSrc(p.id, true) + '" alt="" draggable="false"></span>' +
+          '<b>' + UI.esc(p.name) + '</b><span class="pwc-sw" aria-hidden="true"></span></button>' +
+        '<span class="pwc-tools"><button type="button" class="pwc-pic" data-pwpic="' + p.id + '" title="' + _t("Своя картинка") + '" aria-label="' + _t("Своя картинка") + '">' + CAM + '</button>' +
+          (own ? '<button type="button" class="pwc-pic" data-pwreset="' + p.id + '" title="' + _t("Вернуть картинку") + '" aria-label="' + _t("Вернуть картинку") + '">↺</button>' : '') + '</span></div>';
     }).join('');
     return chosenHeader() +
       '<div class="settings">' +
@@ -609,8 +630,11 @@
           (isK ? "<p class=\"set-note\">" + _t("После вопроса одному из ответивших верно может выпасть бонус, как в Baamboozle.") + "</p>" : '') +
           (isB ? "<p class=\"set-note\">" + _t("Иногда после верного ответа выпадает бонус, как в Baamboozle.") + "</p>" : '')) +
         (c.powerOn ?
-          row(_t("Частота"), seg('freq', [{ v: 'low', t: _t("Мало") }, { v: 'mid', t: _t("Средне") }, { v: 'high', t: _t("Много") }], c.freq)) +
-          row(_t('Power-ups'), "<div class=\"pws\">" + pws + "</div><button type=\"button\" class=\"btn btn-ghost btn-small\" data-preset=\"all\">" + _t("Выбрать все") + "</button>", 'tall') : '')) +
+          (isK || isB ? row(_t("Частота"), seg('freq', [{ v: 'low', t: _t("Мало") }, { v: 'mid', t: _t("Средне") }, { v: 'high', t: _t("Много") }], c.freq)) :
+            "<p class=\"set-note\">" + _t("Как в Baamboozle: на поле из 24 плиток — 8 бонусов, из 16 — 5. «Swap points» бывает в половине игр, не больше одного.") + "</p>") +
+          row(_t('Power-ups'), "<div class=\"pws\">" + pws + "</div><div class=\"row-gap pws-foot\"><button type=\"button\" class=\"btn btn-ghost btn-small\" data-preset=\"all\">" + _t("Включить все") + "</button>" +
+            (Object.keys(UI.ownPw()).length ? "<button type=\"button\" class=\"btn btn-ghost btn-small\" data-pwreset=\"*\">" + _t("Вернуть все картинки") + "</button>" : '') +
+            "</div><p class=\"set-note\">" + _t("Нажмите на бонус, чтобы включить или выключить его. Кнопка с фотоаппаратом — поставить свою картинку: она хранится только в этом браузере и видна на этом экране.") + "</p><input type=\"file\" accept=\"image/*\" id=\"pwFile\" hidden>", 'tall') : '')) +
       '</div>';
   }
 
@@ -662,6 +686,16 @@
         FB.FX.play('click'); saveCfg(); rerenderSettings(); return;
       }
       if ((t = e.target.closest('[data-preset]'))) { S.cfg.powerIds = E.PRESETS.all.slice(); saveCfg(); rerenderSettings(); return; }
+      if ((t = e.target.closest('[data-pwpic]'))) {
+        pwPending = t.getAttribute('data-pwpic');
+        var fi = UI.$('#pwFile'); if (fi) { fi.value = ''; fi.click(); }
+        return;
+      }
+      if ((t = e.target.closest('[data-pwreset]'))) {
+        var rid = t.getAttribute('data-pwreset');
+        if (rid === '*') Object.keys(UI.ownPw()).forEach(function (k) { UI.setOwnPw(k, null); }); else UI.setOwnPw(rid, null);
+        FB.FX.play('click'); rerenderSettings(); return;
+      }
       if ((t = e.target.closest('[data-pw]'))) {
         var id = t.getAttribute('data-pw');
         var j = S.cfg.powerIds.indexOf(id);
@@ -669,7 +703,8 @@
           if (S.cfg.powerIds.length === 1) { UI.toast(_t("Нужен хотя бы один бонус")); return; }
           S.cfg.powerIds.splice(j, 1);
         } else S.cfg.powerIds.push(id);
-        t.classList.toggle('on', j < 0); t.setAttribute('aria-pressed', String(j < 0));
+        t.closest('.pwc').classList.toggle('on', j < 0); t.setAttribute('aria-checked', String(j < 0));
+        FB.FX.play(j < 0 ? 'pop' : 'click');
         saveCfg(); return;
       }
     });
@@ -682,9 +717,37 @@
     });
     body.addEventListener('change', function (e) {
       if (e.target.id === 'powerOn') { S.cfg.powerOn = e.target.checked; saveCfg(); rerenderSettings(); }
+      if (e.target.id === 'pwFile' && e.target.files && e.target.files[0] && pwPending) {
+        var forId = pwPending;
+        pwPending = null;
+        shrinkImage(e.target.files[0], 320, function (url) {
+          if (!url) { UI.toast(_t("Не получилось открыть картинку")); return; }
+          if (!UI.setOwnPw(forId, url)) { UI.toast(_t("Не хватает места в браузере для этой картинки")); return; }
+          if (S.cfg.powerIds.indexOf(forId) < 0) S.cfg.powerIds.push(forId);
+          saveCfg(); FB.FX.play('pop'); rerenderSettings();
+        });
+      }
     });
     var gs = UI.$('#globalSearch') || UI.$('#topicSearch');
     if (gs && gs.value) { gs.focus(); gs.setSelectionRange(gs.value.length, gs.value.length); }
+  }
+  var pwPending = null;
+  // картинка уменьшается до size × size (с сохранением пропорций), чтобы поместиться в памяти браузера
+  function shrinkImage(file, size, done) {
+    if (!/^image\//.test(file.type || '')) { done(null); return; }
+    var url = URL.createObjectURL(file), img = new Image();
+    img.onload = function () {
+      var k = Math.min(1, size / Math.max(img.naturalWidth, img.naturalHeight));
+      var w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+      var cv = document.createElement('canvas'); cv.width = w; cv.height = h;
+      cv.getContext('2d').drawImage(img, 0, 0, w, h);
+      URL.revokeObjectURL(url);
+      var out = cv.toDataURL('image/webp', 0.86);
+      if (out.indexOf('data:image/webp') !== 0) out = cv.toDataURL('image/png');
+      done(out);
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); done(null); };
+    img.src = url;
   }
   function rerenderSettings() {
     var y = root.scrollY;

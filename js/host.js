@@ -1094,7 +1094,7 @@
     }).join('') + (v.players.length > 12 ? "<li class=\"bk-more\">" + _t("и ещё {0}", [(v.players.length - 12)]) + "</li>" : '') : _t("<li class=\"bk-more\">Никого нет</li>"));
     UI.patch(UI.$('#bFeed'), v.feed.length ? v.feed.slice().reverse().map(function (f) {
       return '<li class="bf-' + f.k + '">' + UI.avImg(f.a.av) + '<b>' + esc(f.a.name) + '</b>' +
-        (f.pw && E.POWER[f.pw] ? '<img class="bf-ico bf-pw" src="' + E.POWER[f.pw].sticker + '" alt="">' : '<img class="bf-ico" src="img/bk/' + esc(f.img) + '.webp" alt="">') +
+        (f.pw && E.POWER[f.pw] ? '<img class="bf-ico bf-pw" src="' + UI.pwSrc(f.pw, true) + '" alt="">' : '<img class="bf-ico" src="img/bk/' + esc(f.img) + '.webp" alt="">') +
         (f.b ? UI.avImg(f.b.av) + '<b>' + esc(f.b.name) + '</b>' : '') +
         '<span>' + esc(f.txt) + '</span></li>';
     }).join('') : '<li class="bk-quiet">' + ({ gold: _t("Здесь появятся кражи, обмены и крупные выигрыши"), hack: _t("Здесь появятся взломы и крупная добыча"), fish: _t("Здесь появятся редкие уловы и клёв") })[v.game] + '</li>');

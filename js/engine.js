@@ -19,7 +19,7 @@
     whale: _t("Кит"), dolphin: _t("Дельфин"), flamingo: _t("Фламинго"), peacock: _t("Павлин") };
   E.FREQ = { low: 0.15, mid: 0.25, high: 0.35 };
   E.TILE_COLORS = 8;
-  E.THEMES = ['violet', 'space', 'ocean', 'sunset', 'blueprint'];
+  E.THEMES = ['violet', 'space', 'ocean', 'sunset', 'blueprint', 'forest', 'candy', 'winter', 'lava', 'mint', 'night'];
 
   /* 15 бонусов. Бонусы спрятаны за отдельными плитками поля: открыл плитку — бонус срабатывает сразу.
      rnd — случайное количество очков 5…25, target — команда выбирает соперника (если команд больше двух). */
@@ -163,11 +163,29 @@
     return shuffle(chosen);
   }
 
+  /* Сколько бонусов на поле, если бонусы включены: из 24 плиток — 8, из 16 — 5 (треть поля) */
+  E.bonusCount = function (count) {
+    return count >= 24 ? 8 : (count === 16 ? 5 : Math.max(1, Math.round(count / 3)));
+  };
+  /* Какие бонусы будут на поле. «Swap points» — не больше одного и только в половине игр,
+     остальные — по возможности разные. */
+  E.pickPowers = function (ids, k) {
+    var out = [], others = ids.filter(function (id) { return id !== 'swap'; });
+    if (ids.indexOf('swap') >= 0 && (E.random() < 0.5 || !others.length)) out.push('swap');
+    if (!others.length) { while (out.length < k) out.push('swap'); return out; }
+    var bag = [];
+    while (out.length < k) {
+      if (!bag.length) bag = shuffle(others.slice());
+      out.push(bag.pop());
+    }
+    return out;
+  };
+
   function makeTiles(cfg) {
     // count — всего плиток на поле (как в Baamboozle: 16 или 24); бонусы входят в это число
     var p = cfg.powerups, k = 0;
     var powersOn = !!(p && p.on && p.ids && p.ids.length);
-    if (powersOn) k = Math.max(1, Math.round(cfg.count * (E.FREQ[p.freq] || E.FREQ.mid)));
+    if (powersOn) k = E.bonusCount(cfg.count);
     // Вопросов в выбранных темах меньше, чем свободных плиток (тема из 16 вопросов и поле из 24):
     // недостающие плитки становятся бонусами, чтобы плиток было ровно столько, сколько выбрано
     var avail = E.availableCount(cfg.topicKeys);
@@ -182,12 +200,9 @@
       };
     });
     if (powersOn && tiles.length) {
-      var bag = [];
-      for (var i = 0; i < k; i++) {
-        if (!bag.length) bag = shuffle(p.ids.slice());
-        var id = bag.pop();
+      E.pickPowers(p.ids, k).forEach(function (id) {
         tiles.push({ kind: 'p', power: { id: id, amt: E.POWER[id].rnd ? 5 * (1 + rnd(5)) : 0 } });
-      }
+      });
     }
     shuffle(tiles);
     tiles.forEach(function (t, i) { t.n = i + 1; t.used = false; t.by = null; t.ok = null; t.c = rnd(E.TILE_COLORS); });
