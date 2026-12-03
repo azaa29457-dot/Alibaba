@@ -227,7 +227,7 @@
         if (p) {
           p.cheat = Math.max(p.cheat || 0, Math.min(99, Number(m.n) || 1));
           var what = m.kind === 'split' ? _t("разделил экран") : (m.kind === 'over' ? _t("открыл что-то поверх игры (Gemini или другое)") : _t("выходил из игры"));
-          cheatBox(p, what);
+          cheatBox(p, what, pid);
           FX.play('wrong');
           save();
         }
@@ -246,17 +246,25 @@
     }
   }
   /* Окошко для организатора: кто читерил. Игра не останавливается; новые случаи дописываются в то же окошко */
-  function cheatBox(p, what) {
+  function cheatBox(p, what, pid) {
     var box = document.getElementById('cheatBox');
     if (!box) {
       box = document.createElement('div');
       box.id = 'cheatBox'; box.className = 'cheat-box'; box.setAttribute('role', 'alertdialog');
       box.innerHTML = '<h3>' + _t("⚠ Кто-то читерил") + '</h3><ul></ul><button type="button" class="btn btn-yellow">' + _t("Понятно") + '</button>';
-      box.querySelector('button').addEventListener('click', function () { box.remove(); });
+      box.addEventListener('click', function (e) {
+        var k = e.target.closest('[data-kick]');
+        if (!k) { if (e.target.closest('.btn-yellow')) box.remove(); return; }
+        var pid = k.getAttribute('data-kick'), pk = s && s.players[pid];
+        if (!pk) { k.closest('li').remove(); return; }
+        UI.confirm(_t("Удалить игрока «{0}» из игры?", [pk.name]), _t("Удалить")).then(function (ok) {
+          if (ok && s && s.players[pid]) { kickPlayer(pid); k.closest('li').remove(); }
+        });
+      });
       document.body.appendChild(box);
     }
     var li = document.createElement('li');
-    li.innerHTML = UI.avImg(p.av, 'av') + '<span><b>' + esc(p.name) + '</b> ' + esc(what) + '</span>';
+    li.innerHTML = UI.avImg(p.av, 'av') + '<span><b>' + esc(p.name) + '</b> ' + esc(what) + '</span><button type="button" class="btn btn-danger btn-small" data-kick="' + esc(pid) + '">' + _t("Удалить") + '</button>';
     var ul = box.querySelector('ul');
     ul.insertBefore(li, ul.firstChild);
     while (ul.children.length > 6) ul.removeChild(ul.lastChild);
@@ -470,6 +478,7 @@
       else if (a === 'full') toggleFull();
       else if (a === 'code') showCode();
       else if (a === 'menu') showMenu(b);
+      else if (a === 'players') showPlayers();
     });
   }
   function showMenu(anchor) {
@@ -483,6 +492,7 @@
     if (s.kind === 'blooket' && s.phase === 'play') items.push(['addtime', _t("Добавить 1 минуту")]);
     if (s.kind === 'traitor' && ['day', 'night', 'vote'].indexOf(s.phase) >= 0) items.push(['addtime', _t("Добавить 30 секунд")]);
     if (s.kind !== 'kahoot' && s.phase === 'board') items.push(['skip', _t("Передать ход следующей команде")]);
+    if (isNetMode(s.mode) && s.phase !== 'end' && s.phase !== 'lobby') items.push(['players', _t("Игроки — удалить из игры")]);
     if (s.phase !== 'end' && s.phase !== 'lobby') items.push(['end', _t("Завершить игру и показать итоги")]);
     items.push(['home', _t("Выйти на главную")]);
     m.innerHTML = items.map(function (i) { return '<button role="menuitem" type="button" data-m="' + i[0] + '">' + i[1] + '</button>'; }).join('');
@@ -502,6 +512,7 @@
       if (k === 'skip') H.act({ type: 'skip' });
       else if (k === 'close') H.act({ type: 'close' });
       else if (k === 'addtime') H.act({ type: 'addtime' });
+      else if (k === 'players') showPlayers();
       else if (k === 'end') UI.confirm(_t("Завершить игру сейчас и показать итоги?"), _t("Завершить")).then(function (ok) { if (ok) H.act({ type: 'end' }); });
       else if (k === 'home') {
         var msg = s.phase === 'end' ? _t("Выйти на главную?") : _t("Выйти на главную? Игру можно будет продолжить с главной страницы.");
@@ -511,6 +522,37 @@
           s = null; H.stop(); UI.home();
         });
       }
+    });
+  }
+  /* Список игроков во время игры: можно удалить любого, как в лобби */
+  function showPlayers() {
+    var old = document.getElementById('plModal');
+    if (old) old.remove();
+    var w = document.createElement('div');
+    w.className = 'modal-wrap'; w.id = 'plModal';
+    function rows() {
+      var ids = Object.keys(s.players);
+      if (!ids.length) return '<p class="muted">' + _t("В игре пока никого нет") + '</p>';
+      return '<ul class="pl-list">' + ids.map(function (id) {
+        var p = s.players[id];
+        return '<li class="' + (p.online === false ? 'off' : '') + '">' + UI.avImg(p.av, 'av') + '<b>' + esc(p.name) + '</b>' +
+          (p.cheat ? '<span class="pl-cheat" title="' + _t("Нарушения античита") + '">⚠ ' + p.cheat + '</span>' : '') +
+          '<button type="button" class="btn btn-danger btn-small" data-kick="' + esc(id) + '">' + _t("Удалить") + '</button></li>';
+      }).join('') + '</ul>';
+    }
+    w.innerHTML = '<div class="modal modal-pl" role="dialog" aria-modal="true" aria-label="' + _t("Игроки") + '"><h2>' + _t("Игроки") + '</h2><div id="plRows">' + rows() + '</div><button class="btn btn-yellow" type="button" data-close="1">' + _t("Закрыть") + '</button></div>';
+    document.body.appendChild(w);
+    w.addEventListener('click', function (e) {
+      if (e.target === w || e.target.closest('[data-close]')) { w.remove(); return; }
+      var k = e.target.closest('[data-kick]');
+      if (!k || !s) return;
+      var pid = k.getAttribute('data-kick'), p = s.players[pid];
+      if (!p) return;
+      UI.confirm(_t("Удалить игрока «{0}» из игры?", [p.name]), _t("Удалить")).then(function (ok) {
+        if (ok && s && s.players[pid]) kickPlayer(pid);
+        var r = document.getElementById('plRows');
+        if (r && s) r.innerHTML = rows();
+      });
     });
   }
   function showCode() {
@@ -590,7 +632,7 @@
 
   /* ---------- Игровое поле (как в Baamboozle: команды сверху, синие плитки) ---------- */
   function tools(v) {
-    return _t("<div class=\"bz-tools\"><button class=\"bz-btn\" data-act=\"menu\" type=\"button\" aria-label=\"Меню\" title=\"Меню\">") + ICO.close + "</button>" + _t("<button class=\"bz-btn\" data-act=\"sound\" type=\"button\" aria-label=\"{0}\" title=\"Звук (M)\">{1}", [(FX.isMuted() ? _t("Включить звук") : _t("Выключить звук")), soundIcon()]) + "</button>" + (v.kind === 'kahoot' ? musicBtn() : '') + _t("<button class=\"bz-btn\" data-act=\"full\" type=\"button\" aria-label=\"Во весь экран\" title=\"Во весь экран (F)\">") + ICO.full + "</button>" + (isNetMode(v.mode) ? _t("<button class=\"bz-btn\" data-act=\"code\" type=\"button\" aria-label=\"Код для входа\" title=\"Код для входа\">#</button>") : '') + "</div>";
+    return _t("<div class=\"bz-tools\"><button class=\"bz-btn\" data-act=\"menu\" type=\"button\" aria-label=\"Меню\" title=\"Меню\">") + ICO.close + "</button>" + _t("<button class=\"bz-btn\" data-act=\"sound\" type=\"button\" aria-label=\"{0}\" title=\"Звук (M)\">{1}", [(FX.isMuted() ? _t("Включить звук") : _t("Выключить звук")), soundIcon()]) + "</button>" + (v.kind === 'kahoot' ? musicBtn() : '') + _t("<button class=\"bz-btn\" data-act=\"full\" type=\"button\" aria-label=\"Во весь экран\" title=\"Во весь экран (F)\">") + ICO.full + "</button>" + (isNetMode(v.mode) && v.phase !== 'lobby' ? '<button class="bz-btn bz-players" data-act="players" type="button" aria-label="' + _t("Игроки") + '" title="' + _t("Игроки") + '">👥</button>' : '') + (isNetMode(v.mode) ? _t("<button class=\"bz-btn\" data-act=\"code\" type=\"button\" aria-label=\"Код для входа\" title=\"Код для входа\">#</button>") : '') + "</div>";
   }
   function buildGame(v) {
     shown = []; pendSnd = null;
