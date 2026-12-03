@@ -626,7 +626,7 @@
             (!isK && !c.powerOn && avail < 24 ? "<p class=\"set-note\">" + _t("Поле из 24 плиток без бонусов: нужно хотя бы 24 вопроса, а в выбранных темах {0}.", [avail]) + "</p>" : ''))) +
           row(_t("Таймер"), seg('timer', timers.map(function (n) { return { v: n, t: n ? _t("{0} с", [n]) : _t("Нет") }; }), c.timer))) +
         row(_t("Фон"), '<div class="themes" role="radiogroup">' + themes + '</div>') +
-        (isT ? '' : row(_t("Бонусы"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"powerOn\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Бонусы</span>", [(c.powerOn ? ' checked' : '')]) + "</label>" +
+        (isT || isB ? '' : row(_t("Бонусы"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"powerOn\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Бонусы</span>", [(c.powerOn ? ' checked' : '')]) + "</label>" +
           (isK ? "<p class=\"set-note\">" + _t("После вопроса одному из ответивших верно может выпасть бонус, как в Baamboozle.") + "</p>" : '') +
           (isB ? "<p class=\"set-note\">" + _t("Иногда после верного ответа выпадает бонус, как в Baamboozle.") + "</p>" : '')) +
         (c.powerOn ?

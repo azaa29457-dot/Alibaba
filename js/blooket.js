@@ -148,8 +148,7 @@
   };
 
   function bonusCfg(p) {
-    var ids = ((p && p.ids) || []).filter(function (id) { return E.POWER[id]; });
-    return { on: !!(p && p.on && ids.length), freq: (p && B.BONUS_P[p.freq]) ? p.freq : 'mid', ids: ids };
+    return { on: false, freq: 'mid', ids: [] }; // в Blooket бонусов нет
   }
   function list(s) { return Object.keys(s.players).map(function (k) { return s.players[k]; }); }
   B.ranking = function (s) {

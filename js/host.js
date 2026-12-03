@@ -146,7 +146,7 @@
       sendMe(to); // телефону — сразу, до перерисовки большого экрана
       if (r.ok) {
         dirty = true;
-        if (['start', 'end', 'restart', 'join', 'kick', 'addtime', 'next', 'tick'].indexOf(a.type) >= 0 ||
+        if (['start', 'end', 'restart', 'join', 'kick', 'addtime'].indexOf(a.type) >= 0 || (a.type === 'tick' && s.phase !== 'play') ||
           r.events.some(function (e) { return e.type === 'end'; })) flush();
         render();
         fxEvents(r.events);

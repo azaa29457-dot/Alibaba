@@ -12,7 +12,7 @@
   var shellBuilt = false, bodyKey = null, raf = 0, recvAt = 0, lastFxKey = null, changingTeam = false, kSent = null, kbSent = null;
   var KCOL = ['#E21B3C', '#1368CE', '#D89E00', '#26890C'], SHAPES = ['▲', '◆', '●', '■'];
   // Blooket: mine — личная часть (свой вопрос, свой ход), view — общая (таймер, лидеры)
-  var mine = null, meAt = 0, bkPend = null, lastAlert = null, castT = null, lastStKey = null, lastBSt = null;
+  var mine = null, meAt = 0, wEnd = 0, wStep = null, bEnd = 0, bkPend = null, lastAlert = null, castT = null, lastStKey = null, lastBSt = null;
 
   P.savedSession = function () {
     var x = UI.store.get('alibaba.player', null);
@@ -37,7 +37,7 @@
       av: same && sess.av ? sess.av : E.AVATARS[Math.floor(Math.random() * E.AVATARS.length)]
     };
     view = null; status = 'connecting'; joinedSent = 0; myVote = null; picking = null;
-    mine = null; bkPend = null; lastAlert = null; lastStKey = null; clearTimeout(castT);
+    mine = null; bkPend = null; wEnd = 0; wStep = null; bEnd = 0; lastAlert = null; lastStKey = null; clearTimeout(castT);
     shellBuilt = false; bodyKey = null; changingTeam = false;
     try { history.replaceState(null, '', location.pathname + '?code=' + code); } catch (e) { }
     simple('connecting', "<div class=\"spinner\" aria-hidden=\"true\"></div><h2>" + _t("Ищем игру {0}…", [esc(UI.fmtCode(code))]) + "</h2><p class=\"muted\">" + _t("Это занимает пару секунд.") + "</p>");
@@ -106,6 +106,7 @@
       if (m.me !== undefined) takeMe(m.me);
       if (view && s.id === view.id && s.v < view.v) { if (m.me) render(); return; }
       view = s; recvAt = Date.now();
+      if (s.left != null) { var ne = recvAt + s.left; bEnd = (bEnd && Math.abs(ne - bEnd) < 2000) ? Math.min(bEnd, ne) : ne; } else bEnd = 0;
       if (s.cfg && s.cfg.theme) UI.applyTheme(s.cfg.theme);
       render();
       return;
@@ -133,6 +134,8 @@
     if (mine && x.jn === mine.jn && x.pv < mine.pv) return false;
     if (bkPend && x.step !== bkPend.step) bkPend = null;
     mine = x; meAt = Date.now();
+    // конец ожидания: из нескольких оценок берём самую раннюю (задержка сети только сдвигает её позже) — цифры не скачут
+    if (x.wait != null) { var we = meAt + x.wait; wEnd = (wEnd && wStep === x.step && Math.abs(we - wEnd) < 1500) ? Math.min(wEnd, we) : we; wStep = x.step; } else { wEnd = 0; wStep = null; }
     return true;
   }
   function me() {
@@ -639,7 +642,7 @@
     heart: function () { return _t("Кому подарить?"); },
     ghost: function () { return _t("Кому отдать?"); }
   };
-  function waitLeft() { return mine && mine.wait != null ? Math.max(0, mine.wait - (Date.now() - meAt)) : 0; }
+  function waitLeft() { return mine && mine.wait != null && wEnd ? Math.max(0, wEnd - Date.now()) : 0; }
   function lureHtml() {
     var L = mine.lure | 0, w = '';
     for (var i = 0; i <= FB.Blooket.LURE_MAX; i++) w += '<i class="' + (i <= L ? 'on' : '') + '"></i>';
@@ -727,7 +730,7 @@
     var on = view.phase === 'play' && view.left != null && view.total;
     el.hidden = !on;
     if (on) {
-      var remain = Math.max(0, view.left - (Date.now() - recvAt));
+      var remain = Math.max(0, (bEnd || (recvAt + view.left)) - Date.now());
       el.firstChild.style.transform = 'scaleX(' + (remain / view.total).toFixed(4) + ')';
       el.classList.toggle('low', remain <= 10000);
     }
@@ -745,8 +748,8 @@
   function resendPending(rerender) {
     if (bkPend && mine && net) {
       if (mine.step !== bkPend.step) bkPend = null;
-      else if (Date.now() - bkPend.t > 2500) {
-        if (bkPend.tries < 4) { bkPend.t = Date.now(); bkPend.tries++; net.send(JSON.parse(JSON.stringify(bkPend.msg))); }
+      else if (Date.now() - bkPend.t > 1000) {
+        if (bkPend.tries < 7) { bkPend.t = Date.now(); bkPend.tries++; net.send(JSON.parse(JSON.stringify(bkPend.msg))); }
         else { bkPend = null; bodyKey = null; net.send({ t: 'sync' }); rerender(); }
       }
     }
@@ -1001,7 +1004,7 @@
     var on = view && view.left != null && view.total && ['day', 'night', 'vote'].indexOf(view.phase) >= 0 && !view.winner;
     el.hidden = !on;
     if (on) {
-      var remain = Math.max(0, view.left - (Date.now() - recvAt));
+      var remain = Math.max(0, (bEnd || (recvAt + view.left)) - Date.now());
       el.firstChild.style.transform = 'scaleX(' + Math.min(1, remain / view.total).toFixed(4) + ')';
       el.classList.toggle('low', remain <= 10000);
     }
