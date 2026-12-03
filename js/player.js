@@ -146,7 +146,7 @@
     if (dur < 400 || !acLive()) return; // короткое мигание не считаем
     var n = acN() + 1;
     UI.store.set(acKey(), n);
-    if (n > 1) net.send({ t: 'cheat', n: n, kind: kind }); // 1-й раз — только предупреждение игроку
+    net.send({ t: 'cheat', n: n, kind: kind }); // организатор узнаёт сразу, с первого раза
     acShow(n);
   }
   function acShow(n) {
@@ -154,13 +154,8 @@
     if (old) old.remove();
     clearInterval(AC.t);
     var el = document.createElement('div');
-    el.id = 'acOv'; el.className = 'ac-ov' + (n > 1 ? ' bad' : ''); el.setAttribute('role', 'alertdialog');
-    if (n === 1) {
-      el.innerHTML = '<div class="ac-box"><b class="ac-ic">⚠</b><h2>' + _t("Предупреждение") + '</h2><p>' +
-        _t("Читерить нельзя. За следующую попытку сообщим организатору игры.") + '</p><button type="button" class="btn btn-yellow btn-lg" id="acOk">' + _t("Понятно") + '</button></div>';
-      document.body.appendChild(el);
-      UI.$('#acOk').addEventListener('click', function () { el.remove(); });
-    } else {
+    el.id = 'acOv'; el.className = 'ac-ov bad'; el.setAttribute('role', 'alertdialog');
+    {
       AC.lock = Date.now() + 10000;
       el.innerHTML = '<div class="ac-box"><b class="ac-ic">⛔</b><h2>' + _t("Нарушение") + '</h2><p>' +
         _t("Организатор игры получил сообщение.") + '</p><p class="ac-small">' + _t("Ответить можно через:") + ' <b id="acSec">10</b></p></div>';
