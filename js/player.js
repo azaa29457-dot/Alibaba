@@ -102,6 +102,7 @@
     if (m.t === 'me') { if (takeMe(m.s) && view) render(); return; }
     if (m.t === 'welcome' || m.t === 'state') {
       var s = m.s;
+      if (m.ac !== undefined) AC.on = m.ac !== false;
       if (!s || (!s.teams && s.kind !== 'kahoot' && s.kind !== 'blooket' && s.kind !== 'traitor')) return;
       if (m.me !== undefined) takeMe(m.me);
       if (view && s.id === view.id && s.v < view.v) { if (m.me) render(); return; }
@@ -127,6 +128,66 @@
       UI.$('#homeBtn').addEventListener('click', function () { try { history.replaceState(null, '', location.pathname); } catch (e) { } UI.home(); });
     }
   }
+
+  /* ---------- Античит ----------
+     Страница не видит другие приложения, но замечает, когда игра теряет экран или фокус:
+     выход в другое приложение/вкладку, помощник поверх игры (Gemini, «Обвести и найти»), шторка, разделённый экран.
+     1-й раз — предупреждение, дальше — ответы заблокированы на 10 с. Организатор видит каждое нарушение. */
+  var AC = { on: true, away: 0, kind: null, area: 0, lock: 0, t: null };
+  function acKey() { return 'alibaba.ac.' + code + '.' + pid; }
+  function acN() { return Number(UI.store.get(acKey(), 0)) || 0; }
+  function acLive() { return AC.on && net && view && view.phase && view.phase !== 'lobby' && view.phase !== 'end'; }
+  function acTyping() { var a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
+  function acStart(kind) { if (acLive() && !AC.away) { AC.away = Date.now(); AC.kind = kind; } }
+  function acEnd() {
+    if (!AC.away) return;
+    var dur = Date.now() - AC.away, kind = AC.kind;
+    AC.away = 0;
+    if (dur < 400 || !acLive()) return; // короткое мигание не считаем
+    var n = acN() + 1;
+    UI.store.set(acKey(), n);
+    net.send({ t: 'cheat', n: n, kind: kind });
+    acShow(n);
+  }
+  function acShow(n) {
+    var old = document.getElementById('acOv');
+    if (old) old.remove();
+    clearInterval(AC.t);
+    var el = document.createElement('div');
+    el.id = 'acOv'; el.className = 'ac-ov' + (n > 1 ? ' bad' : ''); el.setAttribute('role', 'alertdialog');
+    if (n === 1) {
+      el.innerHTML = '<div class="ac-box"><b class="ac-ic">⚠</b><h2>' + _t("Предупреждение") + '</h2><p>' +
+        _t("Нельзя выходить из игры и открывать что-то поверх неё — Gemini, другие приложения, шторку. Учитель это видит.") + '</p><p class="ac-small">' +
+        _t("В следующий раз ответы заблокируются на 10 секунд.") + '</p><button type="button" class="btn btn-yellow btn-lg" id="acOk">' + _t("Понятно") + '</button></div>';
+      document.body.appendChild(el);
+      UI.$('#acOk').addEventListener('click', function () { el.remove(); });
+    } else {
+      AC.lock = Date.now() + 10000;
+      el.innerHTML = '<div class="ac-box"><b class="ac-ic">⛔</b><h2>' + _t("Нарушение {0}", [n]) + '</h2><p>' +
+        _t("Ты выходил из игры или открывал что-то поверх неё. Учитель это видит.") + '</p><p class="ac-small">' + _t("Ответы заблокированы:") + ' <b id="acSec">10</b></p></div>';
+      document.body.appendChild(el);
+      AC.t = setInterval(function () {
+        var left = Math.ceil((AC.lock - Date.now()) / 1000), sec = document.getElementById('acSec');
+        if (left <= 0) { clearInterval(AC.t); el.remove(); return; }
+        if (sec) sec.textContent = left;
+      }, 250);
+    }
+    FX.vibrate([200, 80, 200]);
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.hidden) acStart('hide');
+    else if (document.hasFocus()) acEnd();
+  });
+  root.addEventListener('blur', function () { acStart(document.hidden ? 'hide' : 'over'); });
+  root.addEventListener('focus', function () { if (!document.hidden) acEnd(); });
+  root.addEventListener('pagehide', function () { acStart('hide'); });
+  root.addEventListener('resize', function () {
+    if (acTyping()) return; // открылась клавиатура
+    var a = root.innerWidth * root.innerHeight;
+    if (!acLive() || a > AC.area) { AC.area = Math.max(AC.area, a); if (AC.kind === 'split') acEnd(); return; }
+    if (a < AC.area * 0.62) acStart('split');
+    else if (AC.kind === 'split' && a > AC.area * 0.8) acEnd();
+  });
 
   function takeMe(x) {
     if (!x || x.id !== pid) return false;

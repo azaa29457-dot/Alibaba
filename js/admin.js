@@ -66,6 +66,7 @@
       if (p.team != null && s.teams) o.team = s.teams[p.team] ? s.teams[p.team].name : null;
       // роль в «Предателе» записывается только после конца игры — чтобы админка не помогала жульничать
       if (s.kind === 'traitor') { o.role = r.ended ? p.role : null; o.alive = r.ended ? !!p.alive : null; }
+      o.cheat = p.cheat || 0;
       o.left = false;
       r.players[id] = o;
     });
@@ -266,7 +267,7 @@
     var table = ps.length ? "<table class=\"adm-table\"><thead><tr><th>#</th><th>" + _t("Ник") + "</th><th>" + _t("Зашёл") + "</th>" + (hasTeam ? _t("<th>Команда</th>") : '') + (tr ? _t("<th>Роль</th>") : '') + (hasRight ? _t("<th>Верно</th>") : '') + "<th>" + (tr ? _t("Монеты") : _t("Счёт")) + "</th></tr></thead><tbody>" + ps.map(function (p, i) {
         var won = (r.win || []).indexOf(p.id) >= 0;
         return '<tr class="' + (won ? 'won' : '') + (p.left ? ' left' : '') + '"><td>' + (i + 1) + '</td>' +
-          '<td class="adm-nick">' + UI.avImg(p.av) + '<span>' + esc(p.name) + (p.left ? _t(" <small>вышел или удалён</small>") : '') + (won ? _t(" <small class=\"w\">победа</small>") : '') + '</span></td>' +
+          '<td class="adm-nick">' + UI.avImg(p.av) + '<span>' + esc(p.name) + (p.cheat ? ' <small class="cheat" title="' + _t("Нарушения античита") + '">⚠ ' + p.cheat + '</small>' : '') + (p.left ? _t(" <small>вышел или удалён</small>") : '') + (won ? _t(" <small class=\"w\">победа</small>") : '') + '</span></td>' +
           '<td>' + fmtTime(p.joined) + '</td>' + (hasTeam ? '<td>' + esc(p.team || '—') + '</td>' : '') +
           (tr ? '<td>' + (p.role ? esc(ROLES[p.role] || p.role) + (p.alive === false ? _t(" <small>выбыл</small>") : '') : _t("<small>после конца игры</small>")) + '</td>' : '') +
           (hasRight ? '<td>' + (p.right != null ? _t("{0} из {1}", [p.right, (p.right + (p.wrong || 0))]) : '—') + '</td>' : '') +

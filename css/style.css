@@ -2138,3 +2138,14 @@ body[data-theme="night"] {
   background: #EBEBEB url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
   border-top: clamp(4px, 1vh, 8px) solid #fff; border-bottom: clamp(4px, 1vh, 8px) solid #fff; box-shadow: 0 10px 24px rgba(0, 0, 0, .3);
 }
+
+/* Античит на телефоне */
+.ac-ov { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; padding: 20px; background: rgba(20, 10, 0, .82); }
+.ac-ov.bad { background: rgba(120, 0, 10, .9); }
+.ac-box { max-width: 420px; width: 100%; background: #fff; color: #1a1a1a; border-radius: 22px; padding: 26px 22px; text-align: center; box-shadow: 0 18px 50px rgba(0, 0, 0, .4); }
+.ac-ic { display: block; font-size: 54px; line-height: 1; margin-bottom: 8px; }
+.ac-box h2 { margin: 0 0 10px; font-size: 26px; }
+.ac-box p { margin: 0 0 12px; font-size: 17px; line-height: 1.4; }
+.ac-box .ac-small { font-size: 15px; opacity: .8; }
+.ac-box #acSec { font-size: 22px; }
+.adm small.cheat { color: #c62828; font-weight: 700; }

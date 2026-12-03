@@ -58,6 +58,7 @@
     s = cfg.mode === 'kahoot' ? FB.Kahoot.create(cfg, Date.now()) :
       (cfg.mode === 'blooket' ? FB.Blooket.create(cfg, Date.now()) :
         (cfg.mode === 'traitor' ? FB.Traitor.create(cfg, Date.now()) : E.createGame(cfg, Date.now())));
+    s.ac = cfg.ac !== false; // античит на телефонах
     save();
     begin(false);
   };
@@ -178,7 +179,7 @@
   }
   function closePlayers() { if (net) net.broadcast({ t: 'closed' }); }
   function broadcast() {
-    if (net && s) net.broadcast({ t: 'state', s: G().view(s) });
+    if (net && s) net.broadcast({ t: 'state', s: G().view(s), ac: s.ac !== false });
   }
   function flush() { dirty = false; lastPub = Date.now(); save(); broadcast(); }
   function sendMe(pids) {
@@ -202,7 +203,7 @@
     if (!s) return;
     var p = s.players[pid];
     if (m.t === 'hello') {
-      var hi = { t: 'welcome', s: G().view(s) };
+      var hi = { t: 'welcome', s: G().view(s), ac: s.ac !== false };
       if (personal()) hi.me = G().me(s, pid);
       net.reply(via, pid, hi);
       if (p) touch(pid);
@@ -212,7 +213,7 @@
     switch (m.t) {
       case 'join':
         H.act({ type: 'join', pid: pid, name: m.name, team: Number(m.team), av: m.av });
-        net.sendTo(pid, { t: 'state', s: G().view(s) });
+        net.sendTo(pid, { t: 'state', s: G().view(s), ac: s.ac !== false });
         break;
       case 'team': H.act({ type: 'setTeam', pid: pid, team: Number(m.team) }); break;
       case 'pick': if (p) H.act({ type: 'pick', tile: Number(m.tile), team: p.team }); break;
@@ -221,7 +222,17 @@
       case 'target': if (p) H.act({ type: 'target', target: Number(m.target), team: p.team }); break;
       case 'bpick': if (p && s.kind === 'kahoot') H.act({ type: 'bpick', pid: pid, target: String(m.target || '') }); break;
       case 'bye': H.act({ type: 'online', pid: pid, on: false }); break;
-      case 'sync': net.sendTo(pid, { t: 'state', s: G().view(s) }); sendMe([pid]); break;
+      case 'cheat':
+        // античит: телефон сообщил, что игрок выходил из игры или открывал что-то поверх неё (например, Gemini)
+        if (p) {
+          p.cheat = Math.max(p.cheat || 0, Math.min(99, Number(m.n) || 1));
+          var what = m.kind === 'split' ? _t("разделил экран") : (m.kind === 'over' ? _t("открыл что-то поверх игры") : _t("выходил из игры"));
+          UI.toast(_t("⚠ {0} {1} — нарушение {2}", [p.name, what, p.cheat]));
+          FX.play('wrong');
+          save();
+        }
+        break;
+      case 'sync': net.sendTo(pid, { t: 'state', s: G().view(s), ac: s.ac !== false }); sendMe([pid]); break;
       case 'bk':
         if (s.kind === 'blooket' && p && BK_MOVES.indexOf(m.a) >= 0) {
           H.act({ type: m.a, pid: pid, step: m.step == null ? null : Number(m.step), opt: Number(m.opt), i: Number(m.i),
