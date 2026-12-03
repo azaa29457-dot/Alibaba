@@ -226,8 +226,8 @@
         // античит: телефон сообщил, что игрок выходил из игры или открывал что-то поверх неё (например, Gemini)
         if (p) {
           p.cheat = Math.max(p.cheat || 0, Math.min(99, Number(m.n) || 1));
-          var what = m.kind === 'split' ? _t("разделил экран") : (m.kind === 'over' ? _t("открыл что-то поверх игры") : _t("выходил из игры"));
-          UI.toast(_t("⚠ {0} {1} — нарушение {2}", [p.name, what, p.cheat]));
+          var what = m.kind === 'split' ? _t("разделил экран") : (m.kind === 'over' ? _t("открыл что-то поверх игры (Gemini или другое)") : _t("выходил из игры"));
+          cheatBox(p, what);
           FX.play('wrong');
           save();
         }
@@ -244,6 +244,22 @@
         }
         break;
     }
+  }
+  /* Окошко для организатора: кто читерил. Игра не останавливается; новые случаи дописываются в то же окошко */
+  function cheatBox(p, what) {
+    var box = document.getElementById('cheatBox');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'cheatBox'; box.className = 'cheat-box'; box.setAttribute('role', 'alertdialog');
+      box.innerHTML = '<h3>' + _t("⚠ Кто-то читерил") + '</h3><ul></ul><button type="button" class="btn btn-yellow">' + _t("Понятно") + '</button>';
+      box.querySelector('button').addEventListener('click', function () { box.remove(); });
+      document.body.appendChild(box);
+    }
+    var li = document.createElement('li');
+    li.innerHTML = UI.avImg(p.av, 'av') + '<span><b>' + esc(p.name) + '</b> ' + esc(what) + '</span>';
+    var ul = box.querySelector('ul');
+    ul.insertBefore(li, ul.firstChild);
+    while (ul.children.length > 6) ul.removeChild(ul.lastChild);
   }
   function touch(pid) {
     var p = s.players[pid];
