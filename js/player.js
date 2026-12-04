@@ -37,6 +37,7 @@
       av: same && sess.av ? sess.av : E.AVATARS[Math.floor(Math.random() * E.AVATARS.length)]
     };
     view = null; status = 'connecting'; joinedSent = 0; myVote = null; picking = null;
+    acAudioOff(); if (AC.wake) { try { AC.wake.release(); } catch (e) { } AC.wake = null; }
     mine = null; bkPend = null; wEnd = 0; wStep = null; bEnd = 0; lastAlert = null; lastStKey = null; clearTimeout(castT);
     shellBuilt = false; bodyKey = null; changingTeam = false;
     try { history.replaceState(null, '', location.pathname + '?code=' + code); } catch (e) { }
@@ -52,6 +53,8 @@
     document.addEventListener('visibilitychange', onVis);
   };
   P.stop = function (silent) {
+    acAudioOff(); if (AC.wake) { try { AC.wake.release(); } catch (e) { } AC.wake = null; }
+    if (AC.away) { clearTimeout(AC.wait); AC.away = 0; AC.sent = 0; }
     if (net) { if (!silent) net.send({ t: 'bye' }); net.stop(); net = null; }
     if (raf) cancelAnimationFrame(raf);
     raf = 0;
@@ -112,6 +115,15 @@
       render();
       return;
     }
+    if (m.t === 'nametaken') {
+      if (m.to && m.to !== pid) return;
+      joinedSent = 0;
+      render();
+      var ne = UI.$('#nameErr'), ni = UI.$('#nameInput');
+      if (ne) ne.textContent = _t("Ник «{0}» уже занят — придумай другой", [m.name || '']);
+      if (ni) { ni.focus(); ni.select(); }
+      return;
+    }
     if (m.t === 'kicked') {
       if (m.to && m.to !== pid) return; // это про другого игрока
       var kc = code;
@@ -130,50 +142,136 @@
   }
 
   /* ---------- Античит ----------
-     Страница не видит другие приложения, но замечает, когда игра теряет экран или фокус:
-     выход в другое приложение/вкладку, помощник поверх игры (Gemini, «Обвести и найти»), шторка, разделённый экран.
-     1-й раз — предупреждение, дальше — ответы заблокированы на 10 с. Организатор видит каждое нарушение. */
-  var AC = { on: true, away: 0, kind: null, area: 0, lock: 0, t: null };
+     Сайт не видит другие приложения, но замечает, что игра потеряла экран, фокус или звук:
+       hide  — игра ушла с экрана (другое приложение, вкладка, Gemini во весь экран) дольше 4 с;
+       over  — поверх игры что-то открыто (Gemini, «Обвести и найти», шторка) дольше 6 с —
+               быстро включить интернет через шторку можно, это не считается;
+       split — экран разделён с другим приложением дольше 3 с;
+       audio — тихий фоновый звук игры остановила система ради другого звука или микрофона:
+               значит, рядом говорит/слушает голосовой помощник (Gemini Live) или идёт звонок.
+     Случайные короткие «дёрги» (жест на айфоне, шторка на секунду) не считаются.
+     Экран во время игры не гаснет сам (Wake Lock), чтобы не было ложных «выходов».
+     Каждое нарушение — сразу окошко у организатора и 10 с без ответов. */
+  var AC = { on: true, away: 0, kind: null, area: 0, lock: 0, t: null, wait: null, sent: 0, shown: false,
+    audio: null, audioOk: false, ourPause: false, retry: null, wake: null };
+  var AC_MIN = { hide: 4000, over: 6000, split: 3000, audio: 1500 };
   function acKey() { return 'alibaba.ac.' + code + '.' + pid; }
   function acN() { return Number(UI.store.get(acKey(), 0)) || 0; }
-  function acLive() { return AC.on && net && view && view.phase && view.phase !== 'lobby' && view.phase !== 'end'; }
+  function acLive() { return AC.on && net && view && view.phase && view.phase !== 'lobby' && view.phase !== 'end' && !!me(); }
   function acTyping() { var a = document.activeElement; return !!a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
-  function acStart(kind) { if (acLive() && !AC.away) { AC.away = Date.now(); AC.kind = kind; } }
-  function acEnd() {
-    if (!AC.away) return;
-    var dur = Date.now() - AC.away, kind = AC.kind;
-    AC.away = 0;
-    if (dur < 400 || !acLive()) return; // короткое мигание не считаем
+  function acStart(kind) {
+    if (!acLive()) return;
+    if (AC.away) {
+      // поверх игры что-то было, а теперь игра совсем ушла с экрана — считаем как выход
+      if (kind === 'hide' && AC.kind === 'over') { AC.kind = 'hide'; if (!AC.sent) acArm(); }
+      return;
+    }
+    AC.away = Date.now(); AC.kind = kind; AC.sent = 0; AC.shown = false;
+    acArm();
+  }
+  function acArm() {
+    clearTimeout(AC.wait);
+    AC.wait = setTimeout(acCommit, Math.max(0, AC_MIN[AC.kind] - (Date.now() - AC.away)));
+  }
+  function acCommit() {
+    if (!AC.away || AC.sent || !acLive()) return;
+    acReport(AC.kind, Date.now() - AC.away);
+    if (!document.hidden && (AC.kind === 'split' || AC.kind === 'audio')) acShow(); // игрок на странице — блокируем сразу
+  }
+  function acReport(kind, dur) {
     var n = acN() + 1;
     UI.store.set(acKey(), n);
-    net.send({ t: 'cheat', n: n, kind: kind }); // организатор узнаёт сразу, с первого раза
-    acShow(n);
+    AC.sent = n;
+    AC.msg = { t: 'cheat', n: n, kind: kind, sec: Math.round(dur / 1000) };
+    net.send(AC.msg); // организатор узнаёт сразу, даже если игрок ещё не вернулся
   }
-  function acShow(n) {
+  function acEnd() {
+    if (!AC.away) return;
+    clearTimeout(AC.wait);
+    var dur = Date.now() - AC.away, kind = AC.kind;
+    AC.away = 0;
+    if (!AC.sent && dur >= AC_MIN[kind] && acLive()) acReport(kind, dur);
+    if (AC.sent) {
+      if (AC.msg && acLive()) net.send(AC.msg); // повтор на случай, если в фоне связь спала (организатор не посчитает дважды)
+      if (!AC.shown) acShow();
+    }
+    AC.sent = 0;
+  }
+  function acShow() {
+    AC.shown = true;
     var old = document.getElementById('acOv');
     if (old) old.remove();
     clearInterval(AC.t);
+    AC.lock = Date.now() + 10000;
     var el = document.createElement('div');
     el.id = 'acOv'; el.className = 'ac-ov bad'; el.setAttribute('role', 'alertdialog');
-    {
-      AC.lock = Date.now() + 10000;
-      el.innerHTML = '<div class="ac-box"><b class="ac-ic">⛔</b><h2>' + _t("Нарушение") + '</h2><p>' +
-        _t("Организатор игры получил сообщение.") + '</p><p class="ac-small">' + _t("Ответить можно через:") + ' <b id="acSec">10</b></p></div>';
-      document.body.appendChild(el);
-      AC.t = setInterval(function () {
-        var left = Math.ceil((AC.lock - Date.now()) / 1000), sec = document.getElementById('acSec');
-        if (left <= 0) { clearInterval(AC.t); el.remove(); return; }
-        if (sec) sec.textContent = left;
-      }, 250);
-    }
+    el.innerHTML = '<div class="ac-box"><b class="ac-ic">⛔</b><h2>' + _t("Нарушение") + '</h2><p>' +
+      _t("Организатор игры получил сообщение.") + '</p><p class="ac-small">' + _t("Ответить можно через:") + ' <b id="acSec">10</b></p></div>';
+    document.body.appendChild(el);
+    AC.t = setInterval(function () {
+      var left = Math.ceil((AC.lock - Date.now()) / 1000), sec = document.getElementById('acSec');
+      if (left <= 0) { clearInterval(AC.t); el.remove(); return; }
+      if (sec) sec.textContent = left;
+    }, 250);
     FX.vibrate([200, 80, 200]);
   }
+
+  /* Тихий фоновый звук: почти неслышный шум. Пока он играет, телефон «занят» звуком игры.
+     Если система его остановила, а игрок на странице, — звук или микрофон забрало другое приложение. */
+  function acNoise() {
+    var rate = 8000, n = rate * 6, buf = new ArrayBuffer(44 + n * 2), d = new DataView(buf);
+    function str(o, t) { for (var i = 0; i < t.length; i++) d.setUint8(o + i, t.charCodeAt(i)); }
+    str(0, 'RIFF'); d.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true);
+    d.setUint32(24, rate, true); d.setUint32(28, rate * 2, true); d.setUint16(32, 2, true); d.setUint16(34, 16, true); str(36, 'data'); d.setUint32(40, n * 2, true);
+    for (var i = 0; i < n; i++) d.setInt16(44 + i * 2, Math.round((Math.random() * 2 - 1) * 8), true);
+    return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+  }
+  function acAudioOn() {
+    if (!acLive()) return;
+    try {
+      if (!AC.audio) {
+        var a = AC.audio = document.createElement('audio');
+        a.id = 'acAudio'; a.loop = true; a.preload = 'auto'; a.setAttribute('playsinline', ''); a.src = acNoise();
+        a.style.display = 'none';
+        document.body.appendChild(a);
+        a.addEventListener('playing', function () { AC.audioOk = true; if (AC.away && AC.kind === 'audio') acEnd(); });
+        a.addEventListener('pause', function () {
+          if (AC.ourPause) { AC.ourPause = false; return; }
+          if (!AC.audioOk || !acLive() || document.hidden) return; // ушёл из игры — это посчитает «hide»
+          acStart('audio');
+          clearTimeout(AC.retry);
+          AC.retry = setTimeout(acAudioOn, 2000); // возвращаем звук игры себе
+        });
+        if ('mediaSession' in navigator && root.MediaMetadata) {
+          navigator.mediaSession.metadata = new MediaMetadata({ title: _t("Alibaba — идёт игра"), artist: _t("Не выходи из игры") });
+        }
+      }
+      if (AC.audio.paused) AC.audio.play().catch(function () { AC.retry = setTimeout(acAudioOn, 2000); });
+    } catch (e) { }
+  }
+  function acAudioOff() {
+    clearTimeout(AC.retry);
+    if (AC.audio && !AC.audio.paused) { AC.ourPause = true; AC.audio.pause(); }
+  }
+  function acWake() {
+    if (!acLive() || AC.wake || !navigator.wakeLock || document.hidden) return;
+    navigator.wakeLock.request('screen').then(function (w) { AC.wake = w; w.addEventListener('release', function () { AC.wake = null; }); }).catch(function () { });
+  }
+  function acSync() { // вызывается при каждой отрисовке: включает защиту только во время игры
+    if (acLive()) { acAudioOn(); acWake(); }
+    else {
+      acAudioOff();
+      if (AC.wake) { try { AC.wake.release(); } catch (e) { } AC.wake = null; }
+      if (AC.away) { clearTimeout(AC.wait); AC.away = 0; AC.sent = 0; }
+    }
+  }
+  document.addEventListener('pointerdown', function () { if (acLive() && (!AC.audio || AC.audio.paused)) acAudioOn(); }, true);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) acStart('hide');
-    else if (document.hasFocus()) acEnd();
+    else { if (document.hasFocus()) acEnd(); acSync(); }
   });
   root.addEventListener('blur', function () { acStart(document.hidden ? 'hide' : 'over'); });
-  root.addEventListener('focus', function () { if (!document.hidden) acEnd(); });
+  root.addEventListener('focus', function () { if (!document.hidden && AC.kind !== 'audio' && AC.kind !== 'split') acEnd(); });
   root.addEventListener('pagehide', function () { acStart('hide'); });
   root.addEventListener('resize', function () {
     if (acTyping()) return; // открылась клавиатура
@@ -202,6 +300,7 @@
   /* ---------- Рендер ---------- */
   function render() {
     if (!view) return;
+    acSync();
     FX.setPack(view.kind === 'kahoot' ? 'kh' : 'bz');
     if (view.kind === 'kahoot') { renderK(); return; }
     if (view.kind === 'blooket') { renderB(); return; }

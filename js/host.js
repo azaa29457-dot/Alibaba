@@ -212,6 +212,11 @@
     if (p) touch(pid);
     switch (m.t) {
       case 'join':
+        if (!p) {
+          var nn = E.cleanName(m.name, 20).toLowerCase().replace(/ё/g, 'е');
+          var taken = nn && Object.keys(s.players).some(function (id) { return id !== pid && E.cleanName(s.players[id].name, 20).toLowerCase().replace(/ё/g, 'е') === nn; });
+          if (taken) { net.sendTo(pid, { t: 'nametaken', to: pid, name: E.cleanName(m.name, 20) }); break; } // одинаковые ники нельзя
+        }
         H.act({ type: 'join', pid: pid, name: m.name, team: Number(m.team), av: m.av });
         net.sendTo(pid, { t: 'state', s: G().view(s), ac: s.ac !== false });
         break;
@@ -225,8 +230,14 @@
       case 'cheat':
         // античит: телефон сообщил, что игрок выходил из игры или открывал что-то поверх неё (например, Gemini)
         if (p) {
-          p.cheat = Math.max(p.cheat || 0, Math.min(99, Number(m.n) || 1));
-          var what = m.kind === 'split' ? _t("разделил экран") : (m.kind === 'over' ? _t("открыл что-то поверх игры (Gemini или другое)") : _t("выходил из игры"));
+          var cn = Math.min(99, Number(m.n) || 1);
+          if (cn <= (p.cheat || 0)) break; // это нарушение уже показано
+          p.cheat = cn;
+          var sec = Math.max(1, Math.min(999, Number(m.sec) || 0));
+          var what = m.kind === 'audio' ? _t("— звук игры перебило другое приложение: возможно, голосовой помощник (Gemini Live) или звонок") :
+            m.kind === 'split' ? _t("разделил экран с другим приложением") :
+            m.kind === 'over' ? _t("держал что-то поверх игры {0} с (Gemini, «Обвести и найти» и т. п.)", [sec]) :
+            _t("выходил из игры на {0} с", [sec]);
           cheatBox(p, what, pid);
           FX.play('wrong');
           save();
