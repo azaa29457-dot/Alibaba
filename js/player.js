@@ -20,6 +20,55 @@
     if (Date.now() - (x.t || 0) > 8 * 3600 * 1000) return null;
     return x;
   };
+  /* ---------- Одно устройство — один игрок ----------
+     dev — постоянный номер устройства в этом браузере (localStorage + cookie): вторая вкладка или повторный вход
+           с новым ником попадает в того же игрока.
+     hw  — отпечаток «железа» (экран, процессор, память, видеочип, модель) — одинаков в разных браузерах одного телефона;
+     bat — hw + заряд батареи сейчас: так разные браузеры одного телефона совпадают, а одинаковые телефоны одноклассников — почти никогда.
+     priv — приватная (инкогнито) вкладка Chrome: в ней можно было бы завести второго игрока, поэтому из неё входить нельзя.
+     Ничего из этого не показывается и не сохраняется в админке; IP и местоположение не используются. */
+  var DEV = { dev: '', hw: '', bat: '', priv: false };
+  function hash(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); }
+  (function devInit() {
+    try {
+      var m = document.cookie.match(/(?:^|; )alibaba_dev=([a-z0-9]+)/);
+      var id = UI.store.get('alibaba.dev', '') || (m && m[1]) || '';
+      if (!id) id = 'd' + FB.Net.rid(14);
+      UI.store.set('alibaba.dev', id);
+      document.cookie = 'alibaba_dev=' + id + '; max-age=31536000; path=/; SameSite=Lax';
+      DEV.dev = id;
+    } catch (e) { }
+    var gl = '';
+    try {
+      var c = document.createElement('canvas').getContext('webgl');
+      var ext = c && c.getExtension('WEBGL_debug_renderer_info');
+      gl = ext ? c.getParameter(ext.UNMASKED_RENDERER_WEBGL) : (c ? c.getParameter(c.RENDERER) : '');
+    } catch (e) { }
+    var parts = [screen.width, screen.height, root.devicePixelRatio, navigator.hardwareConcurrency, navigator.deviceMemory, navigator.maxTouchPoints,
+      (Intl.DateTimeFormat().resolvedOptions().timeZone || ''), gl];
+    var tst = null;
+    try { tst = JSON.parse(localStorage.getItem('alibaba.devnet') || 'null'); } catch (e) { }
+    if (tst && !tst.realdev) parts.push(Math.random()); // автотесты: много «телефонов» на одном компьютере
+    function done(model) {
+      DEV.hw = hash(parts.concat([model || '']).join('|'));
+      if (navigator.getBattery) {
+        navigator.getBattery().then(function (b) { DEV.bat = DEV.hw + '.' + Math.round(b.level * 100) + (b.charging ? 'c' : 'd'); }).catch(function () { });
+      }
+    }
+    if (navigator.userAgentData && navigator.userAgentData.getHighEntropyValues) {
+      navigator.userAgentData.getHighEntropyValues(['model', 'platformVersion']).then(function (v) { done(v.model + ' ' + v.platformVersion); }).catch(function () { done(''); });
+    } else done('');
+    // приватная вкладка Chrome: у неё очень маленькое хранилище
+    try {
+      if (navigator.userAgentData && navigator.storage && navigator.storage.estimate) {
+        navigator.storage.estimate().then(function (e) {
+          var lim = (performance.memory && performance.memory.jsHeapSizeLimit ? performance.memory.jsHeapSizeLimit * 2 : 1073741824);
+          if (e && e.quota && e.quota < Math.min(lim, 1200000000) && !(tst && !tst.realpriv)) DEV.priv = true;
+        }).catch(function () { });
+      }
+    } catch (e) { }
+  })();
+
   function saveSession() {
     UI.store.set('alibaba.player', { code: code, pid: pid, name: prof.name, av: prof.av, t: Date.now() });
   }
@@ -115,6 +164,27 @@
       render();
       return;
     }
+    if (m.t === 'samedev' || m.t === 'nojoin') {
+      if (m.to && m.to !== pid) return;
+      joinedSent = 0;
+      var kc2 = code, other = m.other;
+      P.stop(true);
+      if (m.t === 'samedev' && other && other.pid) {
+        simple('samedev', '<h2>' + _t("С этого телефона уже играет «{0}»", [esc(other.name)]) + '</h2><p class="muted">' + _t("Одно устройство — один игрок.") + '</p>',
+          '<div class="ph-actions"><button class="btn btn-yellow btn-lg" id="contBtn" type="button">' + _t("Продолжить как «{0}»", [esc(other.name)]) + '</button><button class="btn btn-ghost" id="homeBtn" type="button">' + _t("На главную") + '</button></div>');
+        UI.$('#contBtn').addEventListener('click', function () {
+          UI.store.set('alibaba.player', { code: kc2, pid: other.pid, name: other.name, av: other.av, t: Date.now() });
+          FX.unlock(); P.start(kc2);
+        });
+      } else {
+        var why = m.why === 'private' ? _t("Из приватной (инкогнито) вкладки входить нельзя. Открой игру в обычной вкладке.") :
+          _t("С этого телефона уже кто-то играет в другой вкладке или другом браузере. Одно устройство — один игрок.");
+        simple('nojoin', '<h2>' + _t("Войти нельзя") + '</h2><p class="muted">' + why + '</p>',
+          '<div class="ph-actions"><button class="btn btn-ghost" id="homeBtn" type="button">' + _t("На главную") + '</button></div>');
+      }
+      UI.$('#homeBtn').addEventListener('click', function () { try { history.replaceState(null, '', location.pathname); } catch (e) { } UI.home(); });
+      return;
+    }
     if (m.t === 'nametaken') {
       if (m.to && m.to !== pid) return;
       joinedSent = 0;
@@ -143,18 +213,18 @@
 
   /* ---------- Античит ----------
      Сайт не видит другие приложения, но замечает, что игра потеряла экран, фокус или звук:
-       hide  — игра ушла с экрана (другое приложение, вкладка, Gemini во весь экран) дольше 4 с;
-       over  — поверх игры что-то открыто (Gemini, «Обвести и найти», шторка) дольше 6 с —
-               быстро включить интернет через шторку можно, это не считается;
-       split — экран разделён с другим приложением дольше 3 с;
-       audio — тихий фоновый звук игры остановила система ради другого звука или микрофона:
-               значит, рядом говорит/слушает голосовой помощник (Gemini Live) или идёт звонок.
-     Случайные короткие «дёрги» (жест на айфоне, шторка на секунду) не считаются.
+       hide  — игра ушла с экрана (другое приложение, вкладка, Gemini во весь экран) дольше 1,2 с;
+       over  — поверх игры что-то открыто (Gemini, «Обвести и найти», шторка) дольше 3 с —
+               быстро дёрнуть шторку можно, это не считается;
+       split — экран разделён с другим приложением дольше 1,5 с;
+       audio — тихий фоновый звук игры остановила система ради другого звука или микрофона (0,3 с):
+               значит, говорит/слушает голосовой помощник (Gemini Live) или идёт звонок.
+     Случайный миг (жест на айфоне, шторка на секунду) не считается.
      Экран во время игры не гаснет сам (Wake Lock), чтобы не было ложных «выходов».
      Каждое нарушение — сразу окошко у организатора и 10 с без ответов. */
   var AC = { on: true, away: 0, kind: null, area: 0, lock: 0, t: null, wait: null, sent: 0, shown: false,
     audio: null, audioOk: false, ourPause: false, retry: null, wake: null };
-  var AC_MIN = { hide: 4000, over: 6000, split: 3000, audio: 1500 };
+  var AC_MIN = { hide: 1200, over: 3000, split: 1500, audio: 300 };
   function acKey() { return 'alibaba.ac.' + code + '.' + pid; }
   function acN() { return Number(UI.store.get(acKey(), 0)) || 0; }
   function acLive() { return AC.on && net && view && view.phase && view.phase !== 'lobby' && view.phase !== 'end' && !!me(); }
@@ -335,7 +405,7 @@
     joinedSent = Date.now();
     prof.team = team;
     UI.store.set('alibaba.lastName', prof.name);
-    net.send({ t: 'join', name: prof.name, team: team, av: prof.av });
+    net.send({ t: 'join', name: prof.name, team: team, av: prof.av, dev: DEV.dev, hw: DEV.hw, bat: DEV.bat, priv: DEV.priv });
     setTimeout(function () { if (view && !me() && joinedSent && Date.now() - joinedSent >= 4900) { joinedSent = 0; render(); } }, 5000);
   }
 

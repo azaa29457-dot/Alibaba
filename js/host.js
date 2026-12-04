@@ -216,8 +216,27 @@
           var nn = E.cleanName(m.name, 20).toLowerCase().replace(/ё/g, 'е');
           var taken = nn && Object.keys(s.players).some(function (id) { return id !== pid && E.cleanName(s.players[id].name, 20).toLowerCase().replace(/ё/g, 'е') === nn; });
           if (taken) { net.sendTo(pid, { t: 'nametaken', to: pid, name: E.cleanName(m.name, 20) }); break; } // одинаковые ники нельзя
+          // одно устройство — один игрок
+          if (s.ac !== false && m.priv) { net.sendTo(pid, { t: 'nojoin', to: pid, why: 'private' }); break; }
+          var dv = String(m.dev || ''), bt = String(m.bat || ''), same = null, sameBat = null;
+          Object.keys(s.players).forEach(function (id) {
+            var q = s.players[id];
+            if (id === pid) return;
+            if (dv && q.dev === dv) same = id;
+            else if (bt && q.bat === bt) sameBat = id;
+          });
+          if (same) { var o = s.players[same]; net.sendTo(pid, { t: 'samedev', to: pid, other: { pid: same, name: o.name, av: o.av } }); break; }
+          if (sameBat && s.ac !== false) { net.sendTo(pid, { t: 'nojoin', to: pid, why: 'device' }); break; }
         }
         H.act({ type: 'join', pid: pid, name: m.name, team: Number(m.team), av: m.av });
+        if (s.players[pid] && !p) {
+          var np = s.players[pid];
+          np.dev = String(m.dev || '').slice(0, 40); np.hw = String(m.hw || '').slice(0, 40); np.bat = String(m.bat || '').slice(0, 50);
+          // тот же «железный» отпечаток (а заряд неизвестен, например на айфоне) — подсказываем организатору
+          var twin = np.hw && Object.keys(s.players).filter(function (id) { return id !== pid && s.players[id].hw === np.hw && s.players[id].online !== false; })[0];
+          if (twin && s.ac !== false && !(np.bat && s.players[twin].bat)) cheatBox(np, _t("возможно, играет с того же телефона, что и «{0}» (или у них одинаковые телефоны)", [s.players[twin].name]), pid);
+          save();
+        }
         net.sendTo(pid, { t: 'state', s: G().view(s), ac: s.ac !== false });
         break;
       case 'team': H.act({ type: 'setTeam', pid: pid, team: Number(m.team) }); break;
