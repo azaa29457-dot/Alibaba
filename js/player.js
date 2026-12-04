@@ -11,6 +11,7 @@
   var status = 'connecting', joinedSent = 0, myVote = null, picking = null;
   var shellBuilt = false, bodyKey = null, raf = 0, recvAt = 0, lastFxKey = null, changingTeam = false, kSent = null, kbSent = null;
   var KCOL = ['#E21B3C', '#1368CE', '#D89E00', '#26890C'], SHAPES = ['▲', '◆', '●', '■'];
+  var boardOnly = false; // Kahoot: вопрос и варианты только на большом экране, на телефоне — цветные кнопки
   // Blooket: mine — личная часть (свой вопрос, свой ход), view — общая (таймер, лидеры)
   var mine = null, meAt = 0, wEnd = 0, wStep = null, bEnd = 0, bkPend = null, lastAlert = null, castT = null, lastStKey = null, lastBSt = null;
 
@@ -155,6 +156,7 @@
     if (m.t === 'welcome' || m.t === 'state') {
       var s = m.s;
       if (m.ac !== undefined) AC.on = m.ac !== false;
+      if (m.bo !== undefined) boardOnly = !!m.bo;
       if (!s || (!s.teams && s.kind !== 'kahoot' && s.kind !== 'blooket' && s.kind !== 'traitor')) return;
       if (m.me !== undefined) takeMe(m.me);
       if (view && s.id === view.id && s.v < view.v) { if (m.me) render(); return; }
@@ -685,11 +687,16 @@
       return "<div class=\"ph-wait\"><div class=\"ph-big-av\">" + UI.avImg(my.av, 'big-av') + "</div><h2 class=\"ph-h\">" + _t("Ты в игре!") + "</h2><p class=\"muted\">" + _t("Найди свой ник на большом экране. Игра скоро начнётся.") + "</p></div>";
     }
     if (ph === 'get') {
-      return "<div class=\"k-get\"><p class=\"k-qn\">" + _t("Вопрос {0} из {1}", [(view.qi + 1), view.total]) + "</p><h2 class=\"ph-q\">" + esc(q.text) + "</h2><p class=\"k-ready\">" + _t("Приготовься!") + "</p></div>";
+      return "<div class=\"k-get\"><p class=\"k-qn\">" + _t("Вопрос {0} из {1}", [(view.qi + 1), view.total]) + "</p>" + (boardOnly ? "<h2 class=\"ph-q\">" + _t("Смотри на большой экран") + "</h2>" : "<h2 class=\"ph-q\">" + esc(q.text) + "</h2>") + "<p class=\"k-ready\">" + _t("Приготовься!") + "</p></div>";
     }
     if (ph === 'q') {
       if (my.answered || kSent === view.qi) {
         return _t("<div class=\"k-wait\"><div class=\"spinner\" aria-hidden=\"true\"></div><h2 class=\"ph-h\">Ответ принят!</h2><p class=\"muted\">Ждём остальных…</p></div>");
+      }
+      if (boardOnly) {
+        return '<div class="k-grid k-grid-bo">' + q.opts.map(function (o, i) {
+          return '<button type="button" class="k-btn k-btn-bo" data-kopt="' + i + '" style="--kc:' + KCOL[i] + '" aria-label="' + _t("Вариант {0}", [SHAPES[i]]) + '"><span class="kh-shape">' + SHAPES[i] + '</span></button>';
+        }).join('') + '</div>';
       }
       return '<h2 class="ph-q k-q">' + esc(q.text) + '</h2><div class="k-grid">' + q.opts.map(function (o, i) {
         return '<button type="button" class="k-btn" data-kopt="' + i + '" style="--kc:' + KCOL[i] + '"><span class="kh-shape">' + SHAPES[i] + '</span><span>' + esc(o) + '</span></button>';

@@ -2172,3 +2172,8 @@ body[data-theme="night"] {
 .pl-cheat { color: #c62828; font-weight: 700; }
 .cheat-box li span { flex: 1; }
 .cheat-box li .btn { width: auto; flex: none; }
+
+/* Kahoot: на телефоне только цветные кнопки */
+.k-grid-bo { height: calc(100dvh - 150px); min-height: 320px; grid-auto-rows: 1fr; }
+.k-btn-bo { justify-content: center; }
+.k-btn-bo .kh-shape { font-size: clamp(56px, 18vw, 110px); }
