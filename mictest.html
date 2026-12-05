@@ -19,16 +19,17 @@
 <body>
 <main>
   <h1>Проверка античита: микрофон</h1>
-  <p>Нажми кнопку и разреши микрофон. Звук никуда не отправляется. Потом включи Gemini Live — плашка должна стать красной.</p>
+  <p>Нажми кнопку и разреши микрофон. Звук никуда не отправляется. Потом включи Gemini Live и поговори с ним — плашка должна стать красной.</p>
   <button id="go" type="button">Включить микрофон</button>
   <div id="st">Микрофон выключен</div>
   <div id="bar"><div id="lvl"></div></div>
+  <p id="vc">Голос у телефона: 0 с из 3</p>
   <div id="log"></div>
 </main>
 <script>
 (function () {
   var st = document.getElementById('st'), lvl = document.getElementById('lvl'), log = document.getElementById('log');
-  var ctx, an, buf, zero = 0, muted = false;
+  var ctx, an, buf, fbuf, zero = 0, muted = false, heard = false, hist = [], lv = [], caught = 0, vc = document.getElementById('vc');
   function say(t) { var d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString() + ' — ' + t; log.insertBefore(d, log.firstChild); }
   function show(bad, t) { st.className = bad ? 'bad' : 'ok'; st.textContent = t; }
   document.getElementById('go').addEventListener('click', function () {
@@ -43,12 +44,27 @@
       setInterval(function () {
         if (ctx.state !== 'running') { ctx.resume(); return; }
         an.getFloatTimeDomainData(buf);
-        var mx = 0; for (var i = 0; i < buf.length; i++) mx = Math.max(mx, Math.abs(buf[i]));
+        var mx = 0, sq = 0; for (var i = 0; i < buf.length; i++) { var v = Math.abs(buf[i]); mx = Math.max(mx, v); sq += v * v; }
         lvl.style.width = Math.min(100, Math.round(Math.sqrt(mx) * 100)) + '%';
-        zero = mx > 0 ? 0 : zero + 1;
-        if (muted || zero >= 6) show(true, 'Микрофон забрало другое приложение — античит поймал');
+        if (mx > 0) { zero = 0; heard = true; } else zero++;
+        // тот же детектор голоса, что в игре
+        var db = sq > 0 ? 10 * Math.log10(sq / buf.length) : -120;
+        hist.push(db); if (hist.length > 200) hist.shift();
+        var srt = hist.slice().sort(function (a, b) { return a - b; }), floor = srt[Math.floor(srt.length * 0.2)] || -60, sp = false;
+        if (db > -30 && db > floor + 18) {
+          fbuf = fbuf || new Float32Array(an.frequencyBinCount); an.getFloatFrequencyData(fbuf);
+          var hz = ctx.sampleRate / an.fftSize, band = 0, all = 0;
+          for (var j = 1; j < fbuf.length; j++) { var pw = Math.pow(10, fbuf[j] / 10); all += pw; if (j * hz >= 250 && j * hz <= 3800) band += pw; }
+          sp = all > 0 && band / all > 0.6;
+        }
+        lv.push(sp ? 1 : 0); if (lv.length > 30) lv.shift();
+        var on = lv.reduce(function (a, x) { return a + x; }, 0);
+        if (on >= 15) { caught = Date.now(); say('громкий голос у телефона — в игре организатор получил бы сообщение'); lv = []; }
+        vc.textContent = 'Голос у телефона: ' + (on / 10).toFixed(1) + ' с из 3 (сообщение — от 1,5 с)';
+        if (muted || (heard && zero >= 15)) show(true, 'Микрофон забрало другое приложение — античит поймал');
+        else if (Date.now() - caught < 4000) show(true, 'Громкий голос у телефона — античит поймал');
         else show(false, 'Микрофон у игры — всё чисто');
-      }, 250);
+      }, 100);
     }, function (e) { show(true, 'Нет доступа к микрофону: ' + (e && e.name)); });
   });
 })();

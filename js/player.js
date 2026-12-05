@@ -385,7 +385,7 @@
         MIC.an = MIC.ctx.createAnalyser(); MIC.an.fftSize = 2048; src.connect(MIC.an);
         MIC.buf = new Float32Array(MIC.an.fftSize);
       } catch (e) { MIC.an = null; }
-      clearInterval(MIC.t); MIC.t = setInterval(micTick, 250);
+      clearInterval(MIC.t); MIC.t = setInterval(micTick, 100);
       MIC.starting = null;
       return 'ok';
     }, function (e) {
@@ -395,16 +395,57 @@
     });
     return MIC.starting;
   }
+  /* Голос у самого телефона. Если Gemini Live делит микрофон с игрой, «пустого» звука нет — зато слышно,
+     как игрок говорит прямо в телефон и как телефон отвечает ему вслух. Громкий голос вплотную к телефону
+     держится секундами, а шум класса и выкрики — тише и короче. Считаем только во время вопросов Kahoot и Blooket
+     (в «Предателе» и командной игре обсуждать вслух можно). Это подозрение: организатор получает сообщение,
+     ответы не блокируются. Звуки самой игры не считаются. */
+  var VOICE = { lv: [], hist: [], cool: 0, fbuf: null };
+  function voiceTime() {
+    if (!view || !acLive()) return false;
+    if (view.kind === 'kahoot') return view.phase === 'q' || view.phase === 'get';
+    if (view.kind === 'blooket') return view.phase === 'play';
+    return false;
+  }
+  function voiceCheck(rms) {
+    var db = rms > 0 ? 20 * Math.log10(rms) : -120;
+    VOICE.hist.push(db); if (VOICE.hist.length > 200) VOICE.hist.shift(); // 20 с — уровень фона
+    var sorted = VOICE.hist.slice().sort(function (x, y) { return x - y; });
+    var floor = sorted[Math.floor(sorted.length * 0.2)] || -60;
+    var speech = false;
+    if (db > -30 && db > floor + 18) { // громко относительно фона
+      if (!VOICE.fbuf) VOICE.fbuf = new Float32Array(MIC.an.frequencyBinCount);
+      MIC.an.getFloatFrequencyData(VOICE.fbuf);
+      var hz = MIC.ctx.sampleRate / MIC.an.fftSize, band = 0, all = 0;
+      for (var i = 1; i < VOICE.fbuf.length; i++) { var pw = Math.pow(10, VOICE.fbuf[i] / 10); all += pw; if (i * hz >= 250 && i * hz <= 3800) band += pw; }
+      speech = all > 0 && band / all > 0.6; // основная энергия — в полосе голоса
+    }
+    if (FX._busy && Date.now() < FX._busy) speech = false; // играет звук самой игры
+    VOICE.lv.push(speech ? 1 : 0); if (VOICE.lv.length > 30) VOICE.lv.shift();
+    var on = VOICE.lv.reduce(function (s2, x) { return s2 + x; }, 0);
+    MIC.voice = on / 10;
+    if (on >= 15 && voiceTime() && Date.now() > VOICE.cool && !document.hidden) { // ≥ 1,5 с громкого голоса за последние 3 с
+      VOICE.cool = Date.now() + 15000; VOICE.lv = [];
+      var n = acN() + 1;
+      UI.store.set(acKey(), n);
+      net.send({ t: 'cheat', n: n, kind: 'voice', sec: 2 });
+    }
+  }
   function micTick() {
     if (!MIC.an || !micLive()) return;
     if (!MIC.ctx || MIC.ctx.state !== 'running') { if (MIC.ctx && MIC.ctx.resume) MIC.ctx.resume().catch(function () { }); return; } // без звукового движка мерить нельзя
     MIC.an.getFloatTimeDomainData(MIC.buf);
-    var mx = 0;
-    for (var i = 0; i < MIC.buf.length; i++) { var v = MIC.buf[i] < 0 ? -MIC.buf[i] : MIC.buf[i]; if (v > mx) mx = v; }
+    var mx = 0, sq = 0;
+    for (var i = 0; i < MIC.buf.length; i++) { var v = MIC.buf[i] < 0 ? -MIC.buf[i] : MIC.buf[i]; if (v > mx) mx = v; sq += v * v; }
     MIC.level = mx;
-    if (mx > 0) { MIC.zero = 0; MIC.busy = false; if (AC.away && AC.kind === 'mic') acEnd(); return; }
+    if (mx > 0) {
+      MIC.zero = 0; MIC.busy = false; MIC.heard = true;
+      if (AC.away && AC.kind === 'mic') acEnd();
+      try { voiceCheck(Math.sqrt(sq / MIC.buf.length)); } catch (e) { }
+      return;
+    }
     MIC.zero++;
-    if (MIC.zero >= 6) { // 1,5 с «мёртвой» тишины: настоящий микрофон всегда слышит хоть немного шума
+    if (MIC.zero >= 15 && MIC.heard) { // 1,5 с «мёртвой» тишины после живого звука: микрофон забрали
       MIC.busy = true;
       if (acLive() && !document.hidden && Date.now() > MIC.grace) acStart('mic');
     }
@@ -491,7 +532,6 @@
         if (r === 'ok') {
           setTimeout(function () { // не занят ли микрофон уже (Gemini Live включили заранее)
             if (!net) return;
-            if (MIC.busy || (MIC.an && MIC.ctx && MIC.ctx.state === 'running' && MIC.zero >= 3)) { micStop(); fail(_t("Микрофон занят другим приложением (например, Gemini). Закрой его и нажми ещё раз.")); return; }
             sendJoin(team);
             simple('joining', _t("<div class=\"spinner\" aria-hidden=\"true\"></div><h2>Присоединяемся…</h2>"));
           }, 900);

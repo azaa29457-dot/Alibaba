@@ -485,6 +485,7 @@
     var fn = (pack === 'kh' && KH[name]) || BZ[name] || (name.indexOf('pw_') === 0 && PW[name.slice(3)]);
     if (!fn) return;
     try { if (ctx.state === 'suspended') ctx.resume(); fn(ctx.currentTime + 0.02, arg); } catch (e) { }
+    FX._busy = Date.now() + 1800; // античит: в это время голос у телефона не считается
   };
   FX.has = function (name) { return !!(KH[name] || BZ[name] || (name.indexOf('pw_') === 0 && PW[name.slice(3)])); };
 
