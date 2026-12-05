@@ -822,7 +822,8 @@ code { font-family: ui-monospace, Menlo, Consolas, monospace; font-size: .92em; 
   body { font-size: 16px; }
   .nav { padding: 8px 14px; gap: 10px; }
   .wordmark-nav { font-size: 24px; }
-  .nav .btn-ghost { display: none; }
+  .nav .btn-ghost:not(.nav-set) { display: none; }
+  .nav-cta #createBtnNav { display: none; } /* на телефоне есть большая кнопка «Создать игру» в шапке страницы */
   .hero { width: calc(100% - 28px); padding-top: 22px; text-align: center; }
   .hero-lead { margin-left: auto; margin-right: auto; }
   .hero-actions, .hero-facts { justify-content: center; }
@@ -2172,3 +2173,45 @@ body[data-theme="night"] {
 .pl-cheat { color: #c62828; font-weight: 700; }
 .cheat-box li span { flex: 1; }
 .cheat-box li .btn { width: auto; flex: none; }
+
+/* Настройки и админы */
+.nav-set { gap: 6px; }
+.nav-set-t { font-size: .9em; }
+@media (max-width: 720px) { .nav-set-t { display: none; } .nav-set { padding-left: 12px; padding-right: 12px; } }
+.modal-set { width: min(460px, 100%); max-height: 92vh; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+.modal-set h2 { margin: 0; }
+.set-sec { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: rgba(0, 0, 0, .05); }
+.set-sec h3 { margin: 0; font-size: 1.05rem; }
+.set-sec p { margin: 0; }
+.adm-input { width: 100%; box-sizing: border-box; font: inherit; font-size: 1.05rem; padding: 12px 14px; border-radius: 12px; border: 2px solid rgba(0, 0, 0, .15); background: #fff; color: #1a1a1a; }
+.adm-input:focus { outline: 3px solid #ffd23f; outline-offset: 1px; }
+.adm-badge { font-weight: 800; font-size: 1.1rem; }
+.lang-sw-set { align-self: flex-start; }
+.adm-admins { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); align-items: start; }
+.adm-card { background: #fff; color: var(--ink); border-radius: 18px; padding: 16px 18px; box-shadow: 0 6px 0 rgba(0, 0, 0, .2); display: flex; flex-direction: column; gap: 10px; }
+.adm-card h3 { margin: 0; font-family: var(--f-display); font-weight: 800; }
+.adm-card p { margin: 0; }
+.adm-card .small { font-size: .85rem; }
+.adm-row { display: flex; gap: 8px; }
+.adm-row .adm-input { flex: 1; min-width: 0; }
+.adm-code { font-family: var(--f-display); letter-spacing: .06em; }
+.adm-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.adm-list li { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 0; border-bottom: 1px solid rgba(0, 0, 0, .08); }
+.adm-list li b { flex: 1 1 auto; }
+.adm-list li .muted { font-size: .85rem; }
+/* Админ-панель на телефоне */
+@media (max-width: 640px) {
+  .adm { padding: 12px 10px 24px; gap: 12px; }
+  .adm-top { gap: 8px; }
+  .adm-tools { margin-left: 0; width: 100%; }
+  .adm-tools .btn { flex: 1; }
+  .adm-stats { grid-template-columns: repeat(2, 1fr); }
+  .adm-stat { padding: 10px 12px; border-radius: 14px; }
+  .adm-stat b { font-size: 1.5rem; }
+  .adm-filter { flex-direction: column; }
+  .adm-tabs { overflow-x: auto; }
+  .adm-body { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .adm-table { font-size: .85rem; }
+  .adm-admins { grid-template-columns: 1fr; }
+  .adm-foot { flex-direction: column; gap: 8px; }
+}

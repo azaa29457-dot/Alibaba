@@ -53,7 +53,8 @@
       ]).then(function () { return { mqtt: !!root.mqtt, peer: !!root.Peer }; });
     },
     makeCode: function () { return String(100000 + Math.floor(Math.random() * 900000)); },
-    rid: rid
+    rid: rid,
+    config: config
   };
 
   function topicBase(code) { return NS + '/' + code; }

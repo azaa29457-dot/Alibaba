@@ -92,74 +92,56 @@
 
   /* ================= Админ-панель ================= */
   var A = FB.Admin = {};
-  var PASS = 'alibaba.adminPass', SESS = 'alibaba.adminOk';
   var MODES = { screen: 'Baamboozle', phones: 'Baamboozle', kahoot: 'Kahoot', blooket: 'Blooket', traitor: _t("Предатель") };
   var BGAMES = { gold: _t("Золотая лихорадка"), hack: _t("Кибер-хак"), fish: _t("Рыбалка") };
   var ROLES = { traitor: _t("Предатель"), medic: _t("Медик"), sheriff: _t("Шериф"), civ: _t("Мирный житель") };
   var st = { tab: 'games', q: '', mode: '', open: null };
 
-  function sess(v) {
-    try { if (v === undefined) return sessionStorage.getItem(SESS) === '1'; if (v) sessionStorage.setItem(SESS, '1'); else sessionStorage.removeItem(SESS); } catch (e) { return false; }
-  }
-  function hex(buf) { return Array.prototype.map.call(new Uint8Array(buf), function (b) { return ('0' + b.toString(16)).slice(-2); }).join(''); }
-  function hashPass(salt, pass) {
-    var text = salt + '|' + pass;
-    if (root.crypto && root.crypto.subtle && root.TextEncoder) {
-      return root.crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)).then(hex);
-    }
-    var h = 5381;
-    for (var i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
-    return Promise.resolve('d' + (h >>> 0).toString(16));
-  }
-  function randSalt() {
-    var a = new Uint8Array(12);
-    if (root.crypto && root.crypto.getRandomValues) root.crypto.getRandomValues(a); else for (var i = 0; i < a.length; i++) a[i] = Math.random() * 256 | 0;
-    return hex(a);
-  }
-
   A.open = function () {
     if (FB.Host && FB.Host.active && FB.Host.active()) return;
     if (FB.FX && FB.FX.clearConfetti) FB.FX.clearConfetti();
     UI.applyTheme('space');
-    if (!UI.store.get(PASS, null)) { lockScreen('new'); return; }
-    if (!sess()) { lockScreen('enter'); return; }
+    if (!FB.Adm || !FB.Adm.isAdmin()) { needAdmin(); return; }
     render();
+    FB.Adm.check().then(function (r) { if (r === 'lost') needAdmin(); else if (UI.$('.adm') && st.tab === 'admins') render(); });
   };
+  function needAdmin() {
+    UI.screen('admin', '<div class="adm adm-lock"><div class="adm-lockcard">' + UI.wordmark('wordmark-sm') + '<h1>' + _t("Админ-панель") + '</h1><p>' +
+      _t("Админ-панель открывается только админам. Введите промокод админа в «Настройках» — устройство запомнится.") +
+      '</p><button class="btn btn-yellow btn-lg" type="button" id="admSet">' + _t("Ввести промокод") + '</button><button class="btn btn-ghost btn-small" type="button" id="admBack">' + _t("На сайт") + '</button></div></div>');
+    UI.$('#admBack').addEventListener('click', leave);
+    UI.$('#admSet').addEventListener('click', function () {
+      FB.Adm.settings();
+      var t = setInterval(function () { if (!document.getElementById('setModal')) { clearInterval(t); if (FB.Adm.isAdmin()) render(); } }, 300);
+    });
+  }
+  /* Вкладка «Админы» — только для главного админа */
+  function adminsHtml() {
+    var reg = FB.Adm.reg() || { admins: [], banned: [] }, dev = FB.Adm.dev(), promo = FB.Adm.promo();
+    var list = (reg.admins || []).map(function (a) {
+      return '<li><b>' + esc(a.name) + '</b>' + (a.id === dev ? ' <small>' + _t("(это устройство)") + '</small>' : '') + '<span class="muted">' + _t("с {0}", [fmtDate(a.at)]) + '</span>' +
+        '<button type="button" class="btn btn-danger btn-small" data-rm="' + esc(a.id) + '" data-nm="' + esc(a.name) + '">' + _t("Удалить") + '</button></li>';
+    }).join('');
+    var ban = (reg.banned || []).map(function (a) {
+      return '<li><b>' + esc(a.name) + '</b><span class="muted">' + _t("удалён {0}", [fmtDate(a.at)]) + '</span><button type="button" class="btn btn-ghost btn-small" data-unban="' + esc(a.id) + '">' + _t("Вернуть") + '</button></li>';
+    }).join('');
+    return '<div class="adm-admins">' +
+      '<section class="adm-card"><h3>' + _t("Промокод для админов") + '</h3><p class="muted">' +
+      (reg.promo ? (promo ? _t("Сейчас: {0}", ['<b class="adm-code">' + esc(promo) + '</b>']) : _t("Промокод задан (на этом устройстве его текст не сохранён).")) : _t("Промокод ещё не задан — без него никто не станет админом.")) +
+      '</p><form id="promoForm" class="adm-row" autocomplete="off"><input id="promoNew" class="adm-input" minlength="6" maxlength="32" placeholder="' + _t("Новый промокод (от 6 символов)") + '" aria-label="' + _t("Новый промокод") + '" autocapitalize="characters" spellcheck="false">' +
+      '<button class="btn btn-yellow btn-small" type="submit">' + (reg.promo ? _t("Сменить") : _t("Задать")) + '</button></form>' +
+      '<p class="muted small">' + _t("После смены старый промокод не работает. Админы, которые уже в списке, остаются.") + '</p></section>' +
+      '<section class="adm-card"><h3>' + _t("Админы") + ' <small>' + (reg.admins || []).length + '</small></h3>' + (list ? '<ul class="adm-list">' + list + '</ul>' : '<p class="muted">' + _t("Пока никого. Новые админы появятся здесь, когда введут промокод.") + '</p>') +
+      '<button type="button" class="btn btn-ghost btn-small" data-a="sync">' + _t("Обновить список") + '</button></section>' +
+      (ban ? '<section class="adm-card"><h3>' + _t("Удалённые устройства") + '</h3><ul class="adm-list">' + ban + '</ul></section>' : '') +
+      '</div>';
+  }
   function leave() {
     try { history.replaceState(null, '', location.pathname); } catch (e) { }
     UI.home();
   }
 
-  function lockScreen(kind) {
-    var isNew = kind === 'new';
-    UI.screen('admin',
-      "<div class=\"adm adm-lock\"><form class=\"adm-lockcard\" id=\"admLock\" autocomplete=\"off\">" + UI.wordmark('wordmark-sm') + "<h1>" + _t("Админ-панель") + "</h1><p>" + (isNew ? _t("Придумайте пароль. Без него админ-панель никто не откроет. Запишите его — восстановить нельзя.") : _t("Введите пароль.")) + _t("</p><input type=\"password\" id=\"admP1\" placeholder=\"Пароль\" aria-label=\"Пароль\" minlength=\"4\" required>") + (isNew ? _t("<input type=\"password\" id=\"admP2\" placeholder=\"Повторите пароль\" aria-label=\"Повторите пароль\" required>") : '') + "<p class=\"adm-err\" id=\"admErr\" role=\"alert\"></p><button class=\"btn btn-yellow btn-lg\" type=\"submit\">" + (isNew ? _t("Сохранить пароль") : _t("Войти")) + "</button><button class=\"btn btn-ghost btn-small\" type=\"button\" id=\"admBack\">" + _t("На сайт") + "</button>" + (isNew ? '' : _t("<button class=\"adm-link\" type=\"button\" id=\"admForgot\">Забыли пароль?</button>")) + "</form></div>");
-    var p1 = UI.$('#admP1'); p1.focus();
-    UI.$('#admBack').addEventListener('click', leave);
-    var fg = UI.$('#admForgot');
-    if (fg) fg.addEventListener('click', function () {
-      UI.confirm(_t("Сбросить пароль можно только вместе со всей историей игр. Удалить историю и задать новый пароль?"), _t("Удалить и сбросить")).then(function (ok) {
-        if (!ok) return;
-        L.clear(); UI.store.del(PASS); sess(false); lockScreen('new');
-      });
-    });
-    UI.$('#admLock').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var err = UI.$('#admErr'), v = p1.value;
-      if (isNew) {
-        if (v.length < 4) { err.textContent = _t("Пароль — хотя бы 4 символа"); p1.focus(); return; }
-        if (v !== UI.$('#admP2').value) { err.textContent = _t("Пароли не совпадают"); UI.$('#admP2').focus(); return; }
-        var salt = randSalt();
-        hashPass(salt, v).then(function (h) { UI.store.set(PASS, { salt: salt, hash: h }); sess(true); render(); });
-        return;
-      }
-      var saved = UI.store.get(PASS, null);
-      hashPass(saved.salt, v).then(function (h) {
-        if (h === saved.hash) { sess(true); render(); }
-        else { err.textContent = _t("Неверный пароль"); p1.value = ''; p1.focus(); }
-      });
-    });
-  }
+
 
   /* ---------- данные ---------- */
   function fmtDate(t) {
@@ -227,7 +209,7 @@
     var fav = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0] || '—';
     var joins = list.reduce(function (a, r) { return a + Object.keys(r.players || {}).length; }, 0);
     UI.screen('admin',
-      "<div class=\"adm\"><header class=\"adm-top\">" + UI.wordmark('wordmark-sm') + "<h1>" + _t("Админ-панель") + "</h1>" + _t("<span class=\"adm-tools\"><button class=\"btn btn-ghost btn-small\" type=\"button\" data-a=\"csv\"{0}>Скачать таблицу", [(list.length ? '' : ' disabled')]) + "</button><button class=\"btn btn-ghost btn-small\" type=\"button\" data-a=\"lock\">" + _t("Закрыть") + "</button><button class=\"btn btn-yellow btn-small\" type=\"button\" data-a=\"home\">" + _t("На сайт") + _t("</button></span></header><section class=\"adm-stats\" aria-label=\"Итого\">") + stat(list.length, UI.plural(list.length, 'игра', 'игры', 'игр'), _t("всего")) + stat(lastWeek, UI.plural(lastWeek, 'игра', 'игры', 'игр'), _t("за 7 дней")) + stat(pl.length, UI.plural(pl.length, 'игрок', 'игрока', 'игроков'), _t("разных ников")) + stat(joins, UI.plural(joins, 'вход', 'входа', 'входов'), _t("по коду")) + "<div class=\"adm-stat\">" + _t("<b class=\"sm\">{0}</b><span>любимый режим</span>", [esc(fav)]) + "</div></section><nav class=\"adm-tabs\" role=\"tablist\">" + _t("<button type=\"button\" role=\"tab\" aria-selected=\"{0}\" data-tab=\"games\">Игры", [(st.tab === 'games')]) + "</button>" + _t("<button type=\"button\" role=\"tab\" aria-selected=\"{0}\" data-tab=\"players\">Игроки", [(st.tab === 'players')]) + "</button></nav><div class=\"adm-filter\">" + _t("<input type=\"search\" id=\"admQ\" placeholder=\"{0}\" value=\"{1}\" aria-label=\"Поиск\">{2}", [(st.tab === 'games' ? _t("Поиск по нику или теме") : _t("Поиск по нику")), esc(st.q), (st.tab === 'games' ? _t("<select id=\"admMode\" aria-label=\"Режим\"><option value=\"\">") + _t("Все режимы") + "</option>" + ['screen', 'kahoot', 'blooket', 'traitor'].map(function (k) { return '<option value="' + k + '"' + (st.mode === k ? ' selected' : '') + '>' + MODES[k] + '</option>'; }).join('') + "</select>" : '')]) + "</div><main class=\"adm-body\" id=\"admBody\">" + (st.tab === 'games' ? gamesHtml(list) : playersHtml(pl)) + "</main><footer class=\"adm-foot\"><p>" + _t("Здесь видны игры, созданные на этом компьютере. Записываются ники, время входа и счёт — без IP-адресов и местоположения. Данные хранятся только в этом браузере.") + "</p><span><button class=\"adm-link\" type=\"button\" data-a=\"pass\">" + _t("Сменить пароль") + "</button>" + _t("<button class=\"adm-link danger\" type=\"button\" data-a=\"clear\"{0}>Очистить историю", [(list.length ? '' : ' disabled')]) + "</button></span></footer></div>");
+      "<div class=\"adm\"><header class=\"adm-top\">" + UI.wordmark('wordmark-sm') + "<h1>" + _t("Админ-панель") + "</h1>" + _t("<span class=\"adm-tools\"><button class=\"btn btn-ghost btn-small\" type=\"button\" data-a=\"csv\"{0}>Скачать таблицу", [(list.length ? '' : ' disabled')]) + "</button><button class=\"btn btn-yellow btn-small\" type=\"button\" data-a=\"home\">" + _t("На сайт") + _t("</button></span></header><section class=\"adm-stats\" aria-label=\"Итого\">") + stat(list.length, UI.plural(list.length, 'игра', 'игры', 'игр'), _t("всего")) + stat(lastWeek, UI.plural(lastWeek, 'игра', 'игры', 'игр'), _t("за 7 дней")) + stat(pl.length, UI.plural(pl.length, 'игрок', 'игрока', 'игроков'), _t("разных ников")) + stat(joins, UI.plural(joins, 'вход', 'входа', 'входов'), _t("по коду")) + "<div class=\"adm-stat\">" + _t("<b class=\"sm\">{0}</b><span>любимый режим</span>", [esc(fav)]) + "</div></section><nav class=\"adm-tabs\" role=\"tablist\">" + _t("<button type=\"button\" role=\"tab\" aria-selected=\"{0}\" data-tab=\"games\">Игры", [(st.tab === 'games')]) + "</button>" + _t("<button type=\"button\" role=\"tab\" aria-selected=\"{0}\" data-tab=\"players\">Игроки", [(st.tab === 'players')]) + "</button>" + (FB.Adm.isMain() ? '<button type="button" role="tab" aria-selected="' + (st.tab === 'admins') + '" data-tab="admins">' + _t("Админы") + '</button>' : '') + "</nav><div class=\"adm-filter\">" + _t("<input type=\"search\" id=\"admQ\" placeholder=\"{0}\" value=\"{1}\" aria-label=\"Поиск\">{2}", [(st.tab === 'games' ? _t("Поиск по нику или теме") : _t("Поиск по нику")), esc(st.q), (st.tab === 'games' ? _t("<select id=\"admMode\" aria-label=\"Режим\"><option value=\"\">") + _t("Все режимы") + "</option>" + ['screen', 'kahoot', 'blooket', 'traitor'].map(function (k) { return '<option value="' + k + '"' + (st.mode === k ? ' selected' : '') + '>' + MODES[k] + '</option>'; }).join('') + "</select>" : '')]) + "</div><main class=\"adm-body\" id=\"admBody\">" + (st.tab === 'admins' && FB.Adm.isMain() ? adminsHtml() : st.tab === 'games' ? gamesHtml(list) : playersHtml(pl)) + "</main><footer class=\"adm-foot\"><p>" + _t("Здесь видны игры, созданные на этом компьютере. Записываются ники, время входа и счёт — без IP-адресов и местоположения. Данные хранятся только в этом браузере.") + "</p><span>" + _t("<button class=\"adm-link danger\" type=\"button\" data-a=\"clear\"{0}>Очистить историю", [(list.length ? '' : ' disabled')]) + "</button></span></footer></div>");
     bind();
   }
   function stat(n, unit, sub) { return '<div class="adm-stat"><b>' + n + '</b><span>' + unit + ' ' + sub + '</span></div>'; }
@@ -303,16 +285,29 @@
         });
         return;
       }
+      if ((t = e.target.closest('[data-rm]'))) {
+        var rid = t.getAttribute('data-rm'), rnm = t.getAttribute('data-nm');
+        UI.confirm(_t("Удалить админа «{0}»? Его устройство больше не сможет войти по промокоду.", [rnm]), _t("Удалить")).then(function (ok) {
+          if (ok) FB.Adm.remove(rid).then(function () { UI.toast(_t("Админ удалён")); render(); }, function () { UI.toast(_t("Нет связи — попробуйте ещё раз")); });
+        });
+        return;
+      }
+      if ((t = e.target.closest('[data-unban]'))) { FB.Adm.unban(t.getAttribute('data-unban')).then(function () { render(); }); return; }
       if (!(t = e.target.closest('[data-a]'))) return;
       switch (t.getAttribute('data-a')) {
         case 'home': leave(); break;
-        case 'lock': sess(false); leave(); break;
         case 'csv': csv(); break;
-        case 'pass': UI.store.del(PASS); sess(false); lockScreen('new'); break;
+        case 'sync': t.disabled = true; FB.Adm.sync().then(function () { render(); }, function () { render(); }); break;
         case 'clear':
           UI.confirm(_t("Удалить всю историю игр? Это нельзя отменить."), _t("Удалить")).then(function (ok) { if (ok) { L.clear(); render(); } });
           break;
       }
+    });
+    var pf = UI.$('#promoForm');
+    if (pf) pf.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = UI.$('#promoNew').value;
+      FB.Adm.setPromo(v).then(function () { UI.toast(_t("Промокод сохранён")); render(); }, function (er) { UI.toast(er && er.message === 'short' ? _t("Промокод — хотя бы 6 букв или цифр") : _t("Нет связи — попробуйте ещё раз")); });
     });
     var q = UI.$('#admQ');
     q.addEventListener('input', function () { st.q = q.value; rerender(); });
@@ -321,6 +316,7 @@
   }
   function rerender() {
     var list = L.all();
+    if (st.tab === 'admins') return;
     UI.$('#admBody').innerHTML = st.tab === 'games' ? gamesHtml(list) : playersHtml(byPlayer(list));
   }
 

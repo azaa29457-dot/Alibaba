@@ -10,9 +10,12 @@
     }
     var m = /[?&]code=(\d{6})/.exec(location.search);
     if (m) { FB.Player.start(m[1]); return; }
-    if (location.hash === '#admin' && FB.Admin) { FB.Admin.open(); return; } // админ-панель: только по адресу и паролю
+    if (location.hash === '#admin' && FB.Admin) { FB.Admin.open(); return; } // админ-панель: только для админов (промокод в «Настройках»)
     FB.UI.home();
+    // админы: раз в запуск сверяем список (главный ещё и принимает новых админов); если устройство удалили — права пропадают
+    if (FB.Adm && FB.Adm.isAdmin()) setTimeout(function () { FB.Adm.check().then(function (r) { if (r === 'lost' && UI_home()) FB.UI.home(); }); }, 1500);
   }
+  function UI_home() { return !FB.Player.active() && !(FB.Host && FB.Host.active && FB.Host.active()) && !!document.querySelector('.home'); }
   // кнопка «назад» в браузере во время игры не должна молча ломать экран
   root.addEventListener('popstate', function () {
     if (FB.Host.active() || FB.Player.active()) return;
