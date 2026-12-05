@@ -73,6 +73,7 @@
     UI.store.set('alibaba.player', { code: code, pid: pid, name: prof.name, av: prof.av, t: Date.now() });
   }
   P.active = function () { return !!net; };
+  P.debugMic = function () { return MIC; }; // для тестов
   P.debugState = function () { return { pid: pid, mine: mine, view: view, pend: bkPend, status: status }; }; // для тестов
 
   P.start = function (c) {
@@ -102,6 +103,7 @@
     document.addEventListener('visibilitychange', onVis);
   };
   P.stop = function (silent) {
+    micStop();
     acAudioOff(); if (AC.wake) { try { AC.wake.release(); } catch (e) { } AC.wake = null; }
     if (AC.away) { clearTimeout(AC.wait); AC.away = 0; AC.sent = 0; }
     if (net) { if (!silent) net.send({ t: 'bye' }); net.stop(); net = null; }
@@ -224,7 +226,7 @@
      Каждое нарушение — сразу окошко у организатора и 10 с без ответов. */
   var AC = { on: true, away: 0, kind: null, area: 0, lock: 0, t: null, wait: null, sent: 0, shown: false,
     audio: null, audioOk: false, ourPause: false, retry: null, wake: null };
-  var AC_MIN = { hide: 1200, over: 3000, split: 1500, audio: 300 };
+  var AC_MIN = { hide: 1200, over: 3000, split: 1500, audio: 300, mic: 200 };
   function acKey() { return 'alibaba.ac.' + code + '.' + pid; }
   function acN() { return Number(UI.store.get(acKey(), 0)) || 0; }
   function acLive() { return AC.on && net && view && view.phase && view.phase !== 'lobby' && view.phase !== 'end' && !!me(); }
@@ -246,7 +248,7 @@
   function acCommit() {
     if (!AC.away || AC.sent || !acLive()) return;
     acReport(AC.kind, Date.now() - AC.away);
-    if (!document.hidden && (AC.kind === 'split' || AC.kind === 'audio')) acShow(); // игрок на странице — блокируем сразу
+    if (!document.hidden && (AC.kind === 'split' || AC.kind === 'audio' || AC.kind === 'mic')) acShow(); // игрок на странице — блокируем сразу
   }
   function acReport(kind, dur) {
     var n = acN() + 1;
@@ -328,6 +330,7 @@
     navigator.wakeLock.request('screen').then(function (w) { AC.wake = w; w.addEventListener('release', function () { AC.wake = null; }); }).catch(function () { });
   }
   function acSync() { // вызывается при каждой отрисовке: включает защиту только во время игры
+    micSync();
     if (acLive()) { acAudioOn(); acWake(); }
     else {
       acAudioOff();
@@ -335,13 +338,16 @@
       if (AC.away) { clearTimeout(AC.wait); AC.away = 0; AC.sent = 0; }
     }
   }
-  document.addEventListener('pointerdown', function () { if (acLive() && (!AC.audio || AC.audio.paused)) acAudioOn(); }, true);
+  document.addEventListener('pointerdown', function () {
+    if (acLive() && (!AC.audio || AC.audio.paused)) acAudioOn();
+    if (MIC.ctx && MIC.ctx.state !== 'running' && MIC.ctx.resume) MIC.ctx.resume().catch(function () { });
+  }, true);
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) acStart('hide');
     else { if (document.hasFocus()) acEnd(); acSync(); }
   });
   root.addEventListener('blur', function () { acStart(document.hidden ? 'hide' : 'over'); });
-  root.addEventListener('focus', function () { if (!document.hidden && AC.kind !== 'audio' && AC.kind !== 'split') acEnd(); });
+  root.addEventListener('focus', function () { if (!document.hidden && AC.kind !== 'audio' && AC.kind !== 'split' && AC.kind !== 'mic') acEnd(); });
   root.addEventListener('pagehide', function () { acStart('hide'); });
   root.addEventListener('resize', function () {
     if (acTyping()) return; // открылась клавиатура
@@ -350,6 +356,77 @@
     if (a < AC.area * 0.62) acStart('split');
     else if (AC.kind === 'split' && a > AC.area * 0.8) acEnd();
   });
+
+  /* ---------- Микрофон (против голосового Gemini) ----------
+     Во время игры сайт держит микрофон телефона. Звук НЕ записывается и никуда не отправляется:
+     проверяется только, не забрало ли микрофон другое приложение.
+     Когда голосовой помощник (Gemini Live) или звонок забирает микрофон, система отдаёт сайту «пустой» звук
+     (ровно нули) или помечает его как выключенный (mute) — это нарушение «mic».
+     Запретил доступ к микрофону во время игры — организатор сразу удаляет игрока (делается автоматически). */
+  var TESTNET = (function () { try { return JSON.parse(localStorage.getItem('alibaba.devnet') || 'null'); } catch (e) { return null; } })();
+  var MIC = { stream: null, ctx: null, an: null, buf: null, zero: 0, t: null, grace: 0, busy: false, starting: null, off: false };
+  function micNeed() { return AC.on && !(TESTNET && !TESTNET.realmic); }
+  function micLive() { var tr = MIC.stream && MIC.stream.getAudioTracks()[0]; return !!tr && tr.readyState === 'live'; }
+  function micStart() {
+    if (micLive()) return Promise.resolve('ok');
+    if (MIC.starting) return MIC.starting;
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.resolve('nomic');
+    MIC.starting = navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }, video: false }).then(function (st) {
+      MIC.stream = st; MIC.zero = 0; MIC.grace = Date.now() + 1500;
+      var tr = st.getAudioTracks()[0];
+      tr.addEventListener('mute', function () { if (acLive() && !document.hidden && Date.now() > MIC.grace) acStart('mic'); });
+      tr.addEventListener('unmute', function () { if (AC.away && AC.kind === 'mic') acEnd(); });
+      tr.addEventListener('ended', function () { MIC.stream = null; if (acLive() && !MIC.off) micAgain(); });
+      try {
+        var Ctx = root.AudioContext || root.webkitAudioContext;
+        if (!MIC.ctx) MIC.ctx = new Ctx();
+        if (MIC.ctx.resume) MIC.ctx.resume().catch(function () { });
+        var src = MIC.ctx.createMediaStreamSource(st);
+        MIC.an = MIC.ctx.createAnalyser(); MIC.an.fftSize = 2048; src.connect(MIC.an);
+        MIC.buf = new Float32Array(MIC.an.fftSize);
+      } catch (e) { MIC.an = null; }
+      clearInterval(MIC.t); MIC.t = setInterval(micTick, 250);
+      MIC.starting = null;
+      return 'ok';
+    }, function (e) {
+      MIC.starting = null;
+      var n = e && e.name;
+      return (n === 'NotAllowedError' || n === 'SecurityError' || n === 'PermissionDeniedError') ? 'denied' : (n === 'NotFoundError' || n === 'OverconstrainedError' ? 'nomic' : 'busy');
+    });
+    return MIC.starting;
+  }
+  function micTick() {
+    if (!MIC.an || !micLive()) return;
+    if (!MIC.ctx || MIC.ctx.state !== 'running') { if (MIC.ctx && MIC.ctx.resume) MIC.ctx.resume().catch(function () { }); return; } // без звукового движка мерить нельзя
+    MIC.an.getFloatTimeDomainData(MIC.buf);
+    var mx = 0;
+    for (var i = 0; i < MIC.buf.length; i++) { var v = MIC.buf[i] < 0 ? -MIC.buf[i] : MIC.buf[i]; if (v > mx) mx = v; }
+    MIC.level = mx;
+    if (mx > 0) { MIC.zero = 0; MIC.busy = false; if (AC.away && AC.kind === 'mic') acEnd(); return; }
+    MIC.zero++;
+    if (MIC.zero >= 6) { // 1,5 с «мёртвой» тишины: настоящий микрофон всегда слышит хоть немного шума
+      MIC.busy = true;
+      if (acLive() && !document.hidden && Date.now() > MIC.grace) acStart('mic');
+    }
+  }
+  function micStop() {
+    clearInterval(MIC.t); MIC.t = null;
+    if (MIC.stream) { MIC.off = true; MIC.stream.getTracks().forEach(function (t) { t.stop(); }); MIC.off = false; }
+    MIC.stream = null; MIC.an = null; MIC.zero = 0; MIC.busy = false;
+  }
+  function micAgain() { // во время игры микрофона нет — пробуем снова; запрет — удаление из игры
+    micStart().then(function (r) {
+      if (r === 'ok' || !acLive()) return;
+      if (r === 'denied' || r === 'nomic') { if (net) net.send({ t: 'micoff' }); }
+      else { acStart('mic'); setTimeout(function () { if (acLive() && !micLive()) micAgain(); }, 3000); }
+    });
+  }
+  function micSync() {
+    if (!micNeed()) return;
+    if (acLive()) { if (!micLive() && !MIC.starting) micAgain(); }
+    else if (view && view.phase === 'end') micStop();
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) { MIC.grace = Date.now() + 2000; MIC.zero = 0; } });
 
   function takeMe(x) {
     if (!x || x.id !== pid) return false;
@@ -402,6 +479,30 @@
   }
 
   function sendJoin(team) {
+    if (micNeed() && !micLive()) {
+      try { if (!MIC.ctx) MIC.ctx = new (root.AudioContext || root.webkitAudioContext)(); MIC.ctx.resume(); } catch (e) { } // айфон: звуковой движок запускается только по нажатию
+      joinedSent = Date.now();
+      var fail = function (msg) {
+        joinedSent = 0; render();
+        var err = UI.$('#nameErr');
+        if (err) err.textContent = msg;
+      };
+      micStart().then(function (r) {
+        if (r === 'ok') {
+          setTimeout(function () { // не занят ли микрофон уже (Gemini Live включили заранее)
+            if (!net) return;
+            if (MIC.busy || (MIC.an && MIC.ctx && MIC.ctx.state === 'running' && MIC.zero >= 3)) { micStop(); fail(_t("Микрофон занят другим приложением (например, Gemini). Закрой его и нажми ещё раз.")); return; }
+            sendJoin(team);
+            simple('joining', _t("<div class=\"spinner\" aria-hidden=\"true\"></div><h2>Присоединяемся…</h2>"));
+          }, 900);
+          return;
+        }
+        fail(r === 'denied' ? _t("Разреши доступ к микрофону — без него в игру нельзя (античит). Звук не записывается и никуда не отправляется.") :
+          r === 'nomic' ? _t("На этом устройстве нет микрофона, а без него в игру нельзя (античит).") :
+          _t("Микрофон занят другим приложением (например, Gemini). Закрой его и нажми ещё раз."));
+      });
+      return false;
+    }
     joinedSent = Date.now();
     prof.team = team;
     UI.store.set('alibaba.lastName', prof.name);
@@ -440,8 +541,8 @@
       var name = E.cleanName(UI.$('#nameInput').value, 20);
       if (!name) { UI.$('#nameErr').textContent = _t("Сначала придумай ник"); UI.$('#nameInput').focus(); return; }
       prof.name = name;
-      sendJoin(Number(b.getAttribute('data-team')));
-      simple('joining', _t("<div class=\"spinner\" aria-hidden=\"true\"></div><h2>Присоединяемся…</h2>"));
+      if (sendJoin(Number(b.getAttribute('data-team'))) === false) simple('joining', '<div class="spinner" aria-hidden="true"></div><h2>' + _t("Проверяем микрофон…") + '</h2>');
+      else simple('joining', _t("<div class=\"spinner\" aria-hidden=\"true\"></div><h2>Присоединяемся…</h2>"));
     });
   }
 

@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alibaba — проверка микрофона</title>
+<style>
+  body { margin: 0; font: 18px/1.4 system-ui, sans-serif; background: #3b1a8f; color: #fff; display: grid; place-items: center; min-height: 100vh; }
+  main { width: min(440px, 92vw); text-align: center; }
+  h1 { font-size: 24px; }
+  button { font: inherit; font-weight: 700; padding: 14px 22px; border: 0; border-radius: 14px; background: #ffd23f; color: #222; }
+  #st { margin: 22px 0 10px; padding: 18px; border-radius: 16px; background: #fff; color: #222; font-weight: 700; font-size: 22px; }
+  #st.ok { background: #2e7d32; color: #fff; } #st.bad { background: #c62828; color: #fff; }
+  #bar { height: 14px; border-radius: 7px; background: rgba(255,255,255,.2); overflow: hidden; }
+  #lvl { height: 100%; width: 0; background: #ffd23f; }
+  #log { text-align: left; font-size: 14px; opacity: .85; margin-top: 14px; max-height: 30vh; overflow: auto; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Проверка античита: микрофон</h1>
+  <p>Нажми кнопку и разреши микрофон. Звук никуда не отправляется. Потом включи Gemini Live — плашка должна стать красной.</p>
+  <button id="go" type="button">Включить микрофон</button>
+  <div id="st">Микрофон выключен</div>
+  <div id="bar"><div id="lvl"></div></div>
+  <div id="log"></div>
+</main>
+<script>
+(function () {
+  var st = document.getElementById('st'), lvl = document.getElementById('lvl'), log = document.getElementById('log');
+  var ctx, an, buf, zero = 0, muted = false;
+  function say(t) { var d = document.createElement('div'); d.textContent = new Date().toLocaleTimeString() + ' — ' + t; log.insertBefore(d, log.firstChild); }
+  function show(bad, t) { st.className = bad ? 'bad' : 'ok'; st.textContent = t; }
+  document.getElementById('go').addEventListener('click', function () {
+    try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) { }
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (s) {
+      var tr = s.getAudioTracks()[0];
+      say('микрофон включён');
+      tr.addEventListener('mute', function () { muted = true; say('система выключила микрофон для сайта (mute)'); });
+      tr.addEventListener('unmute', function () { muted = false; say('микрофон снова у сайта'); });
+      tr.addEventListener('ended', function () { say('микрофон отключён (ended)'); show(true, 'Микрофон отключён'); });
+      var src = ctx.createMediaStreamSource(s); an = ctx.createAnalyser(); an.fftSize = 2048; src.connect(an); buf = new Float32Array(an.fftSize);
+      setInterval(function () {
+        if (ctx.state !== 'running') { ctx.resume(); return; }
+        an.getFloatTimeDomainData(buf);
+        var mx = 0; for (var i = 0; i < buf.length; i++) mx = Math.max(mx, Math.abs(buf[i]));
+        lvl.style.width = Math.min(100, Math.round(Math.sqrt(mx) * 100)) + '%';
+        zero = mx > 0 ? 0 : zero + 1;
+        if (muted || zero >= 6) show(true, 'Микрофон забрало другое приложение — античит поймал');
+        else show(false, 'Микрофон у игры — всё чисто');
+      }, 250);
+    }, function (e) { show(true, 'Нет доступа к микрофону: ' + (e && e.name)); });
+  });
+})();
+</script>
+</body>
+</html>

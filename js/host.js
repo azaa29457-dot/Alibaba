@@ -246,6 +246,10 @@
       case 'target': if (p) H.act({ type: 'target', target: Number(m.target), team: p.team }); break;
       case 'bpick': if (p && s.kind === 'kahoot') H.act({ type: 'bpick', pid: pid, target: String(m.target || '') }); break;
       case 'bye': H.act({ type: 'online', pid: pid, on: false }); break;
+      case 'micoff':
+        // во время игры запретил микрофон — удаляем из игры
+        if (p && s.ac !== false) { cheatBox(p, _t("запретил доступ к микрофону — удалён из игры"), pid); FX.play('wrong'); kickPlayer(pid); }
+        break;
       case 'cheat':
         // античит: телефон сообщил, что игрок выходил из игры или открывал что-то поверх неё (например, Gemini)
         if (p) {
@@ -253,7 +257,8 @@
           if (cn <= (p.cheat || 0)) break; // это нарушение уже показано
           p.cheat = cn;
           var sec = Math.max(1, Math.min(999, Number(m.sec) || 0));
-          var what = m.kind === 'audio' ? _t("— звук игры перебило другое приложение: возможно, голосовой помощник (Gemini Live) или звонок") :
+          var what = m.kind === 'mic' ? _t("— микрофон телефона забрало другое приложение: скорее всего голосовой помощник (Gemini Live) или звонок") :
+            m.kind === 'audio' ? _t("— звук игры перебило другое приложение: возможно, голосовой помощник (Gemini Live) или звонок") :
             m.kind === 'split' ? _t("разделил экран с другим приложением") :
             m.kind === 'over' ? _t("держал что-то поверх игры {0} с (Gemini, «Обвести и найти» и т. п.)", [sec]) :
             _t("выходил из игры на {0} с", [sec]);
