@@ -6,7 +6,15 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.AudioManager;
+import android.media.AudioRecordingConfiguration;
 import android.net.Uri;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.accessibility.AccessibilityEvent;
+import android.webkit.JavascriptInterface;
+import android.widget.FrameLayout;
+import java.util.List;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
@@ -36,6 +44,33 @@ public class MainActivity extends Activity {
     private PermissionRequest pendingPerm;
     private ValueCallback<Uri[]> fileCb;
     private boolean offline;
+    private AudioManager am;
+    private AudioManager.AudioRecordingCallback recCb;
+    private volatile boolean inGame;
+
+    /* Мост для сайта: версия приложения, режим игры (весь экран), сколько записей с микрофона идёт на телефоне */
+    public class Bridge {
+        @JavascriptInterface public String ver() { return "2"; }
+        @JavascriptInterface public int rec() { return recCount(); }
+        @JavascriptInterface public void game(final boolean on) { runOnUiThread(new Runnable() { public void run() { immersive(on); } }); }
+    }
+
+    /* Все записи с микрофона на телефоне (без фонового «Окей, Google»): если записывает кто-то кроме игры — это голосовой ИИ */
+    private int recCount() {
+        try {
+            int n = 0;
+            for (AudioRecordingConfiguration c : am.getActiveRecordingConfigurations()) if (c.getClientAudioSource() != 1999) n++;
+            return n;
+        } catch (Throwable t) { return -1; }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void immersive(boolean on) {
+        inGame = on;
+        View d = getWindow().getDecorView();
+        d.setSystemUiVisibility(on ? (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+            | View.SYSTEM_UI_FLAG_LAYOUT_STABLE) : 0);
+    }
 
     @Override
     protected void onCreate(Bundle saved) {
@@ -44,6 +79,15 @@ public class MainActivity extends Activity {
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(false);
+        // плавающие окна других приложений (ИИ-«пузыри», переводчики поверх экрана) скрыты, пока открыта игра
+        if (Build.VERSION.SDK_INT >= 31) getWindow().setHideOverlayWindows(true);
+        am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        try {
+            recCb = new AudioManager.AudioRecordingCallback() {
+                @Override public void onRecordingConfigChanged(List<AudioRecordingConfiguration> c) { tell("rec(" + recCount() + ")"); }
+            };
+            am.registerAudioRecordingCallback(recCb, new Handler(Looper.getMainLooper()));
+        } catch (Throwable t) { recCb = null; }
 
         web = new SecureWebView(this);
         if (Build.VERSION.SDK_INT >= 30) web.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
@@ -117,7 +161,15 @@ public class MainActivity extends Activity {
             }
         });
 
-        setContentView(web);
+        web.addJavascriptInterface(new Bridge(), "AlibabaNative");
+        // обёртка не пропускает события специальных возможностей от страницы
+        FrameLayout box = new FrameLayout(this) {
+            @Override public boolean requestSendAccessibilityEvent(View child, AccessibilityEvent e) { return false; }
+            @Override public boolean onRequestSendAccessibilityEvent(View child, AccessibilityEvent e) { return false; }
+        };
+        box.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        box.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        setContentView(box);
         if (saved != null) web.restoreState(saved);
         else web.loadUrl(startUrl(getIntent()));
     }
@@ -154,7 +206,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (web != null) web.onResume();
-        tell("visible(true)");
+        tell("visible(true)"); tell("rec(" + recCount() + ")"); if (inGame) immersive(true);
     }
 
     @Override
@@ -191,6 +243,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        if (recCb != null) try { am.unregisterAudioRecordingCallback(recCb); } catch (Throwable t) { }
         if (web != null) { web.stopLoading(); web.destroy(); }
         super.onDestroy();
     }

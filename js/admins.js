@@ -241,6 +241,7 @@
         (/AlibabaApp\//.test(navigator.userAgent) ? '' : '<div class="set-sec"><h3>' + _t("Приложение для Android") + '</h3><p class="muted">' + _t("В нём Gemini и другие ИИ не видят экран игры.") + '</p><a class="btn btn-ghost" href="app/Alibaba.apk" download>' + _t("Скачать приложение") + '</a></div>');
       if (!role) {
         return head + '<form class="set-sec" id="admForm" autocomplete="off"><h3>' + _t("Админ") + '</h3><p class="muted">' +
+          (/AlibabaApp\//.test(navigator.userAgent) ? _t("Чтобы открыть админ-панель в приложении, введите промокод админа здесь ещё раз — у приложения своя память.") + ' ' : '') +
           _t("Введите промокод админа один раз — это устройство запомнится.") + '</p>' +
           '<input id="admCode" class="adm-input" placeholder="' + _t("Промокод") + '" aria-label="' + _t("Промокод") + '" autocapitalize="characters" spellcheck="false">' +
           '<input id="admName" class="adm-input" maxlength="24" placeholder="' + _t("Ваше имя (для списка админов)") + '" aria-label="' + _t("Ваше имя") + '">' +

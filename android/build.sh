@@ -5,7 +5,7 @@ set -e
 cd "$(dirname "$0")"
 SDK=${ANDROID_HOME:-/home/claude/android-sdk}; BT=$SDK/build-tools/36.0.0; AJ=$SDK/platforms/android-36/android.jar
 KS=${ALIBABA_KS:-/home/claude/android-keys/alibaba.jks}; KP=$(cat "${ALIBABA_KP:-/home/claude/android-keys/pass.txt}")
-VC=${VC:-1}; VN=${VN:-1.0}
+VC=${VC:-2}; VN=${VN:-1.1}
 rm -rf build && mkdir -p build/gen build/classes
 "$BT/aapt2" compile --dir res -o build/res.zip
 "$BT/aapt2" link -I "$AJ" --manifest AndroidManifest.xml -o build/base.apk --java build/gen build/res.zip \
