@@ -2215,3 +2215,13 @@ body[data-theme="night"] {
   .adm-admins { grid-template-columns: 1fr; }
   .adm-foot { flex-direction: column; gap: 8px; }
 }
+
+/* «Бегущий шум» вместо текста (защита от Gemini) */
+.veil { display: block; width: 100%; min-height: 1em; }
+.veil canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+.ph-q .veil-q { font-size: 26px; font-weight: 900; }
+.k-btn .veil-o { flex: 1; min-width: 0; font-size: 22px; font-weight: 900; }
+.adm-card { background: #F7F4FF; box-shadow: none; border: 2px solid #E6DCFF; }
+.adm-card .muted, .adm-card .small { color: #4f4a6b; opacity: 1; }
+.adm-card .btn-ghost { color: var(--ink); background: #E6DCFF; box-shadow: none; }
+.adm-list li .muted { color: #6b6585; }

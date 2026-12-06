@@ -371,7 +371,7 @@
   var DEFAULT_CFG = {
     mode: 'screen', teamCount: 2, teams: [_t("Команда 1"), _t("Команда 2"), _t("Команда 3"), _t("Команда 4")],
     count: 16, timer: 30, theme: 'violet', winVideo: '', bgame: 'gold', minutes: 7,
-    powerOn: true, ac: true, freq: 'mid', powerIds: E.PRESETS.classic.slice(), traitors: 1, perDay: 5
+    powerOn: true, ac: true, veil: true, freq: 'mid', powerIds: E.PRESETS.classic.slice(), traitors: 1, perDay: 5
   };
   var S = null;
 
@@ -627,6 +627,7 @@
             (!isK && !c.powerOn && avail < 24 ? "<p class=\"set-note\">" + _t("Поле из 24 плиток без бонусов: нужно хотя бы 24 вопроса, а в выбранных темах {0}.", [avail]) + "</p>" : ''))) +
           row(_t("Таймер"), seg('timer', timers.map(function (n) { return { v: n, t: n ? _t("{0} с", [n]) : _t("Нет") }; }), c.timer))) +
         row(_t("Фон"), '<div class="themes" role="radiogroup">' + themes + '</div>') +
+        (isK || isB || isT ? row(_t("Скрыть вопросы от Gemini"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"veilOn\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Скрыть вопросы от Gemini</span>", [(c.veil !== false || !(FB.Adm && FB.Adm.isAdmin()) ? ' checked' : '') + (FB.Adm && FB.Adm.isAdmin() ? '' : ' disabled')]) + "</label><p class=\"set-note\">" + _t("Вопрос и ответы на телефонах рисуются «бегущим шумом»: глазами читается, а на скриншоте, демонстрации экрана и для Gemini — только шум.") + (FB.Adm && FB.Adm.isAdmin() ? '' : ' ' + _t("Выключить может только админ.")) + "</p>") : '') +
         (c.mode === 'screen' ? '' : row(_t("Античит"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"acOn\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Античит</span>", [(c.ac !== false || !(FB.Adm && FB.Adm.isAdmin()) ? ' checked' : '') + (FB.Adm && FB.Adm.isAdmin() ? '' : ' disabled')]) + "</label><p class=\"set-note\">" + _t("Во время игры выходить нельзя: если игрок уйдёт из игры, будет держать что-то поверх неё дольше 3 секунд (Gemini, «Обвести и найти», шторка), разделит экран или звук игры перебьёт голосовой помощник — организатор сразу видит окошко с его ником, а ответы игрока блокируются на 10 секунд. Случайный миг не считается. С одного телефона можно войти только одним игроком. Для входа нужен микрофон: игра проверяет, не забрал ли его голосовой помощник (звук не записывается); кто запретит микрофон во время игры — удаляется.") + (FB.Adm && FB.Adm.isAdmin() ? '' : ' ' + _t("Выключить античит может только админ.")) + "</p>")) +
         (isT || isB ? '' : row(_t("Бонусы"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"powerOn\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Бонусы</span>", [(c.powerOn ? ' checked' : '')]) + "</label>" +
           (isK ? "<p class=\"set-note\">" + _t("После вопроса одному из ответивших верно может выпасть бонус, как в Baamboozle.") + "</p>" : '') +
@@ -719,6 +720,7 @@
     });
     body.addEventListener('change', function (e) {
       if (e.target.id === 'acOn') { S.cfg.ac = e.target.checked; saveCfg(); }
+      if (e.target.id === 'veilOn') { S.cfg.veil = e.target.checked; saveCfg(); }
       if (e.target.id === 'powerOn') { S.cfg.powerOn = e.target.checked; saveCfg(); rerenderSettings(); }
       if (e.target.id === 'pwFile' && e.target.files && e.target.files[0] && pwPending) {
         var forId = pwPending;
@@ -778,7 +780,8 @@
       count: c.mode === 'kahoot' ? Math.min(c.count, avail) : c.count, timer: c.timer, theme: c.theme, winVideo: c.winVideo,
       game: c.bgame, minutes: c.minutes, traitors: c.traitors, perDay: c.perDay,
       powerups: { on: c.powerOn, freq: c.freq, ids: c.powerIds.slice() },
-      ac: c.ac !== false || !(FB.Adm && FB.Adm.isAdmin()), title: title, subtitle: subtitle
+      ac: c.ac !== false || !(FB.Adm && FB.Adm.isAdmin()),
+      veil: ['kahoot', 'blooket', 'traitor'].indexOf(c.mode) >= 0 && (c.veil !== false || !(FB.Adm && FB.Adm.isAdmin())), title: title, subtitle: subtitle
     });
   }
 })(window);

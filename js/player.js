@@ -11,6 +11,9 @@
   var status = 'connecting', joinedSent = 0, myVote = null, picking = null;
   var shellBuilt = false, bodyKey = null, raf = 0, recvAt = 0, lastFxKey = null, changingTeam = false, kSent = null, kbSent = null;
   var KCOL = ['#E21B3C', '#1368CE', '#D89E00', '#26890C'], SHAPES = ['▲', '◆', '●', '■'];
+  /* Защита текста от Gemini: вопрос и ответы — «бегущим шумом» (js/veil.js), иначе обычным текстом */
+  var veilOn = false;
+  function VT(text, key, cls) { return veilOn && FB.Veil ? FB.Veil.html(key, text, cls) : esc(text); }
   // Blooket: mine — личная часть (свой вопрос, свой ход), view — общая (таймер, лидеры)
   var mine = null, meAt = 0, wEnd = 0, wStep = null, bEnd = 0, bkPend = null, lastAlert = null, castT = null, lastStKey = null, lastBSt = null;
 
@@ -77,6 +80,7 @@
   P.debugState = function () { return { pid: pid, mine: mine, view: view, pend: bkPend, status: status }; }; // для тестов
 
   P.start = function (c) {
+    if (FB.Veil) FB.Veil.start();
     P.stop(true);
     code = String(c);
     var sess = P.savedSession();
@@ -157,6 +161,7 @@
     if (m.t === 'welcome' || m.t === 'state') {
       var s = m.s;
       if (m.ac !== undefined) AC.on = m.ac !== false;
+      if (m.veil !== undefined) veilOn = !!m.veil;
       if (!s || (!s.teams && s.kind !== 'kahoot' && s.kind !== 'blooket' && s.kind !== 'traitor')) return;
       if (m.me !== undefined) takeMe(m.me);
       if (view && s.id === view.id && s.v < view.v) { if (m.me) render(); return; }
@@ -400,7 +405,7 @@
      держится секундами, а шум класса и выкрики — тише и короче. Считаем только во время вопросов Kahoot и Blooket
      (в «Предателе» и командной игре обсуждать вслух можно). Это подозрение: организатор получает сообщение,
      ответы не блокируются. Звуки самой игры не считаются. */
-  var VOICE = { lv: [], hist: [], cool: 0, fbuf: null };
+  var VOICE = { lv: [], hist: [], cool: 0, fbuf: null, n: 0, floor: null };
   function voiceTime() {
     if (!view || !acLive()) return false;
     if (view.kind === 'kahoot') return view.phase === 'q' || view.phase === 'get';
@@ -409,11 +414,14 @@
   }
   function voiceCheck(rms) {
     var db = rms > 0 ? 20 * Math.log10(rms) : -120;
-    VOICE.hist.push(db); if (VOICE.hist.length > 200) VOICE.hist.shift(); // 20 с — уровень фона
-    var sorted = VOICE.hist.slice().sort(function (x, y) { return x - y; });
-    var floor = sorted[Math.floor(sorted.length * 0.2)] || -60;
+    VOICE.hist.push(db); if (VOICE.hist.length > 600) VOICE.hist.shift(); // минута — уровень фона класса
+    if (++VOICE.n % 10 === 0 || VOICE.floor == null) { // раз в секунду
+      var sorted = VOICE.hist.slice().sort(function (x, y) { return x - y; });
+      // фон не выше −42 дБ: долгий разговор с Gemini не должен «поднять» порог так, что голос перестанет ловиться
+      VOICE.floor = Math.min(sorted[Math.floor(sorted.length * 0.1)] || -60, -42);
+    }
     var speech = false;
-    if (db > -30 && db > floor + 18) { // громко относительно фона
+    if (db > -30 && db > VOICE.floor + 18) { // громко относительно фона
       if (!VOICE.fbuf) VOICE.fbuf = new Float32Array(MIC.an.frequencyBinCount);
       MIC.an.getFloatFrequencyData(VOICE.fbuf);
       var hz = MIC.ctx.sampleRate / MIC.an.fftSize, band = 0, all = 0;
@@ -826,14 +834,14 @@
       return "<div class=\"ph-wait\"><div class=\"ph-big-av\">" + UI.avImg(my.av, 'big-av') + "</div><h2 class=\"ph-h\">" + _t("Ты в игре!") + "</h2><p class=\"muted\">" + _t("Найди свой ник на большом экране. Игра скоро начнётся.") + "</p></div>";
     }
     if (ph === 'get') {
-      return "<div class=\"k-get\"><p class=\"k-qn\">" + _t("Вопрос {0} из {1}", [(view.qi + 1), view.total]) + "</p><h2 class=\"ph-q\">" + esc(q.text) + "</h2><p class=\"k-ready\">" + _t("Приготовься!") + "</p></div>";
+      return "<div class=\"k-get\"><p class=\"k-qn\">" + _t("Вопрос {0} из {1}", [(view.qi + 1), view.total]) + "</p><h2 class=\"ph-q\">" + VT(q.text, 'kq', 'veil-q') + "</h2><p class=\"k-ready\">" + _t("Приготовься!") + "</p></div>";
     }
     if (ph === 'q') {
       if (my.answered || kSent === view.qi) {
         return _t("<div class=\"k-wait\"><div class=\"spinner\" aria-hidden=\"true\"></div><h2 class=\"ph-h\">Ответ принят!</h2><p class=\"muted\">Ждём остальных…</p></div>");
       }
-      return '<h2 class="ph-q k-q">' + esc(q.text) + '</h2><div class="k-grid">' + q.opts.map(function (o, i) {
-        return '<button type="button" class="k-btn" data-kopt="' + i + '" style="--kc:' + KCOL[i] + '"><span class="kh-shape">' + SHAPES[i] + '</span><span>' + esc(o) + '</span></button>';
+      return '<h2 class="ph-q k-q">' + VT(q.text, 'kq', 'veil-q') + '</h2><div class="k-grid">' + q.opts.map(function (o, i) {
+        return '<button type="button" class="k-btn" data-kopt="' + i + '" style="--kc:' + KCOL[i] + '"' + (veilOn ? ' aria-label="' + SHAPES[i] + '"' : '') + '><span class="kh-shape">' + SHAPES[i] + '</span>' + (veilOn ? VT(o, 'ko' + i, 'veil-o') : '<span>' + esc(o) + '</span>') + '</button>';
       }).join('') + '</div>';
     }
     if (ph === 'res') {
@@ -949,8 +957,8 @@
           }).join('') + "</div></div>";
       case 'q':
         return top + (view.game === 'hack' && mine.pass ? "<p class=\"bk-mypass\">" + _t("{0}Твой пароль: <b>{1}</b>", [bImg('key', 'bk-oi'), esc(mine.pass)]) + "</p>" : '') +
-          '<p class="bk-topic">' + esc(mine.q.topic) + '</p><h2 class="ph-q k-q">' + esc(mine.q.text) + '</h2><div class="k-grid">' + mine.q.opts.map(function (o, i) {
-            return '<button type="button" class="k-btn" data-bopt="' + i + '" style="--kc:' + KCOL[i] + '"' + dis + '><span class="kh-shape">' + SHAPES[i] + '</span><span>' + esc(o) + '</span></button>';
+          '<p class="bk-topic">' + esc(mine.q.topic) + '</p><h2 class="ph-q k-q">' + VT(mine.q.text, 'bq', 'veil-q') + '</h2><div class="k-grid">' + mine.q.opts.map(function (o, i) {
+            return '<button type="button" class="k-btn" data-bopt="' + i + '" style="--kc:' + KCOL[i] + '"' + dis + (veilOn ? ' aria-label="' + SHAPES[i] + '"' : '') + '><span class="kh-shape">' + SHAPES[i] + '</span>' + (veilOn ? VT(o, 'bo' + i, 'veil-o') : '<span>' + esc(o) + '</span>') + '</button>';
           }).join('') + '</div>';
       case 'wrong': {
         var wl = Math.max(1, Math.ceil(waitLeft() / 1000));
@@ -1316,8 +1324,8 @@
         if (!m.alive) return roleBar() + ghostHtml(_t("Призраки молчат и не отвечают на вопросы. Смотри, что будет дальше!"));
         if (m.st === 'q' && m.q) {
           return '<p class="tr-qh"><span class="tr-qn d' + m.q.d + '">№' + m.q.n + '</span><span class="tr-qv">+' + m.q.value + ' / −' + m.q.pen + '</span></p>' +
-            '<p class="bk-topic">' + esc(m.q.topic) + '</p><h2 class="ph-q k-q">' + esc(m.q.text) + '</h2><div class="k-grid">' + m.q.opts.map(function (o, i) {
-              return '<button type="button" class="k-btn" data-topt="' + i + '" style="--kc:' + KCOL[i] + '"' + dis + '><span class="kh-shape">' + SHAPES[i] + '</span><span>' + esc(o) + '</span></button>';
+            '<p class="bk-topic">' + esc(m.q.topic) + '</p><h2 class="ph-q k-q">' + VT(m.q.text, 'tq', 'veil-q') + '</h2><div class="k-grid">' + m.q.opts.map(function (o, i) {
+              return '<button type="button" class="k-btn" data-topt="' + i + '" style="--kc:' + KCOL[i] + '"' + dis + (veilOn ? ' aria-label="' + SHAPES[i] + '"' : '') + '><span class="kh-shape">' + SHAPES[i] + '</span>' + (veilOn ? VT(o, 'to' + i, 'veil-o') : '<span>' + esc(o) + '</span>') + '</button>';
             }).join('') + '</div>';
         }
         if (m.st === 'res' && m.res) {

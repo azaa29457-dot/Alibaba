@@ -247,7 +247,8 @@
           '<button class="btn btn-ghost" type="button" data-close="1">' + _t("Закрыть") + '</button>';
       }
       return head + '<div class="set-sec"><h3>' + _t("Админ") + '</h3><p class="adm-badge">' + (role === 'main' ? _t("👑 Вы главный админ") : _t("⭐ Вы админ: {0}", [UI.esc(A.name())])) + '</p>' +
-        '<button class="btn btn-yellow" type="button" id="admOpen">' + _t("Открыть админ-панель") + '</button>' +
+        (role === 'main' ? '<button class="btn btn-yellow" type="button" id="admMain">' + _t("👑 Панель главного админа") + '</button>' : '') +
+        '<button class="btn ' + (role === 'main' ? 'btn-ghost' : 'btn-yellow') + '" type="button" id="admOpen">' + _t("Открыть админ-панель") + '</button>' +
         '<button class="adm-link danger" type="button" id="admOut">' + _t("Выйти из админов на этом устройстве") + '</button></div>' +
         '<button class="btn btn-ghost" type="button" data-close="1">' + _t("Закрыть") + '</button>';
     }
@@ -264,8 +265,10 @@
           err.textContent = r.why === 'banned' ? _t("Это устройство удалено из админов") : r.why === 'nocrypto' ? _t("Браузер слишком старый") : _t("Неверный промокод");
         }, function () { btn.disabled = false; err.textContent = _t("Нет связи — попробуйте ещё раз"); });
       });
+      var mo = UI.$('#admMain', w);
+      if (mo) mo.addEventListener('click', function () { w.remove(); FB.Admin.open('admins'); });
       var o = UI.$('#admOpen', w);
-      if (o) o.addEventListener('click', function () { w.remove(); FB.Admin.open(); });
+      if (o) o.addEventListener('click', function () { w.remove(); FB.Admin.open('games'); });
       var out = UI.$('#admOut', w);
       if (out) out.addEventListener('click', function () {
         UI.confirm(A.isMain() ? _t("Выйти из главных админов? Вернуться можно только главным кодом.") : _t("Выйти из админов на этом устройстве?"), _t("Выйти")).then(function (ok) { if (ok) { A.leave(); draw(); } });
