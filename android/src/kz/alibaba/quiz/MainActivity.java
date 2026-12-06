@@ -223,7 +223,14 @@ public class MainActivity extends Activity {
         box.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(box);
         if (saved != null) web.restoreState(saved);
-        else web.loadUrl(startUrl(getIntent()));
+        else loadFresh(startUrl(getIntent()));
+    }
+
+    /* Страница игры всегда свежая (не из кэша): у организатора и игрока одна версия */
+    private void loadFresh(String url) {
+        java.util.Map<String, String> h = new java.util.HashMap<>();
+        h.put("Cache-Control", "no-cache"); h.put("Pragma", "no-cache");
+        web.loadUrl(url, h);
     }
 
     private String startUrl(Intent it) {
@@ -235,7 +242,7 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent it) {
         super.onNewIntent(it);
-        if (it != null && it.getData() != null) web.loadUrl(startUrl(it));
+        if (it != null && it.getData() != null) loadFresh(startUrl(it));
     }
 
     /* Античит: сообщаем странице, что окно потеряло фокус (поверх что-то открыто) или ушло с экрана */
@@ -290,7 +297,7 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (offline) { offline = false; web.loadUrl(HOME); return; }
+        if (offline) { offline = false; loadFresh(HOME); return; }
         if (web.canGoBack()) web.goBack();
         else super.onBackPressed();
     }

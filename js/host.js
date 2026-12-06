@@ -61,7 +61,6 @@
     s.ac = cfg.ac !== false; // античит на телефонах
     s.veil = !!cfg.veil;      // текст вопросов на телефонах — «бегущим шумом» (от Gemini)
     s.app = cfg.appOnly !== false; // с телефонов — только через приложение Alibaba (защищённый экран)
-    s.iosWeb = !!cfg.iosWeb;  // айфонам (приложения нет) можно через сайт
     save();
     begin(false);
   };
@@ -182,7 +181,7 @@
   }
   function closePlayers() { if (net) net.broadcast({ t: 'closed' }); }
   function broadcast() {
-    if (net && s) net.broadcast({ t: 'state', s: G().view(s), ac: s.ac !== false, veil: !!s.veil, app: !!s.app, ios: !!s.iosWeb });
+    if (net && s) net.broadcast({ t: 'state', s: G().view(s), ac: s.ac !== false, veil: !!s.veil, app: !!s.app, ack: 1, okm: okMap() });
   }
   function flush() { dirty = false; lastPub = Date.now(); save(); broadcast(); }
   function sendMe(pids) {
@@ -206,7 +205,7 @@
     if (!s) return;
     var p = s.players[pid];
     if (m.t === 'hello') {
-      var hi = { t: 'welcome', s: G().view(s), ac: s.ac !== false, veil: !!s.veil, app: !!s.app, ios: !!s.iosWeb };
+      var hi = { t: 'welcome', s: G().view(s), ac: s.ac !== false, veil: !!s.veil, app: !!s.app, ack: 1, okm: okMap() };
       if (personal()) hi.me = G().me(s, pid);
       net.reply(via, pid, hi);
       if (p) touch(pid);
@@ -221,7 +220,7 @@
           if (taken) { net.sendTo(pid, { t: 'nametaken', to: pid, name: E.cleanName(m.name, 20) }); break; } // одинаковые ники нельзя
           // одно устройство — один игрок
           if (s.ac !== false && m.priv) { net.sendTo(pid, { t: 'nojoin', to: pid, why: 'private' }); break; }
-          if (s.app && !m.app && (m.phone || m.android) && !(s.iosWeb && m.ios)) { net.sendTo(pid, { t: 'nojoin', to: pid, why: m.ios ? 'ios' : 'app' }); break; } // телефоны — только из приложения
+          if (s.app && !m.app && (m.phone || m.android) && !m.ios) { net.sendTo(pid, { t: 'nojoin', to: pid, why: 'app' }); break; } // Android — только из приложения, айфоны — всегда через сайт
           var dv = String(m.dev || ''), bt = String(m.bat || ''), same = null, sameBat = null;
           Object.keys(s.players).forEach(function (id) {
             var q = s.players[id];
@@ -241,7 +240,7 @@
           if (twin && s.ac !== false && !(np.bat && s.players[twin].bat)) cheatBox(np, _t("возможно, играет с того же телефона, что и «{0}» (или у них одинаковые телефоны)", [s.players[twin].name]), pid);
           save();
         }
-        net.sendTo(pid, { t: 'state', s: G().view(s), ac: s.ac !== false, veil: !!s.veil, app: !!s.app, ios: !!s.iosWeb });
+        net.sendTo(pid, { t: 'state', s: G().view(s), ac: s.ac !== false, veil: !!s.veil, app: !!s.app, ack: 1, okm: okMap() });
         break;
       case 'team': H.act({ type: 'setTeam', pid: pid, team: Number(m.team) }); break;
       case 'pick': if (p) H.act({ type: 'pick', tile: Number(m.tile), team: p.team }); break;
@@ -277,7 +276,7 @@
           save();
         }
         break;
-      case 'sync': net.sendTo(pid, { t: 'state', s: G().view(s), ac: s.ac !== false, veil: !!s.veil, app: !!s.app, ios: !!s.iosWeb }); sendMe([pid]); break;
+      case 'sync': net.sendTo(pid, { t: 'state', s: G().view(s), ac: s.ac !== false, veil: !!s.veil, app: !!s.app, ack: 1, okm: okMap() }); sendMe([pid]); break;
       case 'bk':
         if (s.kind === 'blooket' && p && BK_MOVES.indexOf(m.a) >= 0) {
           H.act({ type: m.a, pid: pid, step: m.step == null ? null : Number(m.step), opt: Number(m.opt), i: Number(m.i),
@@ -299,13 +298,22 @@
     for (var i = 0; i < ul.children.length; i++) if (ul.children[i].getAttribute('data-pid') === pid) return ul.children[i];
     return null;
   }
+  /* Кого организатор уже простил: { id игрока: номер последнего прощённого нарушения } — едет в каждом состоянии игры */
+  function okMap() {
+    var o = {};
+    if (s) Object.keys(s.players).forEach(function (id) { if (s.players[id].acFree) o[id] = s.players[id].acFree; });
+    return o;
+  }
   function cheatOk() {
     if (!s) return;
+    var ids = [];
     Object.keys(s.players).forEach(function (id) {
       var p = s.players[id];
-      if ((p.cheat || 0) > (p.acFree || 0)) { p.acFree = p.cheat; if (net) net.sendTo(id, { t: 'acok', to: id, n: p.acFree }); }
+      if ((p.cheat || 0) > (p.acFree || 0)) { p.acFree = p.cheat; ids.push(id); }
     });
-    save();
+    flush(); // состояние с «прощёнными» уходит всем сразу
+    function tell() { if (net) ids.forEach(function (id) { var m = { t: 'acok', to: id, n: s.players[id] ? s.players[id].acFree : 0 }; net.sendTo(id, m); net.broadcast(m); }); }
+    tell(); setTimeout(tell, 700); setTimeout(tell, 2500); // повторяем: телефон мог на миг потерять связь
   }
   function cheatBox(p, what, pid) {
     var box = document.getElementById('cheatBox');

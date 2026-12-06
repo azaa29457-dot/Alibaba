@@ -12,7 +12,7 @@
   var shellBuilt = false, bodyKey = null, raf = 0, recvAt = 0, lastFxKey = null, changingTeam = false, kSent = null, kbSent = null;
   var KCOL = ['#E21B3C', '#1368CE', '#D89E00', '#26890C'], SHAPES = ['▲', '◆', '●', '■'];
   /* Защита текста от Gemini: вопрос и ответы — «бегущим шумом» (js/veil.js), иначе обычным текстом */
-  var veilOn = false, appOnly = false, iosWeb = false;
+  var veilOn = false, appOnly = false;
   /* Приложение Alibaba для Android: экран защищён самой системой, поэтому шум не нужен — обычный текст.
      Приложение = строка «AlibabaApp/» в User-Agent + мост AlibabaNative (версия 2+). Старое приложение просим обновить. */
   var UA = navigator.userAgent, APP_UA = /AlibabaApp\//.test(UA);
@@ -27,7 +27,7 @@
     var touchOnly = navigator.maxTouchPoints > 0 && !!root.matchMedia && !root.matchMedia('(any-pointer: fine)').matches;
     return IS_ANDROID || IS_IOS || APP_UA || touchOnly || /Mobile|Tablet/i.test(UA);
   }
-  function needApp() { return appOnly && !IS_APP && isPhone() && !(iosWeb && IS_IOS && !APP_UA); }
+  function needApp() { return appOnly && !IS_APP && isPhone() && !(IS_IOS && !APP_UA); } // айфоны всегда играют через сайт
   var APK = 'https://azaa29457-dot.github.io/Alibaba/app/Alibaba.apk';
   function VT(text, key, cls) { return veilOn && !IS_APP && FB.Veil ? FB.Veil.html(key, text, cls) : esc(text); }
   // Blooket: mine — личная часть (свой вопрос, свой ход), view — общая (таймер, лидеры)
@@ -179,7 +179,8 @@
       if (m.ac !== undefined) AC.on = m.ac !== false;
       if (m.veil !== undefined) veilOn = !!m.veil;
       if (m.app !== undefined) appOnly = !!m.app;
-      if (m.ios !== undefined) iosWeb = !!m.ios;
+      if (m.ack) AC.ack = true; // организатор умеет снимать блокировку «Понятно»
+      if (m.okm && pid && code && m.okm[pid]) acSetFree(m.okm[pid]);
       if (!s || (!s.teams && s.kind !== 'kahoot' && s.kind !== 'blooket' && s.kind !== 'traitor')) return;
       if (m.me !== undefined) takeMe(m.me);
       if (view && s.id === view.id && s.v < view.v) { if (m.me) render(); return; }
@@ -223,8 +224,7 @@
     }
     if (m.t === 'acok') { // организатор нажал «Понятно» — снимаем блокировку
       if (m.to && m.to !== pid) return;
-      if (pid && code) UI.store.set(acKey() + '.free', Math.max(acFree(), Number(m.n) || 0));
-      if (acLk() <= acFree()) acUnhold();
+      if (pid && code) acSetFree(m.n);
       return;
     }
     if (m.t === 'kicked') {
@@ -303,6 +303,11 @@
   /* После нарушения экран заблокирован, пока организатор не нажмёт «Понятно» (переживает перезагрузку страницы) */
   function acLk() { return Number(UI.store.get(acKey() + '.lk', 0)) || 0; }
   function acFree() { return Number(UI.store.get(acKey() + '.free', 0)) || 0; }
+  function acSetFree(n) {
+    n = Number(n) || 0;
+    if (n > acFree()) UI.store.set(acKey() + '.free', n);
+    if (acLk() <= acFree()) acUnhold();
+  }
   function acShow() {
     AC.shown = true;
     var n = AC.sent || acN();
@@ -320,10 +325,11 @@
       if (buzz) FX.vibrate([200, 80, 200]);
     }
     if (AC.hold) return;
-    AC.rs = Date.now();
+    AC.rs = AC.holdAt = Date.now();
     AC.hold = setInterval(function () {
       if (!acLive() || acLk() <= acFree()) { acUnhold(); return; }
-      if (Date.now() - AC.rs > 5000) { // напоминаем организатору (он мог перезагрузить страницу); уже прощённым он ответит «acok»
+      if (!AC.ack && Date.now() - AC.holdAt > 10000) { acSetFree(acLk()); return; } // старая версия у организатора — как раньше, 10 с
+      if (Date.now() - AC.rs > 2000) { // напоминаем организатору (он мог перезагрузить страницу); уже прощённым он ответит «acok»
         AC.rs = Date.now();
         net.send(AC.msg && AC.msg.n === acLk() ? AC.msg : { t: 'cheat', n: acLk(), kind: 'again', sec: 0 });
       }

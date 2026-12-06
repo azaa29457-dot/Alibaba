@@ -1,4 +1,18 @@
 /* © 2026 azaa29457-dot. Все права защищены. Копирование без разрешения автора запрещено (см. LICENSE). */
+  /* Устаревшая страница из кэша (старый index.html) — один раз перезагружаемся на свежую версию */
+  (function () {
+    try {
+      var cur = (document.querySelector('meta[name="alibaba-build"]') || {}).content;
+      if (!cur || !window.fetch) return;
+      fetch('version.json?_=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        if (!j || !j.v || j.v === cur) return;
+        var k = 'alibaba.reload.' + j.v;
+        if (sessionStorage.getItem(k)) return;
+        sessionStorage.setItem(k, '1');
+        location.reload();
+      }).catch(function () { });
+    } catch (e) { }
+  })();
 /* Alibaba — запуск. */
 (function (root) {
   'use strict';
