@@ -2234,3 +2234,9 @@ body[data-theme="night"] {
 /* в игре текст вопросов не выделяется и не копируется (чтобы не вставить его в ИИ) */
 .ph-game-shell, .ph-game-shell * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
 .ph-game-shell input, .ph-game-shell textarea { -webkit-user-select: text; user-select: text; }
+
+/* Нарушители: много игроков — список прокручивается */
+.cheat-box ul { max-height: min(46vh, 440px); overflow: auto; overscroll-behavior: contain; padding-right: 4px; }
+.cheat-box .cb-n { display: inline-block; min-width: 1.6em; padding: 0 8px; border-radius: 99px; background: #e53935; color: #fff; font-size: 17px; text-align: center; vertical-align: middle; }
+.cheat-box .cb-note { margin: -4px 0 10px; font-size: 15px; color: #555; }
+.cheat-box .cb-x { font-style: normal; font-weight: 800; color: #c62828; }

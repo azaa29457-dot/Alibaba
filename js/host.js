@@ -257,18 +257,22 @@
       case 'cheat':
         // античит: телефон сообщил, что игрок выходил из игры или открывал что-то поверх неё (например, Gemini)
         if (p) {
-          var cn = Math.min(99, Number(m.n) || 1);
-          if (cn <= (p.cheat || 0)) break; // это нарушение уже показано
-          p.cheat = cn;
+          var cn = Math.min(999, Number(m.n) || 1);
+          if (cn <= (p.acFree || 0)) { net.sendTo(pid, { t: 'acok', to: pid, n: p.acFree }); break; } // уже прощено «Понятно»
+          if (cn <= (p.cheat || 0)) { if (p.cheatWhat && !cheatRow(pid)) cheatBox(p, p.cheatWhat, pid); break; } // уже показано
+          p.cheat = cn; p.cheatN = (p.cheatN || 0) + 1;
           var sec = Math.max(1, Math.min(999, Number(m.sec) || 0));
-          var what = m.kind === 'rec' ? _t("— на телефоне микрофон слушает другое приложение: голосовой ИИ (Gemini Live) или запись") :
+          var what = m.kind === 'speak' ? _t("— на телефоне заговорило другое приложение: голосовой ИИ (Gemini) или звонок") :
+            m.kind === 'again' ? _t("— экран заблокирован за нарушение, ждёт «Понятно»") :
+            m.kind === 'rec' ? _t("— на телефоне микрофон слушает другое приложение: голосовой ИИ (Gemini Live) или запись") :
             m.kind === 'voice' ? _t("— у телефона долго звучал громкий голос: возможно, говорил с голосовым помощником (Gemini Live)") :
             m.kind === 'mic' ? _t("— микрофон телефона забрало другое приложение: скорее всего голосовой помощник (Gemini Live) или звонок") :
             m.kind === 'audio' ? _t("— звук игры перебило другое приложение: возможно, голосовой помощник (Gemini Live) или звонок") :
             m.kind === 'split' ? _t("разделил экран с другим приложением") :
             m.kind === 'over' ? _t("держал что-то поверх игры {0} с (Gemini, «Обвести и найти» и т. п.)", [sec]) :
             _t("выходил из игры на {0} с", [sec]);
-          cheatBox(p, what, pid);
+          if (m.kind !== 'again') p.cheatWhat = what;
+          cheatBox(p, p.cheatWhat || what, pid);
           FX.play('wrong');
           save();
         }
@@ -287,28 +291,50 @@
     }
   }
   /* Окошко для организатора: кто читерил. Игра не останавливается; новые случаи дописываются в то же окошко */
+  /* Нарушители: одна строка на игрока (сколько раз и что последнее), список без ограничения — прокручивается.
+     «Понятно» снимает блокировку со всех телефонов из списка. */
+  function cheatRow(pid) {
+    var ul = document.querySelector('#cheatBox ul');
+    if (!ul) return null;
+    for (var i = 0; i < ul.children.length; i++) if (ul.children[i].getAttribute('data-pid') === pid) return ul.children[i];
+    return null;
+  }
+  function cheatOk() {
+    if (!s) return;
+    Object.keys(s.players).forEach(function (id) {
+      var p = s.players[id];
+      if ((p.cheat || 0) > (p.acFree || 0)) { p.acFree = p.cheat; if (net) net.sendTo(id, { t: 'acok', to: id, n: p.acFree }); }
+    });
+    save();
+  }
   function cheatBox(p, what, pid) {
     var box = document.getElementById('cheatBox');
     if (!box) {
       box = document.createElement('div');
       box.id = 'cheatBox'; box.className = 'cheat-box'; box.setAttribute('role', 'alertdialog');
-      box.innerHTML = '<h3>' + _t("⚠ Кто-то читерил") + '</h3><ul></ul><button type="button" class="btn btn-yellow">' + _t("Понятно") + '</button>';
+      box.innerHTML = '<h3>' + _t("⚠ Нарушители") + ' <span class="cb-n"></span></h3><p class="cb-note">' + _t("Пока вы не нажмёте «Понятно», у этих игроков экран заблокирован.") +
+        '</p><ul></ul><button type="button" class="btn btn-yellow">' + _t("Понятно") + '</button>';
       box.addEventListener('click', function (e) {
         var k = e.target.closest('[data-kick]');
-        if (!k) { if (e.target.closest('.btn-yellow')) box.remove(); return; }
-        var pid = k.getAttribute('data-kick'), pk = s && s.players[pid];
+        if (!k) { if (e.target.closest('.btn-yellow')) { cheatOk(); box.remove(); } return; }
+        var id = k.getAttribute('data-kick'), pk = s && s.players[id];
         if (!pk) { k.closest('li').remove(); return; }
         UI.confirm(_t("Удалить игрока «{0}» из игры?", [pk.name]), _t("Удалить")).then(function (ok) {
-          if (ok && s && s.players[pid]) { kickPlayer(pid); k.closest('li').remove(); }
+          if (ok && s && s.players[id]) { kickPlayer(id); k.closest('li').remove(); cheatCount(); }
         });
       });
       document.body.appendChild(box);
     }
-    var li = document.createElement('li');
-    li.innerHTML = UI.avImg(p.av, 'av') + '<span><b>' + esc(p.name) + '</b> ' + esc(what) + '</span><button type="button" class="btn btn-danger btn-small" data-kick="' + esc(pid) + '">' + _t("Удалить") + '</button>';
-    var ul = box.querySelector('ul');
-    ul.insertBefore(li, ul.firstChild);
-    while (ul.children.length > 6) ul.removeChild(ul.lastChild);
+    var li = cheatRow(pid), ul = box.querySelector('ul');
+    if (!li) { li = document.createElement('li'); li.setAttribute('data-pid', pid); }
+    var n = p.cheatN || 1;
+    li.innerHTML = UI.avImg(p.av, 'av') + '<span><b>' + esc(p.name) + '</b>' + (n > 1 ? ' <i class="cb-x">×' + n + '</i>' : '') + ' ' + esc(what) + '</span><button type="button" class="btn btn-danger btn-small" data-kick="' + esc(pid) + '">' + _t("Удалить") + '</button>';
+    ul.insertBefore(li, ul.firstChild); // свежие — сверху
+    cheatCount();
+  }
+  function cheatCount() {
+    var box = document.getElementById('cheatBox');
+    if (box) box.querySelector('.cb-n').textContent = box.querySelectorAll('li').length;
   }
   function touch(pid) {
     var p = s.players[pid];

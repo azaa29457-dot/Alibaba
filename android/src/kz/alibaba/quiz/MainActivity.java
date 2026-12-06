@@ -6,7 +6,10 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
 import android.media.AudioManager;
+import android.media.AudioPlaybackConfiguration;
 import android.media.AudioRecordingConfiguration;
 import android.net.Uri;
 import android.os.Handler;
@@ -46,12 +49,54 @@ public class MainActivity extends Activity {
     private boolean offline;
     private AudioManager am;
     private AudioManager.AudioRecordingCallback recCb;
-    private volatile boolean inGame;
+    private volatile boolean inGame, focusLost;
+    private AudioManager.AudioPlaybackCallback playCb;
+    private AudioFocusRequest focusReq;
+    private final Handler main = new Handler(Looper.getMainLooper());
+
+    /* Звук: во время игры приложение держит «аудиофокус». Если его забирает другое приложение
+       (Gemini начал говорить, звонок, музыка) или где-то играет голос ассистента — сайт узнаёт сразу. */
+    private final AudioManager.OnAudioFocusChangeListener focusL = new AudioManager.OnAudioFocusChangeListener() {
+        @Override public void onAudioFocusChange(int f) {
+            if (f == AudioManager.AUDIOFOCUS_GAIN) focusLost = false;
+            else if (f == AudioManager.AUDIOFOCUS_LOSS || f == AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) focusLost = true;
+            sendAud(); // LOSS_TRANSIENT_CAN_DUCK (уведомление) — нарушение, только если играет голос ассистента
+        }
+    };
+
+    private boolean assistantPlaying() {
+        if (Build.VERSION.SDK_INT < 26) return false;
+        try {
+            for (AudioPlaybackConfiguration c : am.getActivePlaybackConfigurations())
+                if (c.getAudioAttributes().getUsage() == AudioAttributes.USAGE_ASSISTANT) return true;
+        } catch (Throwable t) { }
+        return false;
+    }
+    private String aud() { return focusLost + "," + assistantPlaying(); }
+    private void sendAud() { if (inGame) tell("aud(" + aud() + ")"); }
+
+    private void grab(boolean on) {
+        try {
+            int r;
+            if (Build.VERSION.SDK_INT >= 26) {
+                if (focusReq == null) focusReq = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+                    .setWillPauseWhenDucked(true).setOnAudioFocusChangeListener(focusL, main).build();
+                if (!on) { am.abandonAudioFocusRequest(focusReq); return; }
+                r = am.requestAudioFocus(focusReq);
+            } else {
+                if (!on) { am.abandonAudioFocus(focusL); return; }
+                r = am.requestAudioFocus(focusL, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN);
+            }
+            focusLost = r != AudioManager.AUDIOFOCUS_REQUEST_GRANTED; // не дали (идёт звонок и т. п.) — тоже нарушение
+        } catch (Throwable t) { }
+    }
 
     /* Мост для сайта: версия приложения, режим игры (весь экран), сколько записей с микрофона идёт на телефоне */
     public class Bridge {
-        @JavascriptInterface public String ver() { return "2"; }
+        @JavascriptInterface public String ver() { return "3"; }
         @JavascriptInterface public int rec() { return recCount(); }
+        @JavascriptInterface public String aud() { return MainActivity.this.aud(); }
         @JavascriptInterface public void game(final boolean on) { runOnUiThread(new Runnable() { public void run() { immersive(on); } }); }
     }
 
@@ -66,6 +111,7 @@ public class MainActivity extends Activity {
 
     @SuppressWarnings("deprecation")
     private void immersive(boolean on) {
+        if (on != inGame) { if (on) grab(true); else { grab(false); focusLost = false; } }
         inGame = on;
         View d = getWindow().getDecorView();
         d.setSystemUiVisibility(on ? (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
@@ -88,6 +134,12 @@ public class MainActivity extends Activity {
             };
             am.registerAudioRecordingCallback(recCb, new Handler(Looper.getMainLooper()));
         } catch (Throwable t) { recCb = null; }
+        if (Build.VERSION.SDK_INT >= 26) try {
+            playCb = new AudioManager.AudioPlaybackCallback() {
+                @Override public void onPlaybackConfigChanged(List<AudioPlaybackConfiguration> c) { sendAud(); }
+            };
+            am.registerAudioPlaybackCallback(playCb, main);
+        } catch (Throwable t) { playCb = null; }
 
         web = new SecureWebView(this);
         if (Build.VERSION.SDK_INT >= 30) web.setImportantForContentCapture(View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS);
@@ -192,7 +244,9 @@ public class MainActivity extends Activity {
     @Override
     public void onWindowFocusChanged(boolean has) {
         super.onWindowFocusChanged(has);
+        if (has && inGame) grab(true); // вернулись в игру — забираем звук обратно (голос ИИ замолкает)
         tell("focus(" + has + ")");
+        sendAud();
     }
 
     @Override
@@ -244,6 +298,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onDestroy() {
         if (recCb != null) try { am.unregisterAudioRecordingCallback(recCb); } catch (Throwable t) { }
+        if (Build.VERSION.SDK_INT >= 26 && playCb != null) try { am.unregisterAudioPlaybackCallback(playCb); } catch (Throwable t) { }
+        grab(false);
         if (web != null) { web.stopLoading(); web.destroy(); }
         super.onDestroy();
     }
