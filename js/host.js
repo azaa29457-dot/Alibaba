@@ -60,6 +60,7 @@
         (cfg.mode === 'traitor' ? FB.Traitor.create(cfg, Date.now()) : E.createGame(cfg, Date.now())));
     s.ac = cfg.ac !== false; // античит на телефонах
     s.veil = !!cfg.veil;      // текст вопросов на телефонах — «бегущим шумом» (от Gemini)
+    s.app = !!cfg.appOnly;    // с Android — только через приложение Alibaba (защищённый экран)
     save();
     begin(false);
   };
@@ -180,7 +181,7 @@
   }
   function closePlayers() { if (net) net.broadcast({ t: 'closed' }); }
   function broadcast() {
-    if (net && s) net.broadcast({ t: 'state', s: G().view(s), ac: s.ac !== false, veil: !!s.veil });
+    if (net && s) net.broadcast({ t: 'state', s: G().view(s), ac: s.ac !== false, veil: !!s.veil, app: !!s.app });
   }
   function flush() { dirty = false; lastPub = Date.now(); save(); broadcast(); }
   function sendMe(pids) {
@@ -204,7 +205,7 @@
     if (!s) return;
     var p = s.players[pid];
     if (m.t === 'hello') {
-      var hi = { t: 'welcome', s: G().view(s), ac: s.ac !== false, veil: !!s.veil };
+      var hi = { t: 'welcome', s: G().view(s), ac: s.ac !== false, veil: !!s.veil, app: !!s.app };
       if (personal()) hi.me = G().me(s, pid);
       net.reply(via, pid, hi);
       if (p) touch(pid);
@@ -219,6 +220,7 @@
           if (taken) { net.sendTo(pid, { t: 'nametaken', to: pid, name: E.cleanName(m.name, 20) }); break; } // одинаковые ники нельзя
           // одно устройство — один игрок
           if (s.ac !== false && m.priv) { net.sendTo(pid, { t: 'nojoin', to: pid, why: 'private' }); break; }
+          if (s.app && m.android && !m.app) { net.sendTo(pid, { t: 'nojoin', to: pid, why: 'app' }); break; } // Android — только из приложения
           var dv = String(m.dev || ''), bt = String(m.bat || ''), same = null, sameBat = null;
           Object.keys(s.players).forEach(function (id) {
             var q = s.players[id];
@@ -238,7 +240,7 @@
           if (twin && s.ac !== false && !(np.bat && s.players[twin].bat)) cheatBox(np, _t("возможно, играет с того же телефона, что и «{0}» (или у них одинаковые телефоны)", [s.players[twin].name]), pid);
           save();
         }
-        net.sendTo(pid, { t: 'state', s: G().view(s), ac: s.ac !== false, veil: !!s.veil });
+        net.sendTo(pid, { t: 'state', s: G().view(s), ac: s.ac !== false, veil: !!s.veil, app: !!s.app });
         break;
       case 'team': H.act({ type: 'setTeam', pid: pid, team: Number(m.team) }); break;
       case 'pick': if (p) H.act({ type: 'pick', tile: Number(m.tile), team: p.team }); break;
@@ -269,7 +271,7 @@
           save();
         }
         break;
-      case 'sync': net.sendTo(pid, { t: 'state', s: G().view(s), ac: s.ac !== false, veil: !!s.veil }); sendMe([pid]); break;
+      case 'sync': net.sendTo(pid, { t: 'state', s: G().view(s), ac: s.ac !== false, veil: !!s.veil, app: !!s.app }); sendMe([pid]); break;
       case 'bk':
         if (s.kind === 'blooket' && p && BK_MOVES.indexOf(m.a) >= 0) {
           H.act({ type: m.a, pid: pid, step: m.step == null ? null : Number(m.step), opt: Number(m.opt), i: Number(m.i),

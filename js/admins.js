@@ -237,7 +237,8 @@
     w.className = 'modal-wrap'; w.id = 'setModal';
     function body() {
       var role = A.role();
-      var head = '<h2>' + _t("Настройки") + '</h2><div class="set-sec"><h3>' + _t("Язык") + '</h3>' + UI.langSwitch('lang-sw-set') + '</div>';
+      var head = '<h2>' + _t("Настройки") + '</h2><div class="set-sec"><h3>' + _t("Язык") + '</h3>' + UI.langSwitch('lang-sw-set') + '</div>' +
+        (/AlibabaApp\//.test(navigator.userAgent) ? '' : '<div class="set-sec"><h3>' + _t("Приложение для Android") + '</h3><p class="muted">' + _t("В нём Gemini и другие ИИ не видят экран игры.") + '</p><a class="btn btn-ghost" href="app/Alibaba.apk" download>' + _t("Скачать приложение") + '</a></div>');
       if (!role) {
         return head + '<form class="set-sec" id="admForm" autocomplete="off"><h3>' + _t("Админ") + '</h3><p class="muted">' +
           _t("Введите промокод админа один раз — это устройство запомнится.") + '</p>' +

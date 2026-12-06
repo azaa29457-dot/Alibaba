@@ -2225,3 +2225,12 @@ body[data-theme="night"] {
 .adm-card .muted, .adm-card .small { color: #4f4a6b; opacity: 1; }
 .adm-card .btn-ghost { color: var(--ink); background: #E6DCFF; box-shadow: none; }
 .adm-list li .muted { color: #6b6585; }
+
+/* Приложение для Android */
+.app-need { text-align: center; display: grid; gap: 10px; justify-items: center; }
+.app-ic { font-size: 64px; line-height: 1; }
+.app-steps { text-align: left; margin: 14px auto 0; padding-left: 22px; max-width: 360px; line-height: 1.45; }
+.app-steps li { margin-bottom: 6px; }
+/* в игре текст вопросов не выделяется и не копируется (чтобы не вставить его в ИИ) */
+.ph-game-shell, .ph-game-shell * { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.ph-game-shell input, .ph-game-shell textarea { -webkit-user-select: text; user-select: text; }

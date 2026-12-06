@@ -12,8 +12,12 @@
   var shellBuilt = false, bodyKey = null, raf = 0, recvAt = 0, lastFxKey = null, changingTeam = false, kSent = null, kbSent = null;
   var KCOL = ['#E21B3C', '#1368CE', '#D89E00', '#26890C'], SHAPES = ['▲', '◆', '●', '■'];
   /* Защита текста от Gemini: вопрос и ответы — «бегущим шумом» (js/veil.js), иначе обычным текстом */
-  var veilOn = false;
-  function VT(text, key, cls) { return veilOn && FB.Veil ? FB.Veil.html(key, text, cls) : esc(text); }
+  var veilOn = false, appOnly = false;
+  /* Приложение Alibaba для Android: экран защищён самой системой, поэтому шум не нужен — обычный текст */
+  var IS_APP = /AlibabaApp\//.test(navigator.userAgent);
+  var IS_ANDROID = /Android/i.test(navigator.userAgent) || !!(navigator.userAgentData && /android/i.test(navigator.userAgentData.platform || ''));
+  var APK = 'https://azaa29457-dot.github.io/Alibaba/app/Alibaba.apk';
+  function VT(text, key, cls) { return veilOn && !IS_APP && FB.Veil ? FB.Veil.html(key, text, cls) : esc(text); }
   // Blooket: mine — личная часть (свой вопрос, свой ход), view — общая (таймер, лидеры)
   var mine = null, meAt = 0, wEnd = 0, wStep = null, bEnd = 0, bkPend = null, lastAlert = null, castT = null, lastStKey = null, lastBSt = null;
 
@@ -162,6 +166,7 @@
       var s = m.s;
       if (m.ac !== undefined) AC.on = m.ac !== false;
       if (m.veil !== undefined) veilOn = !!m.veil;
+      if (m.app !== undefined) appOnly = !!m.app;
       if (!s || (!s.teams && s.kind !== 'kahoot' && s.kind !== 'blooket' && s.kind !== 'traitor')) return;
       if (m.me !== undefined) takeMe(m.me);
       if (view && s.id === view.id && s.v < view.v) { if (m.me) render(); return; }
@@ -184,6 +189,7 @@
           FX.unlock(); P.start(kc2);
         });
       } else {
+        if (m.why === 'app') { appOnly = true; appScreen(); return; }
         var why = m.why === 'private' ? _t("Из приватной (инкогнито) вкладки входить нельзя. Открой игру в обычной вкладке.") :
           _t("С этого телефона уже кто-то играет в другой вкладке или другом браузере. Одно устройство — один игрок.");
         simple('nojoin', '<h2>' + _t("Войти нельзя") + '</h2><p class="muted">' + why + '</p>',
@@ -343,6 +349,10 @@
       if (AC.away) { clearTimeout(AC.wait); AC.away = 0; AC.sent = 0; }
     }
   }
+  root.AlibabaApp = {
+    focus: function (has) { if (has) { if (!document.hidden && AC.kind !== 'audio' && AC.kind !== 'split' && AC.kind !== 'mic') acEnd(); } else acStart('over'); },
+    visible: function (v) { if (v) acEnd(); else acStart('hide'); }
+  };
   document.addEventListener('pointerdown', function () {
     if (acLive() && (!AC.audio || AC.audio.paused)) acAudioOn();
     if (MIC.ctx && MIC.ctx.state !== 'running' && MIC.ctx.resume) MIC.ctx.resume().catch(function () { });
@@ -554,11 +564,20 @@
     joinedSent = Date.now();
     prof.team = team;
     UI.store.set('alibaba.lastName', prof.name);
-    net.send({ t: 'join', name: prof.name, team: team, av: prof.av, dev: DEV.dev, hw: DEV.hw, bat: DEV.bat, priv: DEV.priv });
+    net.send({ t: 'join', name: prof.name, team: team, av: prof.av, dev: DEV.dev, hw: DEV.hw, bat: DEV.bat, priv: DEV.priv, app: IS_APP, android: IS_ANDROID });
     setTimeout(function () { if (view && !me() && joinedSent && Date.now() - joinedSent >= 4900) { joinedSent = 0; render(); } }, 5000);
   }
 
+  function appScreen() {
+    var link = 'intent://azaa29457-dot.github.io/Alibaba/?code=' + encodeURIComponent(code) + '#Intent;scheme=https;package=kz.alibaba.quiz;S.browser_fallback_url=' + encodeURIComponent(APK) + ';end';
+    simple('needapp', '<div class="app-need"><div class="app-ic" aria-hidden="true">📱</div><h2>' + _t("Эта игра — только через приложение Alibaba") + '</h2><p class="muted">' +
+      _t("В приложении вопросы видны как обычно, а Gemini и другие ИИ видят только чёрный экран. Это бесплатно и весит меньше 1 МБ.") + '</p>',
+      '<div class="ph-actions"><a class="btn btn-yellow btn-lg" href="' + link + '">' + _t("Открыть в приложении") + '</a>' +
+      '<a class="btn btn-ghost" href="' + APK + '" download>' + _t("Скачать приложение") + '</a></div>' +
+      '<ol class="app-steps"><li>' + _t("Нажми «Скачать приложение» и открой файл Alibaba.apk.") + '</li><li>' + _t("Если телефон спросит — разреши установку из этого источника.") + '</li><li>' + _t("Открой Alibaba и введи код {0}.", ['<b>' + esc(code) + '</b>']) + '</li></ol>');
+  }
   function profileScreen() {
+    if (appOnly && IS_ANDROID && !IS_APP) { appScreen(); return; } // защищённая игра: с Android — только из приложения
     shellBuilt = false; bodyKey = null;
     var started = view.phase !== 'lobby';
     var existing = UI.$('.ph-profile');
