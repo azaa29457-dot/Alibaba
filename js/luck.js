@@ -52,7 +52,7 @@
   };
 
   /* Blooket: насколько хорош улов и содержимое сундука */
-  var TIER_G = [-1, -0.4, 0, 0.45, 0.8, 1.2];
+  var TIER_G = [-1, -0.4, 0, 0.45, 0.8, 1.2, 1.5];
   L.fishG = function (f) { return f.special === 'lure' ? 0.3 : f.special === 'frenzy' ? 0.5 : TIER_G[f.tier | 0] || 0; };
   L.boxG = function (e) {
     var k = e[0], n = e[1];

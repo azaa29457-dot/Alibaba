@@ -1390,7 +1390,7 @@
       }
       case 'catch': {
         var f = FB.Blooket.FISH_BY[r.id] || {};
-        if (f.special || f.tier >= 3) { FX.play('good'); FX.confetti({ count: f.tier >= 4 ? 120 : 60, y: innerHeight * 0.35 }); }
+        if (f.special || f.tier >= 3) { FX.play('good'); FX.confetti({ count: f.tier >= 6 ? 220 : f.tier >= 4 ? 120 : 60, y: innerHeight * 0.35 }); }
         else if (f.tier === 0) FX.play('neutral');
         else FX.play('bonus');
         break;
