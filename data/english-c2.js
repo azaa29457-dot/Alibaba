@@ -33,7 +33,15 @@ FB.addSubject({
         [3, 'Rarely ___ such a lacklustre performance from the reigning champion.', 'have we witnessed', 'we have witnessed', 'witnessed we have', 'we witnessed'],
         [3, 'Only by working through the night ___ the deadline.', 'did we meet', 'we met', 'we did meet', 'met we'],
         [3, 'Seldom ___ such generosity from a total stranger.', 'have I encountered', 'I have encountered', 'I encountered', 'encountered I'],
-        [3, 'So rarely ___ that its visits draw thousands of stargazers.', 'does the comet appear', 'the comet appears', 'appears the comet does', 'the comet does appear']
+        [3, 'So rarely ___ that its visits draw thousands of stargazers.', 'does the comet appear', 'the comet appears', 'appears the comet does', 'the comet does appear'],
+        [3, 'Only after the investigation had concluded ___ the full extent of the damage.', 'did we learn', 'we learned', 'had we learn', 'we did learn'],
+        [3, 'Nowhere ___ a more breathtaking view of the fjord.', 'will you find', 'you will find', 'you find', 'find you will'],
+        [3, 'So overwhelming ___ that several jurors wept.', 'was the evidence', 'the evidence was', 'did the evidence be', 'had the evidence'],
+        [3, 'Not once ___ an apology for the delay.', 'did the airline offer', 'the airline offered', 'had offered the airline', 'offered the airline'],
+        [3, 'Seldom ___ such a meticulous piece of scholarship.', 'have I encountered', 'I have encountered', 'I encountered', 'encountered I have'],
+        [3, 'On no account ___ be left unattended.', 'should luggage', 'luggage should', 'luggage must to', 'must luggage to'],
+        [3, 'Such ___ his charisma that audiences hung on his every word.', 'was', 'had', 'did', 'were being'],
+        [3, 'Were the proposal ___ , the company would face bankruptcy.', 'to be rejected', 'rejected being', 'be rejected', 'rejecting']
       ]
     },
     {
@@ -56,7 +64,15 @@ FB.addSubject({
         [3, 'The committee proposed that the fee ___ halved.', 'be', 'been', 'was being', 'to be'],
         [3, 'If need ___, we can always postpone the trip.', 'be', 'is', 'were', 'being'],
         [3, 'I demand that he ___ an apology at once.', 'make', 'makes to', 'making', 'made to'],
-        [3, 'Heaven ___ that anything should happen to her!', 'forbid', 'forbids', 'forbade', 'forbidding']
+        [3, 'Heaven ___ that anything should happen to her!', 'forbid', 'forbids', 'forbade', 'forbidding'],
+        [3, 'The committee recommended that the chairman ___ immediately.', 'resign', 'resigns', 'resigned', 'will resign'],
+        [3, 'It is imperative that every applicant ___ the form in person.', 'submit', 'submits', 'submitted', 'will submit'],
+        [3, 'If only I ___ that email — it caused a scandal.', 'hadn\'t sent', 'didn\'t send', 'haven\'t sent', 'wouldn\'t send'],
+        [3, 'It\'s high time the government ___ action on housing.', 'took', 'takes', 'take', 'has taken'],
+        [3, 'Suppose he ___ the truth all along — what then?', 'had known', 'has known', 'knows', 'would know'],
+        [3, 'She speaks as though she ___ the author herself.', 'were', 'is', 'be', 'has been'],
+        [3, 'Far be it from me ___ you how to run your business.', 'to tell', 'telling', 'tell', 'that I tell'],
+        [3, 'Come what ___, we shall not surrender.', 'may', 'might', 'will', 'can']
       ]
     },
     {
@@ -79,7 +95,15 @@ FB.addSubject({
         [3, '___ it not for the scholarship, she couldn\'t afford university.', 'Were', 'Had', 'Should', 'Did'],
         [3, 'Even if he ___ apologised, I wouldn\'t have forgiven him.', 'had', 'has', 'would have', 'did'],
         [2, 'If you ___ me sooner, I could have helped.', 'had told', 'told', 'would tell', 'have told'],
-        [2, 'Unless you ___ quiet, you\'ll have to leave.', 'keep', 'won\'t keep', 'will keep', 'kept']
+        [2, 'Unless you ___ quiet, you\'ll have to leave.', 'keep', 'won\'t keep', 'will keep', 'kept'],
+        [3, 'If I hadn\'t missed the flight, I ___ in Rome now.', 'would be', 'would have been', 'will be', 'had been'],
+        [3, 'If she were more diplomatic, she ___ the argument yesterday.', 'wouldn\'t have started', 'wouldn\'t start', 'won\'t start', 'hadn\'t been starting'],
+        [3, '___ you to change your mind, the offer still stands.', 'Were', 'Should', 'Had', 'If'],
+        [3, 'But for the timely warning, hundreds ___.', 'would have perished', 'would perish', 'had perished', 'would be perishing'],
+        [3, 'Provided that the funds ___ in time, construction will begin in May.', 'arrive', 'will arrive', 'would arrive', 'arrived'],
+        [3, 'I\'ll lend you the car on condition that you ___ it back by six.', 'bring', 'will bring', 'would bring', 'brought'],
+        [3, 'Supposing the bridge ___ — how would people cross?', 'collapsed', 'collapses', 'would collapse', 'has collapsed'],
+        [3, 'Had it not been for the rain, the match ___ on schedule.', 'would have finished', 'would finish', 'had finished', 'would be finishing']
       ]
     },
     {
@@ -102,7 +126,15 @@ FB.addSubject({
         [3, 'It was his arrogance ___ really annoyed me.', 'that', 'what', 'when', 'whom'],
         [2, 'What surprised me most ___ how calm she remained.', 'was', 'were', 'had', 'did'],
         [2, '___ having been warned, he still went ahead.', 'Despite', 'Although', 'In spite', 'However'],
-        [3, 'The reason ___ he resigned remains a mystery.', 'why', 'what', 'which for', 'how come']
+        [3, 'The reason ___ he resigned remains a mystery.', 'why', 'what', 'which for', 'how come'],
+        [3, '___ I find most irritating is his constant interrupting.', 'What', 'That', 'Which', 'It'],
+        [3, 'It was not until midnight ___ the guests finally left.', 'that', 'when', 'which', 'what'],
+        [3, '___ from the hotel, we were struck by the view.', 'Having emerged', 'Emerged', 'Having emerging', 'Being emerge'],
+        [3, 'The documents ___ last week have now been signed.', 'drafted', 'drafting', 'having drafted', 'to draft'],
+        [3, 'All she wanted ___ to be left alone.', 'was', 'is', 'did', 'had'],
+        [3, '___ been warned, he went ahead anyway.', 'Despite having', 'Despite he had', 'Although having', 'In spite he had'],
+        [3, 'She said she would call, but she didn\'t ___.', 'do so', 'so', 'do it so', 'did'],
+        [3, 'The village ___ we first met has since been demolished.', 'where', 'which', 'what', 'whom']
       ]
     },
     {
@@ -125,7 +157,15 @@ FB.addSubject({
         [3, 'You ___ have told me it was fancy dress! I\'m the only one in a suit.', 'might', 'must', 'can', 'needn\'t'],
         [3, 'I ___ have finished the report by Friday, but I can\'t promise.', 'should', 'must', 'need', 'ought'],
         [2, 'He ___ be over sixty — he looks so young!', 'can\'t', 'mustn\'t', 'shouldn\'t', 'needn\'t'],
-        [3, 'It\'s been raining all night, so the roads ___ be slippery.', 'will', 'shall', 'need', 'dare']
+        [3, 'It\'s been raining all night, so the roads ___ be slippery.', 'will', 'shall', 'need', 'dare'],
+        [3, 'You ___ have told me earlier — I could have helped!', 'might', 'must', 'would', 'shall'],
+        [3, 'You ___ have warned me — it would have saved me hours!', 'could', 'must', 'shall', 'need'],
+        [3, 'She ___ have seen us — she walked right past without a word.', 'can\'t', 'must', 'should', 'would'],
+        [3, 'You ___ have bought milk; we already had two bottles.', 'needn\'t', 'mustn\'t', 'couldn\'t', 'wouldn\'t'],
+        [3, 'I ___ as well stay at home — there\'s nothing on TV anyway.', 'might', 'should', 'must', 'would'],
+        [3, 'You ___ to have consulted a lawyer before signing.', 'ought', 'should', 'must', 'had'],
+        [3, 'Students ___ to wear uniform, but most do.', 'are not required', 'mustn\'t', 'can\'t', 'are strictly forbidden'],
+        [3, 'It\'s odd that he ___ say such a thing.', 'should', 'must', 'would to', 'can']
       ]
     },
     {
@@ -148,7 +188,15 @@ FB.addSubject({
         [3, 'What is \'defenestration\'?', 'throwing someone out of a window', 'removing a fence from a field', 'stripping an officer of rank', 'cutting down an ancient forest'],
         [3, 'What does \'loquacious\' mean?', 'very talkative', 'very quiet', 'very wise', 'very sleepy'],
         [3, 'What does \'ubiquitous\' mean?', 'found everywhere', 'extremely rare', 'completely unique', 'deeply hidden'],
-        [3, 'What does \'magnanimous\' mean?', 'generous in forgiving', 'physically huge', 'extremely boastful', 'easily offended']
+        [3, 'What does \'magnanimous\' mean?', 'generous in forgiving', 'physically huge', 'extremely boastful', 'easily offended'],
+        [3, '«Perspicacious» means…', 'having keen insight', 'very sweaty', 'extremely talkative', 'easily persuaded'],
+        [3, '«Lugubrious» means…', 'mournful, gloomy', 'greasy and slippery', 'enormous', 'cheerful'],
+        [3, '«Pusillanimous» means…', 'cowardly', 'generous', 'tiny', 'aggressive'],
+        [3, '«Recalcitrant» means…', 'stubbornly uncooperative', 'recently arrived', 'able to recover quickly', 'coldly calculating'],
+        [3, '«Obsequious» means…', 'excessively eager to please', 'difficult to see clearly', 'hopelessly out of date', 'obvious to everyone'],
+        [3, '«Ineffable» means…', 'too great to be described', 'useless and ineffective', 'impossible to fail', 'easily irritated'],
+        [3, '«Sanguine» means…', 'optimistic', 'bloodthirsty', 'sad', 'holy'],
+        [3, '«Tendentious» means…', 'promoting a particular point of view', 'tender and gentle in manner', 'tense and nervous in public', 'tending to be late for meetings']
       ]
     },
     {
@@ -171,7 +219,15 @@ FB.addSubject({
         [2, 'She is ___ to taking risks with other people\'s money.', 'averse', 'adverse', 'inverse', 'diverse'],
         [3, 'The new rules will come into ___ on Monday.', 'effect', 'affect', 'effects', 'affection'],
         [2, 'I ___ my bag on the table and went to bed.', 'laid', 'lay', 'lain', 'lied'],
-        [2, 'The two companies decided to ___ into one.', 'merge', 'emerge', 'submerge', 'immerse']
+        [2, 'The two companies decided to ___ into one.', 'merge', 'emerge', 'submerge', 'immerse'],
+        [3, 'Her speech had a profound ___ on the audience.', 'effect', 'affect', 'affection', 'efficacy'],
+        [3, 'Please be ___ about the surprise party.', 'discreet', 'discrete', 'discrette', 'discreate'],
+        [3, 'He was ___ by the opposing lawyer\'s tactics.', 'nonplussed', 'nonplused out', 'unplussed', 'nonplussing'],
+        [3, 'The ___ of his apology convinced nobody.', 'insincerity', 'incredulity', 'indifferent', 'insensibility'],
+        [3, 'The medicine had a ___ effect on her mood.', 'salutary', 'salubrious', 'solitary', 'sanitary'],
+        [3, 'She ___ the importance of punctuality.', 'stressed', 'stretched', 'strained', 'distressed'],
+        [3, 'The film was ___ — I laughed until I cried.', 'hilarious', 'hysterical about', 'humourful', 'hilarity'],
+        [3, 'The tsunami had a ___ impact on the coastline.', 'devastating', 'devastated', 'devastative', 'devasting']
       ]
     },
     {
@@ -194,7 +250,15 @@ FB.addSubject({
         [3, 'His explanation was totally ___ . (COMPREHEND)', 'incomprehensible', 'uncomprehensible', 'discomprehensible', 'miscomprehensible'],
         [3, 'The ___ of the old factory took two years. (DEMOLISH)', 'demolition', 'demolishion', 'demolisation', 'demolishance'],
         [2, 'There is a serious ___ of qualified teachers. (SHORT)', 'shortage', 'shortness', 'shorting', 'shortment'],
-        [3, 'The verdict was ___ by a higher court. (TURN)', 'overturned', 'outturned', 'underturned', 'returned']
+        [3, 'The verdict was ___ by a higher court. (TURN)', 'overturned', 'outturned', 'underturned', 'returned'],
+        [3, 'Her ___ to compromise ended the negotiations. (WILL)', 'unwillingness', 'willingness', 'unwilling', 'willfulness'],
+        [3, 'The plan was criticised for its ___. (PRACTICAL)', 'impracticality', 'unpracticality', 'impractical', 'practicality'],
+        [3, 'The ___ of the evidence was questioned. (ADMIT)', 'admissibility', 'admittance', 'admission', 'admittedly'],
+        [3, 'He spoke with remarkable ___. (ELOQUENT)', 'eloquence', 'eloquency', 'eloquentness', 'eloquently'],
+        [3, 'The decision was taken ___. (UNANIMOUS)', 'unanimously', 'unanimity', 'unanimous', 'ununanimously'],
+        [3, 'The ___ of the treaty took years. (RATIFY)', 'ratification', 'ratifying', 'ratifiment', 'ratifier'],
+        [3, 'His ___ manner made everyone uncomfortable. (CONDESCEND)', 'condescending', 'condescended', 'condescension', 'condescendent'],
+        [3, 'The government\'s ___ of the crisis was widely praised. (HANDLE)', 'handling', 'handlement', 'handled', 'handler']
       ]
     },
     {
@@ -217,7 +281,15 @@ FB.addSubject({
         [2, 'He ___ no effort to hide his disappointment.', 'made', 'did', 'took', 'gave'],
         [3, 'The report ___ light on the causes of the crisis.', 'sheds', 'puts', 'gives', 'makes'],
         [3, 'It\'s an ___ secret that the two of them don\'t get on.', 'open', 'public', 'known', 'clear'],
-        [2, 'We had to ___ the consequences of our decision.', 'face', 'meet', 'hit', 'pay']
+        [2, 'We had to ___ the consequences of our decision.', 'face', 'meet', 'hit', 'pay'],
+        [3, 'The proposal met with ___ opposition.', 'fierce', 'hard', 'heavy', 'big'],
+        [3, 'She has a ___ grasp of economics.', 'firm', 'strong hold', 'steady', 'tight'],
+        [3, 'The minister ___ the allegations as baseless.', 'dismissed', 'fired', 'threw', 'removed'],
+        [3, 'They reached a ___ agreement after weeks of talks.', 'tentative', 'trembling', 'temporary-ish', 'tending'],
+        [3, 'He was ___ in his praise of the team.', 'lavish', 'luxurious', 'wasteful', 'expensive'],
+        [3, 'The scandal ___ a serious blow to his reputation.', 'dealt', 'made', 'gave out', 'did'],
+        [3, 'We need to ___ a balance between work and family.', 'strike', 'hit', 'beat', 'make up'],
+        [3, 'The decision was taken in ___ haste.', 'unseemly', 'unsightly', 'unseeing', 'unseen']
       ]
     },
     {
@@ -240,7 +312,15 @@ FB.addSubject({
         [3, 'Three officials were accused of complicity ___ the fraud.', 'in', 'to', 'at', 'for'],
         [3, 'She is fully cognisant ___ the risks involved.', 'of', 'with', 'to', 'about'],
         [3, 'The new law marks a departure ___ previous policy.', 'from', 'of', 'to', 'with'],
-        [3, 'He was quick to capitalise ___ his rival\'s mistake.', 'on', 'with', 'for', 'at']
+        [3, 'He was quick to capitalise ___ his rival\'s mistake.', 'on', 'with', 'for', 'at'],
+        [3, 'She is not averse ___ a little risk.', 'to', 'from', 'of', 'against'],
+        [3, 'The success was attributed ___ careful planning.', 'to', 'for', 'with', 'on'],
+        [3, 'He was oblivious ___ the danger.', 'to', 'from', 'at', 'with'],
+        [3, 'The scheme is fraught ___ difficulties.', 'with', 'of', 'by', 'in'],
+        [3, 'Her views are at odds ___ those of her colleagues.', 'with', 'to', 'against', 'from'],
+        [3, 'The decision is contingent ___ funding.', 'on', 'to', 'with', 'of'],
+        [3, 'He is adept ___ handling difficult customers.', 'at', 'on', 'with', 'for'],
+        [3, 'The new law is tantamount ___ censorship.', 'to', 'with', 'as', 'for']
       ]
     },
     {
@@ -263,7 +343,15 @@ FB.addSubject({
         [3, 'What does \'to throw down the gauntlet\' mean?', 'to issue a challenge', 'to give up a fight', 'to start a fire', 'to apologise formally'],
         [3, 'What is \'a red herring\'?', 'a misleading distraction', 'a rare delicacy', 'an urgent warning', 'a lucky charm'],
         [3, 'What does \'to have a chip on one\'s shoulder\' mean?', 'to feel resentful about past unfairness', 'to have been injured in a fight', 'to be extremely self-confident', 'to carry a very heavy burden'],
-        [3, 'What does \'to be on tenterhooks\' mean?', 'to be anxiously waiting', 'to be totally relaxed', 'to be heavily in debt', 'to be hanging upside down']
+        [3, 'What does \'to be on tenterhooks\' mean?', 'to be anxiously waiting', 'to be totally relaxed', 'to be heavily in debt', 'to be hanging upside down'],
+        [3, '«To bite the bullet» means…', 'to face something unpleasant bravely', 'to eat quickly without chewing', 'to attack someone without warning', 'to lose an argument'],
+        [3, '«A Pyrrhic victory» is one that…', 'costs the winner too much', 'is won by setting fires', 'is over very quickly', 'is won purely by luck'],
+        [3, '«To cross the Rubicon» means…', 'to pass the point of no return', 'to travel abroad for the first time', 'to win a battle easily', 'to break a law by accident'],
+        [3, '«To have an axe to grind» means…', 'to have a private grievance or motive', 'to be a woodcutter by profession', 'to work extremely hard all day', 'to be very angry with everyone'],
+        [3, '«A sword of Damocles» is…', 'a constant threat', 'a great reward for courage', 'a famous ancient weapon', 'a sudden victory'],
+        [3, '«To steal someone\'s thunder» means…', 'to take attention or credit from them', 'to start a storm in a teacup', 'to rob them while they are asleep', 'to shout louder than everyone else'],
+        [3, '«To be on tenterhooks» means…', 'to be anxious and in suspense', 'to be relaxed and carefree', 'to be fishing in a river', 'to be deeply in debt'],
+        [3, '«A wild goose chase» is…', 'a hopeless search', 'a hunting trip', 'a fast race', 'a farm activity']
       ]
     },
     {
@@ -286,7 +374,15 @@ FB.addSubject({
         [3, 'He\'s forever ___ up to the boss in the hope of promotion.', 'sucking', 'stacking', 'sinking', 'sagging'],
         [3, 'The talks were ___ off at the last minute.', 'called', 'taken', 'set', 'run'],
         [2, 'She came ___ a rare first edition in a second-hand shop.', 'across', 'up', 'over', 'round'],
-        [3, 'The plan didn\'t ___ out as we had hoped.', 'pan', 'fan', 'tan', 'ban']
+        [3, 'The plan didn\'t ___ out as we had hoped.', 'pan', 'fan', 'tan', 'ban'],
+        [3, 'The talks ___ when neither side would compromise.', 'broke down', 'broke up with', 'broke out', 'broke in'],
+        [3, 'We need to ___ the details before signing.', 'iron out', 'iron down', 'flatten off', 'smooth up'],
+        [3, 'She ___ her colleagues\' objections and went ahead.', 'brushed aside', 'brushed up', 'brushed in', 'brushed down on'],
+        [3, 'The scandal will eventually ___.', 'blow over', 'blow up on', 'blow in', 'blow out of'],
+        [3, 'He tried to ___ his responsibilities.', 'shirk off', 'shy away from', 'shy out of', 'shy back'],
+        [3, 'The government has ___ on tax evasion.', 'clamped down', 'clamped up', 'clamped off', 'clamped over'],
+        [3, 'I can\'t ___ why he left so suddenly.', 'fathom out', 'figure down', 'make in', 'work down'],
+        [3, 'The effects of the drug will ___ in a few hours.', 'wear off', 'wear out on', 'wear down to', 'wear away from']
       ]
     },
     {
@@ -309,7 +405,15 @@ FB.addSubject({
         [3, 'What is a \'non sequitur\'?', 'a statement that doesn\'t follow logically', 'a leader who has lost all his followers', 'a sentence that is left unfinished', 'a film that has no sequel'],
         [2, 'What does \'vice versa\' mean?', 'the other way round', 'in the same place', 'against the law', 'for the time being'],
         [3, 'What does \'status quo\' mean?', 'the existing state of affairs', 'a high social rank', 'an official legal document', 'a state of emergency'],
-        [2, 'What is \'déjà vu\'?', 'a sense of having seen it before', 'a sudden loss of memory', 'a fear of open spaces', 'a polite farewell greeting']
+        [2, 'What is \'déjà vu\'?', 'a sense of having seen it before', 'a sudden loss of memory', 'a fear of open spaces', 'a polite farewell greeting'],
+        [3, '«Bona fide» means…', 'genuine', 'in good health', 'good faith only in law', 'a kind of bread'],
+        [3, '«De facto» means…', 'in reality, though not officially', 'by law and according to the rules', 'from the very beginning', 'after the fact has occurred'],
+        [3, '«Faux pas» means…', 'a social blunder', 'a fake passport', 'a false start', 'a dance step'],
+        [3, '«Carte blanche» means…', 'complete freedom to act', 'a blank menu in a restaurant', 'a white card for voting', 'an empty, worthless promise'],
+        [3, '«Quid pro quo» means…', 'something given in return', 'a question of quality', 'a legal fee paid in advance', 'an official price quote'],
+        [3, '«Raison d\'être» means…', 'the reason for existence', 'a good reason to leave', 'a reasonable price', 'a rational decision'],
+        [3, '«Ad nauseam» means…', 'to a tiresome extent', 'at sea', 'by advertisement', 'without nausea'],
+        [3, '«Fait accompli» means…', 'something already done and unchangeable', 'a successful and well-organised party', 'a complete and humiliating failure', 'a perfect and indisputable fact']
       ]
     },
     {
@@ -332,7 +436,15 @@ FB.addSubject({
         [3, '\'You should have consulted me first.\' (OUGHT) → You ___ me first.', 'ought to have consulted', 'ought have consulted', 'ought to consult', 'ought consulting'],
         [3, '\'It\'s unusual for him to be late.\' (LIKE) → It isn\'t ___ late.', 'like him to be', 'like that he is', 'like him be', 'liking him to be'],
         [3, '\'I was about to leave when she called.\' (POINT) → I was ___ leaving when she called.', 'on the point of', 'at the point of', 'in the point of', 'to the point of'],
-        [2, '\'They postponed the match because of the rain.\' (PUT) → The match ___ because of the rain.', 'was put off', 'was put out', 'put off', 'was putting off']
+        [2, '\'They postponed the match because of the rain.\' (PUT) → The match ___ because of the rain.', 'was put off', 'was put out', 'put off', 'was putting off'],
+        [3, '«I\'m sure he didn\'t see us.» → He ___ us. (CAN\'T)', 'can\'t have seen', 'can\'t see', 'can\'t had seen', 'couldn\'t see'],
+        [3, '«It\'s a pity I didn\'t study harder.» → I ___ harder. (WISH)', 'wish I had studied', 'wish I studied', 'wish I would study', 'wish to have study'],
+        [3, '«People say he is a genius.» → He ___ a genius. (SAID)', 'is said to be', 'is said being', 'said to be', 'is saying to be'],
+        [3, '«She didn\'t apologise at all.» → At no ___ apologise. (POINT)', 'point did she', 'point she did', 'point had she to', 'point she'],
+        [3, '«It was only when I got home that I noticed.» → Only when I got home ___. (DID)', 'did I notice', 'I did notice', 'I noticed', 'noticed I'],
+        [3, '«I\'d prefer you not to smoke here.» → I\'d rather ___ here. (RATHER)', 'you didn\'t smoke', 'you don\'t smoke', 'you not smoke', 'not you smoked'],
+        [3, '«They\'re building a new school.» → A new school ___. (BEING)', 'is being built', 'is building', 'being built', 'has being built'],
+        [3, '«It\'s possible she missed the train.» → She ___ the train. (MAY)', 'may have missed', 'may miss', 'may had missed', 'may be missing']
       ]
     },
     {
@@ -355,7 +467,15 @@ FB.addSubject({
         [3, 'Hardly anybody ___ the answer.', 'knew', 'didn\'t know', 'not knew', 'wasn\'t knowing'],
         [2, 'I wish I ___ taller.', 'were', 'am', 'will be', 'be'],
         [2, 'The police ___ investigating the incident.', 'are', 'is', 'has', 'was'],
-        [3, 'Each of the students ___ a laptop.', 'has', 'have', 'are having', 'were having']
+        [3, 'Each of the students ___ a laptop.', 'has', 'have', 'are having', 'were having'],
+        [3, 'Which is correct? (pronoun after «between»)', 'Between you and me, it\'s a mistake.', 'Between you and I, it\'s a mistake.', 'Between you and myself, it\'s a mistake.', 'Among you and I, it\'s a mistake.'],
+        [3, 'Which is correct? (fewer / less)', 'Fewer than ten people came.', 'Less than ten people came.', 'Lesser than ten people came.', 'Littler than ten people came.'],
+        [3, 'Which is correct? (neither of)', 'Neither of the answers is right.', 'Neither of the answers are right.', 'Neither of the answer is right.', 'Neither the answers is right.'],
+        [3, 'Which is correct? (who / whom)', 'Whom did you invite?', 'Who did you invited?', 'Whom you invited?', 'Who you did invite?'],
+        [3, 'Which is correct? (feel bad / badly)', 'I feel bad about it.', 'I feel badly about it.', 'I feel badder about it.', 'I feel worsely about it.'],
+        [3, 'Which is correct? (data)', 'The data suggest a link.', 'The datas suggest a link.', 'The data suggests links between.', 'The datum suggest a link.'],
+        [3, 'Which is correct? (double negative)', 'Hardly anyone came.', 'Hardly nobody came.', 'Hardly no one came.', 'Hardly none came.'],
+        [3, 'Which is correct? (one of those who)', 'He is one of those who always complain.', 'He is one of those who always complains.', 'He is one of those which always complain.', 'He is one of them who always complains.']
       ]
     },
     {
@@ -378,7 +498,15 @@ FB.addSubject({
         [3, 'Which verb means \'to make less severe\'?', 'mitigate', 'militate', 'litigate', 'instigate'],
         [3, 'Which word means \'wishing harm to others\'?', 'malevolent', 'benevolent', 'malleable', 'mellifluous'],
         [3, 'Which word means \'sweet-sounding\'?', 'mellifluous', 'malevolent', 'magnanimous', 'meticulous'],
-        [3, 'Which word means \'showing great attention to detail\'?', 'meticulous', 'meretricious', 'mendacious', 'mercurial']
+        [3, 'Which word means \'showing great attention to detail\'?', 'meticulous', 'meretricious', 'mendacious', 'mercurial'],
+        [3, 'Which word is the most negative?', 'obstinate', 'determined', 'persistent', 'resolute'],
+        [3, 'Which word is the most flattering description of someone careful with money?', 'prudent', 'stingy', 'miserly', 'tight-fisted'],
+        [3, 'Which word suggests the loudest laugh?', 'guffaw', 'chuckle', 'titter', 'smirk'],
+        [3, 'Which word suggests the deepest anger?', 'fury', 'irritation', 'annoyance', 'displeasure'],
+        [3, 'Which word means walking slowly and aimlessly?', 'meander', 'stride', 'march', 'dash'],
+        [3, 'Which word means looking with wonder?', 'gaze', 'glance', 'glimpse', 'peek'],
+        [3, 'Which word suggests a very small amount?', 'modicum', 'plethora', 'myriad', 'abundance'],
+        [3, 'Which word suggests the most extreme fear?', 'terror', 'unease', 'apprehension', 'nervousness']
       ]
     }
   ]
