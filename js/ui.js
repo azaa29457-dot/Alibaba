@@ -370,7 +370,7 @@
 
   var DEFAULT_CFG = {
     mode: 'screen', teamCount: 2, teams: [_t("Команда 1"), _t("Команда 2"), _t("Команда 3"), _t("Команда 4")],
-    count: 16, timer: 30, theme: 'violet', winVideo: '', bgame: 'gold', minutes: 7,
+    count: 16, timer: 30, theme: 'violet', winVideo: '', bgame: 'gold', minutes: 7, squadOn: false, squadMax: 4,
     powerOn: true, ac: true, veil: true, appOnly: true, freq: 'mid', powerIds: E.PRESETS.classic.slice(), traitors: 1, perDay: 5
   };
   var S = null;
@@ -621,6 +621,10 @@
         row(_t("Режим"), '<div class="modes" role="radiogroup">' + modes + '</div>') +
         (isB ? "" + row(_t("Игра"), '<div class="bgames" role="radiogroup">' + bgames + '</div>', 'tall') + row(_t("Время"), seg('minutes', BL.MINUTES.map(function (n) { return { v: n, t: _t("{0} мин", [n]) }; }), c.minutes)) + "<p class=\"set-note\">" + _t("Каждый отвечает на своём телефоне в своём темпе. Вопросы — из выбранных тем ({0} {1}), у каждого в своём порядке.", [Math.min(avail, BL.POOL_MAX), UI.plural(Math.min(avail, BL.POOL_MAX), 'вопрос', 'вопроса', 'вопросов')]) + "</p>" : '') +
         (isT ? "" + row(_t("Предатели"), seg('traitors', [{ v: 1, t: _t("1 предатель") }, { v: 2, t: _t("2 предателя") }], c.traitors)) + row(_t("Вопросов в день"), seg('perDay', TR.PER_DAY.map(function (n) { return { v: n, t: String(n) }; }), c.perDay)) + "<p class=\"set-note\">" + _t("Каждый играет на своём телефоне. Роли раздаются случайно: предатель, медик, шериф и мирные жители. У каждого поле из 50 вопросов: №1 — самый лёгкий, №50 — самый трудный. Верный ответ — номер × 10 монет, ошибка — минус половина.{0}{1} Нужно хотя бы 4 игрока.", [(c.traitors === 2 ? _t(" Двое предателей будет, если игроков 7 или больше.") : ''), (avail < TR.SIZE ? " " + _t("В выбранных темах {0} {1} — остальные добавятся из других тем биологии.", [avail, UI.plural(avail, 'вопрос', 'вопроса', 'вопросов')]) : '')]) + "</p>" : '') +
+        (isK || isB ? row(_t("Командный режим"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"squadOn\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Командный режим</span>", [c.squadOn ? ' checked' : '']) + "</label><p class=\"set-note\">" +
+          (isB ? _t("Игроки сами создают команды с названием или вступают в чужие. Из команды выйти нельзя. Счёт у команды общий: улов, золото и крипта игроков идут в команду, а «−25%» или кража отнимают у всей команды. Красть и меняться можно только с другими командами.")
+            : _t("Игроки сами создают команды с названием или вступают в чужие. Из команды выйти нельзя. Очки команды — сумма очков её игроков; бонусы действуют только на соперников.")) + "</p>") +
+          (c.squadOn ? row(_t("Игроков в команде"), seg('squadMax', FB.Squads.SIZES.map(function (n) { return { v: n, t: n ? _t("до {0}", [n]) : _t("без ограничения") }; }), c.squadMax)) : '') : '') +
         (isK || isB || isT ? '' : row(_t("Команды"), "<div class=\"row-gap\">" + seg('teamCount', [{ v: 2, t: '2' }, { v: 3, t: '3' }, { v: 4, t: '4' }], c.teamCount) + _t("<button type=\"button\" class=\"dice-btn\" id=\"randNames\" aria-label=\"Случайные названия\" title=\"Случайные названия\"><img src=\"img/ui/dice.webp\" alt=\"\"></button></div><div class=\"team-inputs\">") + teamInputs + "</div>")) +
         (isB || isT ? '' : row(_t("Вопросы"), seg('count', opts.map(function (n) { return { v: n, t: String(n), disabled: !isK && !c.powerOn && n > avail }; }), c.count) +
           (!isK && c.count > avail ? "<p class=\"set-note\">" + _t("В выбранных темах {0} {1} — на поле из {2} плиток остальные {3} станут бонусами. Чтобы все плитки были вопросами, выберите несколько тем или «Все темы».", [avail, UI.plural(avail, 'вопрос', 'вопроса', 'вопросов'), c.count, (c.count - avail)]) + "</p>" :
@@ -723,6 +727,7 @@
       if (e.target.id === 'acOn') { S.cfg.ac = e.target.checked; saveCfg(); }
       if (e.target.id === 'veilOn') { S.cfg.veil = e.target.checked; saveCfg(); }
       if (e.target.id === 'appOnly') { S.cfg.appOnly = e.target.checked; saveCfg(); }
+      if (e.target.id === 'squadOn') { S.cfg.squadOn = e.target.checked; saveCfg(); rerenderSettings(); }
       if (e.target.id === 'powerOn') { S.cfg.powerOn = e.target.checked; saveCfg(); rerenderSettings(); }
       if (e.target.id === 'pwFile' && e.target.files && e.target.files[0] && pwPending) {
         var forId = pwPending;
@@ -782,6 +787,7 @@
       count: c.mode === 'kahoot' ? Math.min(c.count, avail) : c.count, timer: c.timer, theme: c.theme, winVideo: c.winVideo,
       game: c.bgame, minutes: c.minutes, traitors: c.traitors, perDay: c.perDay,
       powerups: { on: c.powerOn, freq: c.freq, ids: c.powerIds.slice() },
+      squads: { on: !!c.squadOn && (c.mode === 'kahoot' || c.mode === 'blooket'), max: c.squadMax == null ? 4 : c.squadMax },
       ac: c.ac !== false || !(FB.Adm && FB.Adm.isAdmin()),
       veil: ['kahoot', 'blooket', 'traitor'].indexOf(c.mode) >= 0 && (c.veil !== false || !(FB.Adm && FB.Adm.isAdmin())),
       appOnly: c.appOnly !== false, title: title, subtitle: subtitle

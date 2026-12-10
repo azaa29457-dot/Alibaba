@@ -222,6 +222,11 @@
       if (ni) { ni.focus(); ni.select(); }
       return;
     }
+    if (m.t === 'terr') { // команду создать/вступить не вышло
+      if (m.to && m.to !== pid) return;
+      sqPend = 0; sqErr = SQ_ERR[m.why] || ''; render();
+      return;
+    }
     if (m.t === 'acok') { // организатор нажал «Понятно» — снимаем блокировку
       if (m.to && m.to !== pid) return;
       if (pid && code) acSetFree(m.n);
@@ -883,6 +888,60 @@
   }
 
   /* ================= Режим «каждый за себя» ================= */
+  /* ===== Командный режим: выбор команды (Kahoot и Blooket) ===== */
+  var sqPend = 0, sqErr = '';
+  var SQ_ERR = {
+    taken: _t("Такая команда уже есть — вступи в неё или придумай другое название"), full: _t("В этой команде уже нет мест"),
+    short: _t("Название — хотя бы 2 буквы"), many: _t("Команд уже слишком много — вступи в одну из них"), none: _t("Этой команды уже нет")
+  };
+  function sqNorm(n) { return String(n || '').toLowerCase().replace(/ё/g, 'е').replace(/\s+/g, ' ').trim(); }
+  function myTeam(id) { return view && view.teams && id ? view.teams.filter(function (t) { return t.id === id; })[0] || null : null; }
+  function needSquad(id) { return !!(view && view.tm && !id); }
+  function squadScreen(my) {
+    if (sqPend && Date.now() - sqPend > 7000) { sqPend = 0; sqErr = _t("Нет ответа — попробуй ещё раз"); }
+    buildShell();
+    UI.patch(UI.$('#phTeam'), UI.avImg(my.av, 'av ph-av') + '<span><b>' + esc(my.name) + '</b><small>' + _t("выбирает команду") + '</small></span>');
+    var main = UI.$('#phMain');
+    if (bodyKey !== 'squad') {
+      bodyKey = 'squad'; main.className = 'ph-main sq-pick'; main._html = null;
+      main.innerHTML = '<h2 class="ph-h">' + _t("Выбери команду") + '</h2><p class="muted center">' + _t("Вступи в команду или создай свою. Выйти из команды будет нельзя.") + '</p>' +
+        '<div class="sq-list" id="sqList"></div><form class="sq-make" id="sqMake" autocomplete="off"><label class="sr-only" for="sqName">' + _t("Название новой команды") + '</label>' +
+        '<input id="sqName" maxlength="20" placeholder="' + _t("Название новой команды") + '" enterkeyhint="done"><button class="btn btn-yellow" type="submit" id="sqGo">' + _t("Создать") + '</button></form><p class="sq-err" id="sqErr" role="alert"></p>';
+    }
+    var max = view.tm.max;
+    UI.patch(UI.$('#sqList'), view.teams.length ? view.teams.map(function (t) {
+      var full = !!(max && t.n >= max);
+      return '<button type="button" class="sq-team' + (full ? ' full' : '') + '" data-sqjoin="' + esc(t.id) + '"' + (full || sqPend ? ' disabled' : '') + '><b>' + esc(t.name) + '</b>' +
+        '<span class="tm-avs">' + t.mem.slice(0, 4).map(function (p) { return UI.avImg(p.av); }).join('') + '</span><span class="sq-n">' + (full ? _t("мест нет") : t.n + (max ? '/' + max : '')) + '</span></button>';
+    }).join('') : '<p class="muted center">' + _t("Команд пока нет — создай первую!") + '</p>');
+    var go = UI.$('#sqGo');
+    if (go) go.disabled = !!sqPend;
+    UI.$('#sqErr').textContent = sqPend ? _t("Отправляем…") : sqErr;
+  }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest && e.target.closest('[data-sqjoin]');
+    if (!b || !view || !view.teams || sqPend) return;
+    var t = myTeam(b.getAttribute('data-sqjoin'));
+    if (!t) return;
+    UI.confirm(_t("Вступить в команду «{0}»? Выйти из неё будет нельзя.", [t.name]), _t("Вступить")).then(function (ok) {
+      if (!ok || !net) return;
+      sqErr = ''; sqPend = Date.now(); net.send({ t: 'squad', a: 'join', tid: t.id }); render(); setTimeout(render, 7100);
+    });
+  });
+  document.addEventListener('submit', function (e) {
+    if (!e.target || e.target.id !== 'sqMake') return;
+    e.preventDefault();
+    if (sqPend || !view || !view.tm) return;
+    var name = String(UI.$('#sqName').value || '').replace(/\s+/g, ' ').trim().slice(0, 20);
+    if (name.length < 2) { sqErr = SQ_ERR.short; render(); return; }
+    if (view.teams.some(function (t) { return sqNorm(t.name) === sqNorm(name); })) { sqErr = SQ_ERR.taken; render(); return; }
+    UI.confirm(_t("Создать команду «{0}»? Выйти из неё будет нельзя.", [name]), _t("Создать")).then(function (ok) {
+      if (!ok || !net) return;
+      sqErr = ''; sqPend = Date.now(); net.send({ t: 'squad', a: 'make', name: name }); render(); setTimeout(render, 7100);
+    });
+  });
+  function mates(t) { return t ? '<div class="ph-mates">' + t.mem.map(function (p) { return '<span class="chip' + (p.on ? '' : ' off') + '">' + UI.avImg(p.av) + esc(p.name) + '</span>'; }).join('') + '</div>' : ''; }
+
   function renderK() {
     var my = me();
     if (!my) {
@@ -892,11 +951,14 @@
     }
     prof.team = 0;
     saveSession();
+    if (needSquad(my.tid)) { squadScreen(my); return; }
+    sqPend = 0;
     buildShell();
     var shell = UI.$('.ph-game-shell');
     shell.style.setProperty('--tc', '#FFD23F');
-    UI.patch(UI.$('#phTeam'), UI.avImg(my.av, 'av ph-av') + '<span><b>' + esc(my.name) + '</b><small>' + (view.phase !== 'lobby' ? _t("{0}-е место", [my.place]) : _t("в игре")) + '</small></span>');
-    FX.countTo(UI.$('#phScore'), my.score);
+    var tm = myTeam(my.tid);
+    UI.patch(UI.$('#phTeam'), UI.avImg(my.av, 'av ph-av') + '<span><b>' + esc(my.name) + '</b><small>' + (tm ? '«' + esc(tm.name) + '» · ' : '') + (view.phase !== 'lobby' ? _t("{0}-е место", [tm ? tm.place : my.place]) : (tm ? _t("в команде") : _t("в игре"))) + '</small></span>');
+    FX.countTo(UI.$('#phScore'), tm ? tm.score : my.score);
     var key = 'k:' + view.phase + ':' + view.qi;
     var main = UI.$('#phMain');
     if (key !== bodyKey) { bodyKey = key; main.className = 'ph-main k-' + view.phase; main.innerHTML = ''; main._html = null; }
@@ -919,8 +981,8 @@
     if (b.pick) {
       if (!lucky) rest = '<p class="muted center">' + _t("{0} выбирает игрока…", [esc(b.name)]) + '</p>';
       else if (kbSent === view.qi) rest = '<div class="k-wait"><div class="spinner" aria-hidden="true"></div><p class="muted">' + _t("Выбор отправлен") + '</p></div>';
-      else rest = '<p class="ph-h2">' + esc(PICK_Q[b.id] || _t("Выбери игрока")) + '</p><div class="bk-targets">' + view.players.filter(function (p) { return p.id !== my.id; }).map(function (p) {
-        return '<button type="button" class="bk-target" data-kbt="' + esc(p.id) + '">' + UI.avImg(p.av) + '<b>' + esc(p.name) + '</b><span>' + p.score + '</span></button>';
+      else rest = '<p class="ph-h2">' + esc(PICK_Q[b.id] || _t("Выбери игрока")) + '</p><div class="bk-targets">' + view.players.filter(function (p) { return p.id !== my.id && !(view.tm && my.tid && p.tid === my.tid); }).map(function (p) {
+        return '<button type="button" class="bk-target" data-kbt=""' + esc(p.id) + '">' + UI.avImg(p.av) + '<b>' + esc(p.name) + '</b><span>' + p.score + '</span></button>';
       }).join('') + '</div>';
     } else {
       var row = (b.rows || []).filter(function (r) { return r.id === my.id; })[0];
@@ -931,7 +993,20 @@
     UI.patch(UI.$('#kbpRest'), rest);
   }
   function kBody(my) {
-    var ph = view.phase, q = view.q;
+    var ph = view.phase, q = view.q, tm = myTeam(my.tid);
+    if (tm && ph === 'lobby') {
+      return "<div class=\"ph-wait\"><div class=\"ph-big-av\">" + UI.avImg(my.av, 'big-av') + "</div><h2 class=\"ph-h\">" + _t("Ты в команде «{0}»!", [esc(tm.name)]) + "</h2><p class=\"muted\">" + _t("Очки команды — сумма очков всех её игроков. Игра скоро начнётся.") + "</p>" + mates(tm) + "</div>";
+    }
+    if (tm && ph === 'board') {
+      var tAbove = null;
+      view.teams.forEach(function (t) { if (t.place === tm.place - 1) tAbove = t; });
+      return "<div class=\"k-res plain\"><div class=\"ph-big-av\">" + UI.avImg(my.av, 'big-av') + "</div><h2>" + _t("Команда на {0}-м месте", [tm.place]) + "</h2><p class=\"k-pts\">" + _t("{0} очков", [tm.score]) + "</p>" + (tAbove ? "<p class=\"muted\">" + _t("До команды «{0}» — {1} очков", [esc(tAbove.name), (tAbove.score - tm.score)]) + "</p>" : (tm.place === 1 ? "<p class=\"muted\">" + _t("Ваша команда лидирует!") + "</p>" : '')) + "<p class=\"muted\">" + _t("Твои очки: {0}", [my.score]) + "</p></div>";
+    }
+    if (tm && ph === 'end') {
+      var won = tm.place === 1;
+      return "<div class=\"ph-end\">" + (won ? '<div class="ph-win"><img class="ph-trophy" src="img/ui/trophy.webp" alt=""><div class="win-video ph-win-video" id="phWinVideo"></div></div>' :
+        '<div class="ph-win"><img class="ph-trophy" src="img/ui/' + (tm.place <= 3 ? 'medal' + tm.place : 'clap') + '.webp" alt=""></div>') + "<h2 class=\"ph-h\">" + (won ? _t("Твоя команда победила!") : _t("Твоя команда на {0}-м месте", [tm.place])) + "</h2><p class=\"k-pts center\">" + _t("«{0}»: {1} очков", [esc(tm.name), tm.score]) + "</p><p class=\"muted center\">" + _t("Твои очки: {0}", [my.score]) + "</p><p class=\"muted center\">" + _t("Организатор может начать новую игру — не закрывай страницу.") + "</p><button type=\"button\" class=\"btn btn-ghost\" data-leave=\"1\">" + _t("Выйти") + "</button></div>";
+    }
     if (ph === 'lobby') {
       return "<div class=\"ph-wait\"><div class=\"ph-big-av\">" + UI.avImg(my.av, 'big-av') + "</div><h2 class=\"ph-h\">" + _t("Ты в игре!") + "</h2><p class=\"muted\">" + _t("Найди свой ник на большом экране. Игра скоро начнётся.") + "</p></div>";
     }
@@ -950,7 +1025,7 @@
       var L = my.last, out;
       if (L && L.ok) out = "<div class=\"k-res\"><div class=\"k-res-ico\">✓</div><h2>" + _t("Верно!") + "</h2><p class=\"k-pts\">+" + L.pts + "</p>" + (my.streak >= 2 ? "<p class=\"k-streak\">" + _t("🔥 Серия {0}", [my.streak]) + "</p>" : '') + "</div>";
       else out = "<div class=\"k-res\"><div class=\"k-res-ico\">✗</div><h2>" + (L && L.opt != null ? _t("Неверно") : _t("Время вышло")) + "</h2><p class=\"k-right\">" + _t("Правильно: {0}", [esc(q.opts[q.correct])]) + "</p></div>";
-      return "" + out + "<p class=\"k-place\">" + _t("Ты на {0}-м месте", [my.place]) + "</p>";
+      return "" + out + "<p class=\"k-place\">" + (tm ? _t("Команда на {0}-м месте", [tm.place]) : _t("Ты на {0}-м месте", [my.place])) + "</p>";
     }
     if (ph === 'board') {
       var above = null;
@@ -1018,11 +1093,13 @@
     }
     prof.name = mine.name; prof.av = mine.av; prof.team = 0;
     saveSession();
+    if (needSquad(mine.tid)) { squadScreen(mine); return; }
+    sqPend = 0;
     buildShell();
     var shell = UI.$('.ph-game-shell');
     shell.style.setProperty('--tc', BCOL[view.game]);
     shell.setAttribute('data-game', view.game);
-    UI.patch(UI.$('#phTeam'), UI.avImg(mine.av, 'av ph-av') + '<span><b>' + esc(mine.name) + '</b><small>' + (view.phase === 'lobby' || mine.st === 'wait' ? _t("в игре") : _t("{0}-е место из {1}", [mine.place, mine.of])) + '</small></span>');
+    UI.patch(UI.$('#phTeam'), UI.avImg(mine.av, 'av ph-av') + '<span><b>' + esc(mine.name) + '</b><small>' + (mine.tname ? '«' + esc(mine.tname) + '» · ' : '') + (view.phase === 'lobby' || mine.st === 'wait' ? (mine.tname ? _t("в команде") : _t("в игре")) : _t("{0}-е место из {1}", [mine.place, mine.of])) + '</small></span>');
     var sc = UI.$('#phScore');
     sc.classList.add('bk-score');
     FX.countTo(sc, mine.score);
@@ -1043,6 +1120,15 @@
   function bBody() {
     var G = FB.Blooket.GAMES[view.game], st = mine.st;
     var dis = bkPend && bkPend.step === mine.step ? ' disabled' : '';
+    var btm = mine.tid ? myTeam(mine.tid) : null;
+    if (view.phase === 'end' && btm) {
+      var bw = mine.place === 1;
+      return "<div class=\"ph-end\">" + (bw ? '<div class="ph-win"><img class="ph-trophy" src="img/ui/trophy.webp" alt=""><div class="win-video ph-win-video" id="phWinVideo"></div></div>' :
+        '<div class="ph-win"><img class="ph-trophy" src="img/ui/' + (mine.place <= 3 ? 'medal' + mine.place : 'clap') + '.webp" alt=""></div>') + "<h2 class=\"ph-h\">" + (bw ? _t("Твоя команда победила!") : _t("Твоя команда на {0}-м месте", [mine.place])) + "</h2><p class=\"k-pts center\">«" + esc(btm.name) + "»: " + mine.score + " " + bUnit() + "</p><p class=\"muted center\">" + _t("Твой вклад: {0} {1}", [mine.mine, bUnit()]) + "</p><p class=\"muted center\">" + _t("Верных ответов: {0} из {1}", [mine.right, (mine.right + mine.wrong)]) + "</p><p class=\"muted center\">" + _t("Организатор может начать новую игру — не закрывай страницу.") + "</p><button type=\"button\" class=\"btn btn-ghost\" data-leave=\"1\">" + _t("Выйти") + "</button></div>";
+    }
+    if (btm && (view.phase === 'lobby' || st === 'wait')) {
+      return "<div class=\"ph-wait\"><div class=\"ph-big-av\">" + UI.avImg(mine.av, 'big-av') + "</div><h2 class=\"ph-h\">" + _t("Ты в команде «{0}»!", [esc(btm.name)]) + "</h2><div class=\"bk-rules\">" + bImg(G.img) + "<p><b>" + esc(G.name) + "</b>" + esc(G.about) + "</p></div><p class=\"muted\">" + _t("Счёт у команды общий: всё, что ты добудешь, идёт в команду, а потери и кражи бьют по всей команде.") + "</p>" + mates(btm) + "</div>";
+    }
     if (view.phase === 'end') {
       var pl = mine.place, top3 = pl <= 3;
       return "<div class=\"ph-end\">" + (pl === 1 ? '<div class="ph-win"><img class="ph-trophy" src="img/ui/trophy.webp" alt=""><div class="win-video ph-win-video" id="phWinVideo"></div></div>' :
@@ -1083,7 +1169,7 @@
       }
       case 'guess': {
         var g = mine.guess;
-        return "<div class=\"bk-center\">" + bImg('coder', 'bk-hero') + "<h2 class=\"ph-h\">" + _t("Угадай пароль") + "</h2><p class=\"bk-who\">" + (g.av ? UI.avImg(g.av) : '') + "<b>" + esc(g.name) + "</b></p><p class=\"muted center\">" + _t("Один из этих паролей — настоящий.") + "</p><div class=\"bk-opts\">" + g.opts.map(function (w) {
+        return "<div class=\"bk-center\">" + bImg('coder', 'bk-hero') + "<h2 class=\"ph-h\">" + _t("Угадай пароль") + "</h2><p class=\"bk-who\">" + (g.av ? UI.avImg(g.av) : '') + "<b>" + esc(g.name) + "</b>" + (g.team ? ' <small>' + _t("из команды «{0}»", [esc(g.team)]) + '</small>' : '') + "</p><p class=\"muted center\">" + _t("Один из этих паролей — настоящий.") + "</p><div class=\"bk-opts\">" + g.opts.map(function (w) {
             return '<button type="button" class="bk-opt" data-bword="' + esc(w) + '"' + dis + '>' + bImg('key', 'bk-oi') + '<span>' + esc(w) + '</span></button>';
           }).join('') + "</div></div>";
       }

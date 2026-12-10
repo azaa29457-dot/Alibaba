@@ -149,7 +149,7 @@
       sendMe(to); // телефону — сразу, до перерисовки большого экрана
       if (r.ok) {
         dirty = true;
-        if (['start', 'end', 'restart', 'join', 'kick', 'addtime'].indexOf(a.type) >= 0 || (a.type === 'tick' && s.phase !== 'play') ||
+        if (['start', 'end', 'restart', 'join', 'kick', 'addtime', 'tmake', 'tjoin', 'tdel'].indexOf(a.type) >= 0 || (a.type === 'tick' && s.phase !== 'play') ||
           r.events.some(function (e) { return e.type === 'end'; })) flush();
         render();
         fxEvents(r.events);
@@ -243,6 +243,12 @@
         net.sendTo(pid, { t: 'state', s: G().view(s), ac: s.ac !== false, veil: !!s.veil, app: !!s.app, ack: 1, okm: okMap() });
         break;
       case 'team': H.act({ type: 'setTeam', pid: pid, team: Number(m.team) }); break;
+      case 'squad': // командный режим Kahoot/Blooket: создать команду или вступить в неё
+        if ((s.kind === 'kahoot' || s.kind === 'blooket') && p) {
+          var sa = { type: m.a === 'make' ? 'tmake' : 'tjoin', pid: pid, name: String(m.name || '').slice(0, 40), tid: String(m.tid || ''), fromPhone: true };
+          if (!H.act(sa) && sa.why) net.sendTo(pid, { t: 'terr', to: pid, why: sa.why });
+        }
+        break;
       case 'pick': if (p) H.act({ type: 'pick', tile: Number(m.tile), team: p.team }); break;
       case 'vote': H.act({ type: 'vote', pid: pid, opt: Number(m.opt) }); break;
       case 'answer': H.act({ type: 'answer', pid: pid, opt: Number(m.opt) }); break;
@@ -1028,6 +1034,13 @@
       H.act({ type: 'start' });
     });
     UI.$('#kPlayers').addEventListener('click', function (e) {
+      var td = e.target.closest('[data-tdel]');
+      if (td) {
+        var tid = td.getAttribute('data-tdel'), sq = s.squads && s.squads[tid];
+        if (!sq) return;
+        UI.confirm(_t("Распустить команду «{0}»? Её игроки снова выберут команду.", [sq.name]), _t("Распустить")).then(function (ok) { if (ok) H.act({ type: 'tdel', tid: tid }); });
+        return;
+      }
       var c = e.target.closest('[data-pid]');
       if (!c) return;
       var pid = c.getAttribute('data-pid'), p = s.players[pid];
@@ -1038,14 +1051,28 @@
     });
     renderNet();
   }
+  function khChip(p) {
+    return _t("<button type=\"button\" class=\"kh-chip{0}\" data-pid=\"{1}\" title=\"Нажмите, чтобы удалить\">{2}<span>{3}</span>", [(p.on ? '' : ' off'), esc(p.id), UI.avImg(p.av), esc(p.name)]) + "</button>";
+  }
   function updateKLobby(v) {
     var n = v.players.length;
     UI.$('#kCount').textContent = String(n);
-    UI.$('#kCountL').textContent = UI.plural(n, 'игрок', 'игрока', 'игроков');
-    UI.patch(UI.$('#kPlayers'), n ? v.players.slice().reverse().map(function (p) {
-      return _t("<button type=\"button\" class=\"kh-chip{0}\" data-pid=\"{1}\" title=\"Нажмите, чтобы удалить\">{2}<span>{3}</span>", [(p.on ? '' : ' off'), esc(p.id), UI.avImg(p.av), esc(p.name)]) + "</button>";
-    }).join('') : _t("<p class=\"kh-wait\">Ждём игроков…</p>"));
+    UI.$('#kCountL').textContent = UI.plural(n, 'игрок', 'игрока', 'игроков') + (v.tm ? ' · ' + v.teams.length + ' ' + UI.plural(v.teams.length, 'команда', 'команды', 'команд') : '');
+    if (v.tm) { // командный режим: карточки команд и те, кто ещё выбирает
+      var free = v.players.filter(function (p) { return !p.tid; });
+      UI.patch(UI.$('#kPlayers'), (v.teams.length ? '<div class="kh-teams">' + v.teams.map(function (t) {
+        return '<section class="kh-team"><header><b>' + esc(t.name) + '</b><span class="kh-tn">' + t.n + (v.tm.max ? '/' + v.tm.max : '') + '</span>' +
+          '<button type="button" class="kh-tdel" data-tdel="' + esc(t.id) + '" title="' + _t("Распустить команду") + '" aria-label="' + _t("Распустить команду «{0}»", [esc(t.name)]) + '">✕</button></header>' +
+          '<div class="kh-tmem">' + t.mem.map(khChip).join('') + '</div></section>';
+      }).join('') + '</div>' : '') +
+        (free.length ? '<div class="kh-free"><p>' + _t("Выбирают команду:") + '</p>' + free.map(khChip).join('') + '</div>' : '') +
+        (!n ? _t("<p class=\"kh-wait\">Ждём игроков…</p>") : (!v.teams.length ? '<p class="kh-wait">' + _t("Первый игрок создаёт команду — остальные вступают в неё или создают свою.") + '</p>' : '')));
+      return;
+    }
+    UI.patch(UI.$('#kPlayers'), n ? v.players.slice().reverse().map(khChip).join('') : _t("<p class=\"kh-wait\">Ждём игроков…</p>"));
   }
+  /* Аватарки команды: до трёх игроков */
+  function teamAvs(t) { return '<span class="tm-avs">' + (t.mem || []).slice(0, 3).map(function (p) { return UI.avImg(p.av); }).join('') + '</span>'; }
 
   function buildKGame(v) {
     UI.screen('k-game',
@@ -1120,9 +1147,9 @@
       mid = kbCard(v.bonus);
       ctl = v.bonus.pick ? '<button class="btn kh-next" data-k="next" type="button">' + _t("Выбрать за игрока") + '</button>' : autoNext(v, _t("Дальше"));
     } else if (ph === 'board') {
-      mid = '<ol class="kh-board">' + v.players.slice(0, 5).map(function (p, i) {
+      mid = '<ol class="kh-board">' + (v.teams || v.players).slice(0, 5).map(function (p, i) {
         var up = p.last && p.last.prev && p.last.prev > p.place ? '<span class="kh-up">▲ ' + (p.last.prev - p.place) + '</span>' : '';
-        return '<li style="--i:' + i + '"><span class="kh-pl">' + p.place + '</span>' + UI.avImg(p.av) + '<span class="kh-bn">' + esc(p.name) + '</span>' + up +
+        return '<li style="--i:' + i + '"><span class="kh-pl">' + p.place + '</span>' + (p.team ? teamAvs(p) : UI.avImg(p.av)) + '<span class="kh-bn">' + esc(p.name) + (p.team ? ' <small class="kh-tsz">👥 ' + p.n + '</small>' : '') + '</span>' + up +
           (p.streak >= 2 ? '<span class="kh-streak">🔥' + p.streak + '</span>' : '') + '<b>' + p.score + '</b></li>';
       }).join('') + '</ol>';
       ctl = autoNext(v, _t("Дальше"));
@@ -1181,17 +1208,17 @@
     }
   }
   function buildKEnd(v) {
-    var P = v.players;
+    var P = v.teams || v.players;
     // в Kahoot места открываются по очереди под барабанную дробь; --d — когда появится элемент
     var seq = s.kind === 'kahoot', sc = kEndSchedule(Math.min(3, P.length));
     function d(x) { return seq ? ' style="--d:' + x.toFixed(2) + 's"' : ''; }
     var pod = [P[1], P[0], P[2]].map(function (p, k) {
       if (!p) return '<div class="kp empty"></div>';
       var place = [2, 1, 3][k];
-      return "<div class=\"kp kp" + place + "\"" + d(sc['p' + place] || 0) + ">" + UI.avImg(p.av, 'av kp-av') + "<span class=\"kp-name\">" + esc(p.name) + "</span><span class=\"kp-score\">" + scoreTxt(p.score) + "</span><div class=\"kp-bar\">" + _t("<img src=\"img/ui/medal{0}.webp\" alt=\"{1} место\">", [place, place]) + "</div></div>";
+      return "<div class=\"kp kp" + place + "\"" + d(sc['p' + place] || 0) + ">" + UI.avImg(p.av, 'av kp-av') + "<span class=\"kp-name\">" + esc(p.name) + "</span>" + (p.team ? '<span class="kp-mem">' + p.mem.map(function (m) { return esc(m.name); }).join(', ') + '</span>' : '') + "<span class=\"kp-score\">" + scoreTxt(p.score) + "</span><div class=\"kp-bar\">" + _t("<img src=\"img/ui/medal{0}.webp\" alt=\"{1} место\">", [place, place]) + "</div></div>";
     }).join('');
     UI.screen('k-end',
-      "<div class=\"kh kh-end" + (seq ? ' kseq' : '') + "\">" + tools(v) + (seq ? '<p class="kh-drum"' + d(sc.p1) + '>' + _t("Кто же победил?") + '</p>' : '') + "<h1 class=\"kh-end-title\"" + d(sc.p1 + 0.25) + ">" + (P[0] ? _t("Победитель: {0}!", [esc(P[0].name)]) : _t("Игра окончена")) + "</h1><div class=\"kh-end-row\"><div class=\"kh-end-left\"><div class=\"kh-podium\">" + pod + "</div>" + (P.length > 3 ? '<ol class="kh-rest" start="4"' + d(sc.p1 + 0.9) + '>' + P.slice(3, 13).map(function (p) { return '<li>' + UI.avImg(p.av) + '<span>' + esc(p.name) + '</span><b>' + scoreTxt(p.score) + '</b></li>'; }).join('') + '</ol>' : '') + "</div><div class=\"win-video\" id=\"winVideo\"" + d(sc.p1 + 1.3) + "></div></div><div class=\"win-actions\"><button class=\"btn bz-primary btn-lg\" type=\"button\" id=\"againBtn\">" + _t("Играть ещё раз") + "</button><button class=\"btn bz-secondary\" type=\"button\" id=\"newBtn\">" + _t("Новая игра") + "</button><button class=\"btn bz-secondary\" type=\"button\" id=\"homeBtn\">" + _t("На главную") + "</button></div></div>");
+      "<div class=\"kh kh-end" + (seq ? ' kseq' : '') + "\">" + tools(v) + (seq ? '<p class="kh-drum"' + d(sc.p1) + '>' + _t("Кто же победил?") + '</p>' : '') + "<h1 class=\"kh-end-title\"" + d(sc.p1 + 0.25) + ">" + (P[0] ? (P[0].team ? _t("Победила команда «{0}»!", [esc(P[0].name)]) : _t("Победитель: {0}!", [esc(P[0].name)])) : _t("Игра окончена")) + "</h1><div class=\"kh-end-row\"><div class=\"kh-end-left\"><div class=\"kh-podium\">" + pod + "</div>" + (P.length > 3 ? '<ol class="kh-rest" start="4"' + d(sc.p1 + 0.9) + '>' + P.slice(3, 13).map(function (p) { return '<li>' + (p.team ? teamAvs(p) : UI.avImg(p.av)) + '<span>' + esc(p.name) + '</span><b>' + scoreTxt(p.score) + '</b></li>'; }).join('') + '</ol>' : '') + "</div><div class=\"win-video\" id=\"winVideo\"" + d(sc.p1 + 1.3) + "></div></div><div class=\"win-actions\"><button class=\"btn bz-primary btn-lg\" type=\"button\" id=\"againBtn\">" + _t("Играть ещё раз") + "</button><button class=\"btn bz-secondary\" type=\"button\" id=\"newBtn\">" + _t("Новая игра") + "</button><button class=\"btn bz-secondary\" type=\"button\" id=\"homeBtn\">" + _t("На главную") + "</button></div></div>");
     bindTop(UI.$('.kh .bz-tools'));
     if (seq) kEndStart(Math.min(3, P.length));
     UI.winVideo(UI.$('#winVideo'), s.cfg.winVideo);
@@ -1230,12 +1257,13 @@
     });
   }
   function updateBGame(v) {
-    var max = v.players.length ? Math.max(1, v.players[0].score) : 1;
-    UI.patch(UI.$('#bBoard'), v.players.length ? v.players.slice(0, 12).map(function (p, i) {
-      return '<li class="' + (p.on ? '' : 'off') + '" style="--w:' + (p.score / max).toFixed(3) + '">' +
-        '<span class="bk-pl">' + p.place + '</span>' + UI.avImg(p.av) + '<span class="bk-n">' + esc(p.name) + '</span>' +
+    var R = v.teams || v.players;
+    var max = R.length ? Math.max(1, R[0].score) : 1;
+    UI.patch(UI.$('#bBoard'), R.length ? R.slice(0, 12).map(function (p, i) {
+      return '<li class="' + (p.on ? '' : 'off') + (p.team ? ' bk-team' : '') + '" style="--w:' + (p.score / max).toFixed(3) + '">' +
+        '<span class="bk-pl">' + p.place + '</span>' + (p.team ? teamAvs(p) : UI.avImg(p.av)) + '<span class="bk-n">' + esc(p.name) + (p.team ? ' <small class="kh-tsz">👥 ' + p.n + '</small>' : '') + '</span>' +
         '<b class="bk-sc">' + unitImg(v.game) + '<span>' + esc(scoreTxt(p.score)) + '</span></b></li>';
-    }).join('') + (v.players.length > 12 ? "<li class=\"bk-more\">" + _t("и ещё {0}", [(v.players.length - 12)]) + "</li>" : '') : _t("<li class=\"bk-more\">Никого нет</li>"));
+    }).join('') + (R.length > 12 ? "<li class=\"bk-more\">" + _t("и ещё {0}", [(R.length - 12)]) + "</li>" : '') : (v.tm ? '<li class="bk-more">' + _t("Команд пока нет") + '</li>' : _t("<li class=\"bk-more\">Никого нет</li>")));
     UI.patch(UI.$('#bFeed'), v.feed.length ? v.feed.slice().reverse().map(function (f) {
       return '<li class="bf-' + f.k + '">' + UI.avImg(f.a.av) + '<b>' + esc(f.a.name) + '</b>' +
         (f.pw && E.POWER[f.pw] ? '<img class="bf-ico bf-pw" src="' + UI.pwSrc(f.pw, true) + '" alt="">' : '<img class="bf-ico" src="img/bk/' + esc(f.img) + '.webp" alt="">') +

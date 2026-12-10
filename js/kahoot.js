@@ -6,6 +6,7 @@
   'use strict';
   var FB = root.FB || (root.FB = {});
   var E = FB.Engine;
+  var SQ = FB.Squads || (typeof require === 'function' ? require('./squads.js') : null);
   var K = {};
   K.MAX = 1000;
   K.GET_READY = 3000; // «Приготовьтесь» перед каждым вопросом, мс
@@ -38,9 +39,9 @@
       cfg: {
         topicKeys: (cfg.topicKeys || []).slice(), count: qs.length, timer: timer,
         title: cfg.title || _t("Викторина"), subtitle: cfg.subtitle || '', theme: cfg.theme || 'violet', winVideo: cfg.winVideo || '',
-        bonus: bonusCfg(cfg.powerups)
+        bonus: bonusCfg(cfg.powerups), teams: SQ.cfg(cfg.squads)
       },
-      qs: qs, qi: -1, phase: 'lobby', players: {}, cur: null, until: null, bonus: null
+      qs: qs, qi: -1, phase: 'lobby', players: {}, cur: null, until: null, bonus: null, squads: {}, sqn: 0
     };
   };
   function bonusCfg(p) {
@@ -104,6 +105,7 @@
         case 'kick':
           if (!s.players[a.pid]) return false;
           delete s.players[a.pid];
+          SQ.drop(s, a.pid);
           if (s.cur && s.cur.ans) delete s.cur.ans[a.pid];
           if (s.phase === 'bonus' && s.bonus && !s.bonus.eff && (s.bonus.pid === a.pid || list(s).length < 2)) afterBonus(s, now, ev);
           maybeClose(s, now, ev);
@@ -132,13 +134,25 @@
           var b = s.bonus;
           if (s.phase !== 'bonus' || !b || !b.pickUntil || a.pid !== b.pid) return false;
           var tg = s.players[a.target];
-          if (!tg || tg.id === b.pid) return false;
+          if (!tg || tg.id === b.pid || foes(s, s.players[b.pid]).indexOf(tg) < 0) return false;
           applyBonus(s, tg.id, now, ev);
           return true;
         }
+        case 'tmake':
+        case 'tjoin': {
+          var tp = s.players[a.pid];
+          if (!tp) return false;
+          var why = a.type === 'tmake' ? SQ.make(s, tp, a.name, now) : SQ.join(s, tp, a.tid);
+          if (why) { a.why = why; return false; }
+          ev.push({ type: 'tjoin' });
+          return true;
+        }
+        case 'tdel':
+          return s.phase === 'lobby' && SQ.disband(s, a.tid);
         case 'answer': {
           if (s.phase !== 'q') return false;
           var pl = s.players[a.pid];
+          if (pl && !SQ.ready(s, pl)) return false; // командный режим: сначала выбери команду
           var o = a.opt | 0;
           if (!pl || o < 0 || o > 3 || s.cur.ans[a.pid]) return false; // ответ меняется нельзя, как в Kahoot
           s.cur.ans[a.pid] = { o: o, t: Math.max(0, now - s.cur.start) };
@@ -198,6 +212,8 @@
   }
 
   /* ---------- Бонус ---------- */
+  /* Соперники игрока: в командном режиме — только игроки других команд */
+  function foes(s, p) { return list(s).filter(function (o) { return o.id !== p.id && !(SQ.on(s) && p.tid && o.tid === p.tid); }); }
   function startBonus(s, now, ev) {
     var bc = s.cfg.bonus, all = list(s);
     if (!bc || !bc.on || all.length < 2 || E.random() >= (K.BONUS_P[bc.freq] || K.BONUS_P.mid)) return false;
@@ -205,17 +221,19 @@
     if (!lucky.length) return false;
     var p = lucky[Math.floor(E.random() * lucky.length)], box = E.makePower(E.usefulPowers(bc.ids, all, all.indexOf(p)), K.SCALE);
     if (!box) return false;
+    var fo = foes(s, p);
+    if (E.POWER[box.id].target && !fo.length) return false;
     s.phase = 'bonus'; s.until = null;
     s.bonus = { qi: s.qi, pid: p.id, id: box.id, amt: box.amt, pickUntil: null, eff: null };
     ev.push({ type: 'kbonus', id: box.id });
     if (!E.POWER[box.id].target) applyBonus(s, null, now, ev);
-    else if (all.length === 2) applyBonus(s, all.filter(function (o) { return o.id !== p.id; })[0].id, now, ev);
+    else if (fo.length === 1) applyBonus(s, fo[0].id, now, ev);
     else s.bonus.pickUntil = now + K.PICK_MS;
     return true;
   }
   // игрок не выбрал вовремя: забрать и поменяться — с лидером, подарить — случайному игроку
   function autoTarget(s, now, ev) {
-    var b = s.bonus, others = K.ranking(s).filter(function (p) { return p.id !== b.pid; });
+    var b = s.bonus, bp = s.players[b.pid], others = K.ranking(s).filter(function (p) { return bp ? foes(s, bp).indexOf(p) >= 0 : p.id !== b.pid; });
     if (!others.length) { afterBonus(s, now, ev); return; }
     var t = b.id === 'magnet' || b.id === 'swap' ? others[0] : others[Math.floor(E.random() * others.length)];
     applyBonus(s, t.id, now, ev);
@@ -239,12 +257,15 @@
 
   function maybeClose(s, now, ev) {
     if (s.phase !== 'q') return;
-    var all = list(s);
+    var all = list(s).filter(function (p) { return SQ.ready(s, p); });
     if (all.length && all.every(function (p) { return s.cur.ans[p.id]; })) close(s, now, ev);
   }
 
   K.left = function (s) { return Math.max(0, s.qs.length - Math.max(0, s.qi + (s.phase === 'lobby' ? 0 : 1))); };
 
+  /* Счёт команды в Kahoot — сумма очков её игроков */
+  function teamScore(s) { return function (t) { return t.mem.reduce(function (a, id) { return a + (s.players[id] ? s.players[id].score : 0); }, 0); }; }
+  K.teamScore = teamScore;
   K.view = function (s, now) {
     now = now || Date.now();
     var rk = K.ranking(s);
@@ -268,14 +289,16 @@
         correct: s.phase === 'res' ? q.correct : null,
         counts: counts,
         answered: s.cur ? Object.keys(s.cur.ans).length : 0,
-        need: list(s).length,
+        need: list(s).filter(function (p) { return SQ.ready(s, p); }).length,
         remain: s.phase === 'q' ? Math.max(0, s.cur.deadline - now) : (s.phase === 'get' ? Math.max(0, s.until - now) : null),
         total: s.phase === 'get' ? K.GET_READY : s.cfg.timer * 1000
       } : null,
+      tm: SQ.on(s) ? { on: true, max: s.cfg.teams.max } : null,
+      teams: SQ.on(s) ? SQ.view(s, teamScore(s)) : null,
       players: rk.map(function (p) {
         var lr = p.lastRes && p.lastRes.qi === s.qi && (s.phase === 'res' || s.phase === 'board' || s.phase === 'end') ? p.lastRes : null;
         return {
-          id: p.id, name: p.name, av: p.av, score: p.score, on: !!p.online, place: p._place, streak: p.streak || 0,
+          id: p.id, name: p.name, av: p.av, score: p.score, on: !!p.online, place: p._place, streak: p.streak || 0, tid: p.tid || null,
           answered: !!(s.cur && s.cur.ans && s.cur.ans[p.id]),
           last: lr ? { ok: lr.ok, pts: lr.pts, opt: lr.opt, prev: lr.prev, place: lr.place, t: lr.t } : null
         };

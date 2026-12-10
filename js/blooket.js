@@ -10,6 +10,7 @@
   'use strict';
   var FB = root.FB || (root.FB = {});
   var E = FB.Engine;
+  var SQ = FB.Squads || (typeof require === 'function' ? require('./squads.js') : null);
   var B = {};
 
   B.GAMES = {
@@ -140,10 +141,10 @@
       cfg: {
         topicKeys: (cfg.topicKeys || []).slice(), minutes: minutes, game: game,
         title: cfg.title || _t("Викторина"), subtitle: cfg.subtitle || '', theme: cfg.theme || 'violet', winVideo: cfg.winVideo || '',
-        bonus: bonusCfg(cfg.powerups)
+        bonus: bonusCfg(cfg.powerups), teams: SQ.cfg(cfg.squads)
       },
       pool: makePool(cfg.topicKeys), phase: 'lobby', start: null, ends: null, frenzy: 0,
-      players: {}, feed: [], fn: 0
+      players: {}, feed: [], fn: 0, squads: {}, sqn: 0
     };
   };
 
@@ -192,16 +193,36 @@
     else nextQ(s, p);
   }
 
+  /* Кошелёк: в командном режиме — общий счёт команды, иначе — счёт игрока.
+     p.score в командном режиме — личный вклад игрока (может быть и минусом). */
+  function wal(s, p) { return (SQ.on(s) && SQ.of(s, p)) || p; }
+  function addW(w, d) { var b = w.score; w.score = Math.max(0, w.score + d); return w.score - b; }
+  function gain(s, p, d) { var w = wal(s, p), real = addW(w, d); if (w !== p) p.score += real; return real; }
   function addScore(p, d) { p.score = Math.max(0, p.score + d); }
+  function isTeam(w) { return !!(w && w.mem); }
+  function whoW(s, w) { if (!isTeam(w)) return who(w); var f = s.players[w.mem[0]]; return { name: w.name, av: f ? f.av : null, team: true }; }
+  function alertW(s, w, text, mood, touched) {
+    (isTeam(w) ? w.mem : [w.id]).forEach(function (id) { var o = s.players[id]; if (o) { alert(o, text, mood); touched.push(id); } });
+  }
+  /* Соперники: в командном режиме — другие команды, иначе — другие игроки */
+  function rivals(s, p) {
+    if (!SQ.on(s)) return others(s, p);
+    return SQ.list(s).filter(function (t) { return t.id !== p.tid && t.mem.length; });
+  }
+  function rival(s, p, id) {
+    var r = SQ.on(s) ? (s.squads || {})[id] : s.players[id];
+    if (!r || r === p || (SQ.on(s) && r.id === p.tid) || (isTeam(r) && !r.mem.length)) return null;
+    return r;
+  }
 
   /* Содержимое сундука сразу (без выбора соперника) */
   function applyBox(s, p, it, now, ev) {
-    var d = 0;
+    var d = 0, base = wal(s, p).score;
     if (it.k === 'add') d = it.n;
-    else if (it.k === 'pct') d = Math.round(p.score * it.n / 100);
-    else if (it.k === 'mul') d = p.score * (it.n - 1);
-    else if (it.k === 'lose') d = -Math.round(p.score * it.n / 100);
-    addScore(p, d);
+    else if (it.k === 'pct') d = Math.round(base * it.n / 100);
+    else if (it.k === 'mul') d = base * (it.n - 1);
+    else if (it.k === 'lose') d = -Math.round(base * it.n / 100);
+    d = gain(s, p, d);
     p.res = { k: it.k, n: it.n, delta: d };
     if ((it.k === 'mul' && it.n === 3 && d > 0) || (it.k === 'add' && it.n >= 100)) {
       feed(s, now, { k: 'big', a: who(p), img: B.label(s.game, it).img, txt: (it.k === 'mul' ? _t("утроение: ") : '') + '+' + d + ' ' + B.GAMES[s.game].unit });
@@ -259,7 +280,7 @@
           p.name = name;
           p.av = E.AVATARS.indexOf(a.av) >= 0 ? a.av : E.AVATARS[rnd(E.AVATARS.length)];
           p.online = true; p.last = now; p.pv++;
-          if (isNew && s.phase === 'play') enter(s, p);
+          if (isNew && s.phase === 'play' && SQ.ready(s, p)) enter(s, p);
           if (isNew) ev.push({ type: 'join', name: name });
           touched.push(p.id);
           return true;
@@ -267,6 +288,21 @@
         case 'kick':
           if (!p) return false;
           delete s.players[a.pid];
+          SQ.drop(s, a.pid);
+          return true;
+        case 'tmake':
+        case 'tjoin': {
+          if (!p) return false;
+          var why = a.type === 'tmake' ? SQ.make(s, p, a.name, now) : SQ.join(s, p, a.tid);
+          if (why) { a.why = why; touched.push(p.id); return false; }
+          p.pv++; touched.push(p.id);
+          if (s.phase === 'play' && p.st === 'wait') enter(s, p);
+          ev.push({ type: 'tjoin' });
+          return true;
+        }
+        case 'tdel':
+          if (s.phase !== 'lobby' || !SQ.disband(s, a.tid)) return false;
+          list(s).forEach(function (pl) { pl.pv++; touched.push(pl.id); });
           return true;
         case 'online':
           if (!p) return false;
@@ -277,7 +313,7 @@
         case 'start':
           if (s.phase !== 'lobby' || !list(s).length) return false;
           s.phase = 'play'; s.start = now; s.ends = now + s.cfg.minutes * 60000;
-          list(s).forEach(function (pl) { enter(s, pl); touched.push(pl.id); });
+          list(s).forEach(function (pl) { if (SQ.ready(s, pl)) enter(s, pl); else setSt(pl, 'wait'); touched.push(pl.id); });
           ev.push({ type: 'bstart' });
           return true;
         case 'tick': {
@@ -301,6 +337,7 @@
           s.pool = makePool(s.cfg.topicKeys);
           s.id = Math.random().toString(36).slice(2, 10);
           s.phase = 'lobby'; s.start = null; s.ends = null; s.frenzy = 0; s.feed = [];
+          SQ.reset(s); // команды остаются, счёт — с нуля
           list(s).forEach(function (pl) {
             pl.score = 0; pl.right = 0; pl.wrong = 0; pl.lure = 0; pl.order = null; pl.q = null; pl.box = null; pl.res = null;
             pl.guess = null; pl.pass = null; pl.passOpts = null; pl.repass = null; pl.alerts = []; pl.bonus = null;
@@ -335,7 +372,7 @@
             p.right++;
             if (rollBonus(s, p, now, ev, touched)) { ev.push({ type: 'bright' }); return true; }
             if (s.game === 'fish') setSt(p, 'cast');
-            else { p.box = { items: B.rollBox(s.game, p.score), pick: null }; setSt(p, 'chest'); }
+            else { p.box = { items: B.rollBox(s.game, wal(s, p).score), pick: null }; setSt(p, 'chest'); }
             ev.push({ type: 'bright' });
           } else {
             p.wrong++;
@@ -358,7 +395,7 @@
           p.box.pick = i;
           var it = p.box.items[i];
           if (it.k === 'steal' || it.k === 'swap' || it.k === 'hack') {
-            if (!others(s, p).length) { p.res = { k: 'alone', n: it.n, delta: 0 }; setSt(p, 'reveal'); return true; }
+            if (!rivals(s, p).length) { p.res = { k: 'alone', n: it.n, delta: 0 }; setSt(p, 'reveal'); return true; }
             setSt(p, 'target');
             return true;
           }
@@ -367,31 +404,34 @@
         }
         case 'target': {
           if (!mine('target')) return false;
-          var t = s.players[a.target], item = p.box.items[p.box.pick];
-          if (!t || t.id === p.id) return false;
+          var t = rival(s, p, a.target), item = p.box.items[p.box.pick], team = isTeam(t);
+          if (!t) return false;
+          var unit = B.GAMES[s.game].unit;
           if (item.k === 'steal') {
-            var amt = Math.round(t.score * item.n / 100);
-            addScore(t, -amt); addScore(p, amt);
-            p.res = { k: 'steal', n: item.n, delta: amt, who: who(t) };
+            var amt = -addW(t, -Math.round(t.score * item.n / 100));
+            gain(s, p, amt);
+            p.res = { k: 'steal', n: item.n, delta: amt, who: whoW(s, t) };
             if (amt > 0) {
-              alert(t, _t("{0} крадёт у тебя {1} золота!", [p.name, amt]), -1);
-              touched.push(t.id);
-              feed(s, now, { k: 'steal', a: who(p), b: who(t), img: 'ninja', txt: _t("кража {0} золота", [amt]) });
+              alertW(s, t, team ? _t("{0} крадёт у вашей команды {1} {2}!", [p.name, amt, unit]) : _t("{0} крадёт у тебя {1} золота!", [p.name, amt]), -1, touched);
+              feed(s, now, { k: 'steal', a: who(p), b: whoW(s, t), img: 'ninja', txt: _t("кража {0} {1}", [amt, unit]) });
               ev.push({ type: 'bsteal' });
             }
             setSt(p, 'reveal');
           } else if (item.k === 'swap') {
-            var mineScore = p.score;
-            p.score = t.score; t.score = mineScore;
-            p.res = { k: 'swap', delta: p.score - mineScore, who: who(t) };
-            alert(t, _t("{0} меняется с тобой золотом! Теперь у тебя {1}.", [p.name, t.score]), t.score >= mineScore ? 1 : -1);
-            touched.push(t.id);
-            feed(s, now, { k: 'swap', a: who(p), b: who(t), img: 'swap', txt: _t("обмен золотом") });
+            var w = wal(s, p), mineScore = w.score;
+            w.score = t.score; t.score = mineScore;
+            if (w !== p) p.score += w.score - mineScore;
+            p.res = { k: 'swap', delta: w.score - mineScore, who: whoW(s, t) };
+            alertW(s, t, team ? _t("{0} меняется с вашей командой счётом! Теперь у команды {1}.", [p.name, t.score]) : _t("{0} меняется с тобой золотом! Теперь у тебя {1}.", [p.name, t.score]), t.score >= mineScore ? 1 : -1, touched);
+            feed(s, now, { k: 'swap', a: who(p), b: whoW(s, t), img: 'swap', txt: team ? _t("обмен счётом команд") : _t("обмен золотом") });
             ev.push({ type: 'bswap' });
             setSt(p, 'reveal');
           } else if (item.k === 'hack') {
-            var real = t.pass || passwords(s, 1)[0];
-            p.guess = { id: t.id, opts: E.shuffle([real].concat(passwords(s, B.GUESS_CHOICES - 1, real))) };
+            // в командном режиме взламываем случайного игрока команды-соперника, а крипту забираем у всей команды
+            var vic = team ? s.players[E.shuffle(t.mem.slice())[0]] : t;
+            if (!vic) return false;
+            var real = vic.pass || passwords(s, 1)[0];
+            p.guess = { id: vic.id, tid: team ? t.id : null, opts: E.shuffle([real].concat(passwords(s, B.GUESS_CHOICES - 1, real))) };
             setSt(p, 'guess');
           }
           return true;
@@ -407,19 +447,21 @@
           if (!mine('guess')) return false;
           var tg = s.players[p.guess.id], word = String(a.word || '');
           if (p.guess.opts.indexOf(word) < 0) return false;
-          if (!tg) { p.res = { k: 'alone', delta: 0 }; setSt(p, 'reveal'); return true; }
+          var vw = p.guess.tid ? (s.squads || {})[p.guess.tid] : tg, tm = isTeam(vw);
+          if (!tg || !vw || (tm && vw.id === p.tid)) { p.res = { k: 'alone', delta: 0 }; setSt(p, 'reveal'); return true; }
           if (word === tg.pass) {
-            var pct = rint(10, 40), got = Math.round(tg.score * pct / 100);
-            addScore(tg, -got); addScore(p, got);
-            p.res = { k: 'hackok', n: pct, delta: got, who: who(tg), word: word };
+            var pct = rint(10, 40), got = -addW(vw, -Math.round(vw.score * pct / 100));
+            gain(s, p, got);
+            p.res = { k: 'hackok', n: pct, delta: got, who: whoW(s, vw), word: word };
             tg.repass = passwords(s, B.PASS_CHOICES, tg.pass);
-            alert(tg, got > 0 ? _t("{0} взламывает тебя и крадёт {1} крипты! Смени пароль.", [p.name, got]) : _t("{0} узнаёт твой пароль! Смени его, пока не поздно.", [p.name]), -1);
+            alert(tg, got > 0 ? (tm ? _t("{0} взламывает тебя и крадёт у команды {1} крипты! Смени пароль.", [p.name, got]) : _t("{0} взламывает тебя и крадёт {1} крипты! Смени пароль.", [p.name, got])) : _t("{0} узнаёт твой пароль! Смени его, пока не поздно.", [p.name]), -1);
+            if (tm && got > 0) vw.mem.forEach(function (id) { var o = s.players[id]; if (o && o !== tg) { alert(o, _t("{0} взламывает {1} и крадёт у команды {2} крипты!", [p.name, tg.name, got]), -1); touched.push(id); } });
             if (got > 0) {
-              feed(s, now, { k: 'hack', a: who(p), b: who(tg), img: 'unlock', txt: _t("взлом: {0} крипты", [got]) });
+              feed(s, now, { k: 'hack', a: who(p), b: whoW(s, vw), img: 'unlock', txt: _t("взлом: {0} крипты", [got]) });
               ev.push({ type: 'bsteal' });
             }
           } else {
-            p.res = { k: 'hackfail', delta: 0, who: who(tg), word: word };
+            p.res = { k: 'hackfail', delta: 0, who: whoW(s, vw), word: word };
             alert(tg, _t("{0} пытается тебя взломать, но не угадывает пароль.", [p.name]), 1);
             ev.push({ type: 'bfail' });
           }
@@ -441,7 +483,7 @@
             var kg = rint(f.min, f.max), x2 = now < (s.frenzy || 0);
             if (x2) kg *= 2;
             res.kg = kg; res.x2 = x2;
-            addScore(p, kg);
+            gain(s, p, kg);
             if (f.tier >= 4) {
               feed(s, now, { k: 'big', a: who(p), img: f.id, txt: _t("{0}, {1} кг", [f.name, kg]) });
               ev.push({ type: 'bbig' });
@@ -474,7 +516,9 @@
       title: s.cfg.title, subtitle: s.cfg.subtitle, cfg: { theme: s.cfg.theme, minutes: s.cfg.minutes },
       left: B.left(s, now), total: s.ends && s.start ? s.ends - s.start : s.cfg.minutes * 60000,
       frenzy: s.frenzy && now < s.frenzy ? s.frenzy - now : 0,
-      players: rk.map(function (p) { return { id: p.id, name: p.name, av: p.av, score: p.score, on: !!p.online, place: p._place }; }),
+      players: rk.map(function (p) { return { id: p.id, name: p.name, av: p.av, score: p.score, on: !!p.online, place: p._place, tid: p.tid || null }; }),
+      tm: SQ.on(s) ? { on: true, max: s.cfg.teams.max } : null,
+      teams: SQ.on(s) ? SQ.view(s, function (t) { return t.score; }) : null,
       feed: s.feed.slice(-8)
     };
   };
@@ -490,6 +534,12 @@
       right: p.right, wrong: p.wrong, lure: p.lure, pass: p.pass || null, repass: p.repass || null,
       alerts: p.alerts || [], name: p.name, av: p.av
     };
+    if (SQ.on(s)) { // счёт, место — команды; личный вклад отдельно
+      var sq = SQ.of(s, p);
+      out.tid = sq ? sq.id : null; out.mine = p.score;
+      if (sq) { var pl = SQ.place(s, function (t) { return t.score; }, sq.id); out.score = sq.score; out.place = pl.place; out.of = pl.of; out.tname = sq.name; }
+      else { out.score = 0; out.place = null; out.of = SQ.list(s).length; }
+    }
     var q = p.q ? s.pool[p.q.i] : null;
     if (q && (p.st === 'q' || p.st === 'wrong')) {
       out.q = { text: q.text, topic: q.topic, opts: p.q.perm.map(function (i) { return q.opts[i]; }) };
@@ -505,11 +555,13 @@
     if (p.st === 'target' && p.box) {
       var it = p.box.items[p.box.pick];
       out.ask = { k: it.k, n: it.n };
-      out.targets = rk.filter(function (o) { return o.id !== p.id; }).map(function (o) { return { id: o.id, name: o.name, av: o.av, score: o.score }; });
+      out.targets = SQ.on(s) ? rivals(s, p).map(function (t) { var w = whoW(s, t); return { id: t.id, name: t.name, av: w.av, score: t.score, team: true, n: t.mem.length }; }) :
+        rk.filter(function (o) { return o.id !== p.id; }).map(function (o) { return { id: o.id, name: o.name, av: o.av, score: o.score }; });
     }
     if (p.st === 'guess' && p.guess) {
       var t = s.players[p.guess.id];
-      out.guess = { name: t ? t.name : '—', av: t ? t.av : null, opts: p.guess.opts };
+      var gt = p.guess.tid && s.squads ? s.squads[p.guess.tid] : null;
+      out.guess = { name: t ? t.name : '—', av: t ? t.av : null, opts: p.guess.opts, team: gt ? gt.name : null };
     }
     if (p.res && (p.st === 'reveal' || p.st === 'catch')) out.res = p.res;
     if (p.bonus && (p.st === 'btarget' || p.st === 'breveal')) {
