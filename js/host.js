@@ -505,7 +505,7 @@
     document.body.appendChild(el);
     setTimeout(function () { el.remove(); }, 2300);
   }
-  /* ---------- Древний монстр: на весь экран — кто, кого и сколько кг (по очереди, если поймали несколько) ---------- */
+  /* ---------- Мифический монстр: на весь экран — кто, кого и сколько кг (по очереди, если поймали несколько) ---------- */
   var monQ = [], monOn = false;
   function monsterShow(e) {
     if (monQ.length >= 2) return; // остальные — в ленте событий
@@ -520,7 +520,7 @@
     ov.className = 'mon-ov';
     ov.setAttribute('role', 'alert');
     ov.innerHTML = '<div class="mon-rays" aria-hidden="true"></div><div class="mon-flash" aria-hidden="true"></div>' +
-      '<div class="mon-card"><p class="mon-kicker">' + _t("⚡ ДРЕВНИЙ МОНСТР ⚡") + '</p>' +
+      '<div class="mon-card"><p class="mon-kicker">' + _t("⚡ МИФИЧЕСКИЙ МОНСТР ⚡") + '</p>' +
       '<div class="mon-stage"><img class="mon-img" src="img/bk/' + esc(e.id) + '.webp" alt=""></div>' +
       '<h2 class="mon-name">' + esc(e.name) + '</h2>' +
       '<p class="mon-kg"><b class="mon-n" data-val="0">0</b> ' + _t("кг") + '</p>' +

@@ -148,7 +148,7 @@
     { id: 'kraken', name: _t("Кракен"), tier: 5, min: 400, max: 800, w: [0.08, 0.15, 0.4, 0.8, 1.3] },
     { id: 'dragon', name: _t("Морской дракон"), tier: 5, min: 500, max: 900, w: [0.05, 0.1, 0.3, 0.6, 1] },
     { id: 'trident', name: _t("Трезубец Посейдона"), tier: 5, min: 600, max: 1000, w: [0.03, 0.08, 0.2, 0.4, 0.8] },
-    // древние монстры — самые редкие и самые тяжёлые
+    // мифические монстры — самые редкие и самые тяжёлые
     { id: 'ammonite', name: _t("Гигантский аммонит"), tier: 6, min: 700, max: 1200, w: [0.06, 0.12, 0.3, 0.55, 0.9] },
     { id: 'dunkle', name: _t("Дунклеостей"), tier: 6, min: 800, max: 1400, w: [0.05, 0.11, 0.28, 0.5, 0.8] },
     { id: 'plesio', name: _t("Плезиозавр"), tier: 6, min: 900, max: 1600, w: [0.05, 0.1, 0.25, 0.45, 0.75] },
@@ -156,7 +156,7 @@
     { id: 'mosasaur', name: _t("Мозазавр"), tier: 6, min: 1100, max: 2000, w: [0.04, 0.08, 0.2, 0.38, 0.65] },
     { id: 'serpent', name: _t("Морской змей"), tier: 6, min: 1200, max: 2200, w: [0.035, 0.07, 0.18, 0.34, 0.6] },
     { id: 'hydra', name: _t("Гидра"), tier: 6, min: 1400, max: 2500, w: [0.03, 0.06, 0.15, 0.3, 0.5] },
-    { id: 'akraken', name: _t("Древний кракен"), tier: 6, min: 1600, max: 3000, w: [0.025, 0.05, 0.12, 0.25, 0.42] },
+    { id: 'akraken', name: _t("Мифический кракен"), tier: 6, min: 1600, max: 3000, w: [0.025, 0.05, 0.12, 0.25, 0.42] },
     { id: 'leviathan', name: _t("Левиафан"), tier: 6, min: 2000, max: 4000, w: [0.02, 0.04, 0.1, 0.2, 0.35] },
     { id: 'jormun', name: _t("Ёрмунганд — мировой змей"), tier: 6, min: 3000, max: 5000, w: [0.01, 0.02, 0.05, 0.1, 0.18] },
     // особые (их доля — как раньше: уловов стало больше, поэтому вес вырос)
@@ -165,7 +165,7 @@
   ];
   B.FISH_BY = {};
   B.FISH.forEach(function (f) { B.FISH_BY[f.id] = f; });
-  B.TIERS = [_t("мусор"), _t("обычная"), _t("необычная"), _t("редкая"), _t("эпическая"), _t("легендарная"), _t("древний монстр")];
+  B.TIERS = [_t("мусор"), _t("обычная"), _t("необычная"), _t("редкая"), _t("эпическая"), _t("легендарная"), _t("мифический монстр")];
   B.rollFish = function (lure, luck) {
     var L = Math.max(0, Math.min(B.LURE_MAX, lure | 0));
     return LK.pick(B.FISH, function (f) { return f.w[L]; }, LK.fishG, luck);
@@ -542,7 +542,7 @@
         case 'cast': {
           if (!mine('cast')) return false;
           var f;
-          if (s.monster && s.monster[p.id] > 0) { // админ: следующий улов — древний монстр
+          if (s.monster && s.monster[p.id] > 0) { // админ: следующий улов — мифический монстр
             var mons = B.FISH.filter(function (x) { return x.tier === 6; });
             f = mons[Math.floor(E.random() * mons.length)];
             if (--s.monster[p.id] <= 0) delete s.monster[p.id];
@@ -560,8 +560,8 @@
             if (x2) kg *= 2;
             res.kg = kg; res.x2 = x2;
             gain(s, p, kg);
-            if (f.tier >= 6) { // древний монстр — большое событие на экране организатора
-              feed(s, now, { k: 'monster', a: who(p), img: f.id, txt: _t("Древний монстр! {0}, {1} кг", [f.name, kg]) });
+            if (f.tier >= 6) { // мифический монстр — большое событие на экране организатора
+              feed(s, now, { k: 'monster', a: who(p), img: f.id, txt: _t("Мифический монстр! {0}, {1} кг", [f.name, kg]) });
               ev.push({ type: 'bmonster', a: who(p), id: f.id, name: f.name, kg: kg });
             } else if (f.tier >= 4) {
               feed(s, now, { k: 'big', a: who(p), img: f.id, txt: _t("{0}, {1} кг", [f.name, kg]) });

@@ -294,7 +294,7 @@
     countUp: function (t) { for (var i = 0; i < 14; i++) osc({ t: t + i * 0.055, f: 620 + i * 60, dur: 0.05, type: 'square', vol: 0.05, a: 0.001, lp: 3000 }); bell(t + 0.8, mf(96), 0.1, 0.6); },
     countDown: function (t) { for (var i = 0; i < 14; i++) osc({ t: t + i * 0.055, f: 1300 - i * 55, dur: 0.05, type: 'square', vol: 0.05, a: 0.001, lp: 2500 }); osc({ t: t + 0.8, f: 220, to: 110, dur: 0.3, type: 'triangle', vol: 0.12 }); },
     good: function (t) { [79, 83, 86, 91].forEach(function (n, i) { bell(t + i * 0.07, mf(n), 0.15, 0.8); }); },
-    // Древний монстр: удар, «небесный хор» (аккорд с вибрато и эхом), колокола и сияние
+    // Мифический монстр: удар, «небесный хор» (аккорд с вибрато и эхом), колокола и сияние
     divine: function (t) {
       kick(t, 0.55); crash(t, 0.16, 3);
       osc({ t: t, f: 55, to: 41, dur: 1.6, type: 'sine', vol: 0.35, a: 0.005 });

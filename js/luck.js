@@ -153,7 +153,7 @@
     box = document.createElement('div');
     box.className = 'modal-wrap luck-wrap';
     box.innerHTML = '<div class="modal luck-modal" role="dialog" aria-modal="true" aria-label="' + tr("Управление игрой") + '"><h2>' + tr("🍀 Управление игрой") +
-      '</h2><p class="luck-note">' + tr("Удача меняет шансы на рыбу, сундуки и бонусы. Щит защищает от краж и бонусов соперников. «Монстр» — следующий улов будет древним монстром. Игроки этого не видят.") +
+      '</h2><p class="luck-note">' + tr("Удача меняет шансы на рыбу, сундуки и бонусы. Щит защищает от краж и бонусов соперников. «Монстр» — следующий улов будет мифическим монстром. Игроки этого не видят.") +
       (o.main ? ' ' + tr("Кого настроили вы, того другие главные админы менять не могут.") : '') + '</p><div class="luck-body" id="luckBody">' + body(list) +
       '</div><div class="modal-actions"><button type="button" class="btn btn-ghost-dark" data-close="1">' + tr("Закрыть") + '</button></div></div>';
     document.body.appendChild(box);
