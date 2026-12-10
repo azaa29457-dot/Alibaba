@@ -1387,11 +1387,39 @@
     el.setAttribute('role', 'alert');
     el.textContent = a.txt;
     document.body.appendChild(el);
+    phFlash(a.mood < 0 ? 'bad' : 'good');
+    if (a.mood < 0) { var sc = document.getElementById('phScore'); if (sc) { sc.classList.remove('hurt'); void sc.offsetWidth; sc.classList.add('hurt'); } }
     setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 400); }, 4200);
     if (a.mood < 0) { FX.play('bad'); FX.vibrate([80, 60, 160]); } else { FX.play('neutral'); FX.vibrate(40); }
   }
+  /* Эффекты телефона: вспышка, серия верных ответов, «+N» улетает к счёту */
+  var bkStreak = 0;
+  function phFlash(cls) {
+    var el = document.createElement('div');
+    el.className = 'ph-flash ' + cls; el.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 700);
+  }
+  function phFloat(txt, cls) {
+    var el = document.createElement('div');
+    el.className = 'ph-plus ' + (cls || ''); el.setAttribute('aria-hidden', 'true'); el.textContent = txt;
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 1300);
+    var sc = document.getElementById('phScore');
+    if (sc) setTimeout(function () { sc.classList.remove('hit'); void sc.offsetWidth; sc.classList.add('hit'); }, 900);
+  }
+  function phStreak(n) {
+    var el = document.createElement('div');
+    el.className = 'ph-streak'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<b>🔥 ' + _t("Серия ×{0}!", [n]) + '</b>';
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 1700);
+    FX.play('bonus');
+  }
   function bFx() {
     var al = mine.alerts || [], last = al.length ? al[al.length - 1].n : 0;
+    var shell = document.querySelector('.ph-game-shell');
+    if (shell) { var fon = !!(view.game === 'fish' && frenzyOn()); if (shell.classList.contains('is-frenzy') !== fon) shell.classList.toggle('is-frenzy', fon); }
     if (lastAlert === null) lastAlert = last;
     else if (last > lastAlert) { lastAlert = last; showAlert(al[al.length - 1]); }
     var key = view.phase === 'end' ? 'end:' + view.id : mine.st + ':' + mine.step;
@@ -1402,6 +1430,11 @@
     if (first) return;
     var r = mine.res || {};
     if (view.phase === 'end') { if (mine.place === 1) { FX.play('win'); FX.confetti({ count: 150, rain: true }); } return; }
+    if (lastBSt === 'q' && ['chest', 'cast', 'btarget', 'breveal'].indexOf(mine.st) >= 0) { bkStreak++; phFlash('good'); if (bkStreak >= 3) setTimeout(function () { phStreak(bkStreak); }, 250); }
+    if (mine.st === 'wrong') { bkStreak = 0; phFlash('bad'); }
+    if (mine.st === 'catch' && r.kg > 0) setTimeout(function () { phFloat('+' + r.kg + ' ' + _t("кг"), 'good'); }, 1200);
+    if (mine.st === 'reveal' && r.delta) setTimeout(function () { phFloat((r.delta > 0 ? '+' : '−') + Math.abs(r.delta), r.delta > 0 ? 'good' : 'bad'); }, 500);
+    if (mine.st === 'reveal' && r.delta > 0 && view.game === 'gold') FX.burst('img/bk/coin.webp', { count: 18, y: innerHeight * 0.4 });
     switch (mine.st) {
       case 'wrong': FX.play('wrong'); FX.vibrate(200); break;
       case 'chest': case 'cast': FX.play('correct'); FX.vibrate([30, 40, 30]); break;

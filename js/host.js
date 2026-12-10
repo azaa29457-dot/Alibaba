@@ -136,8 +136,8 @@
     begin(true);
   };
   H.stop = function () {
-    monQ = []; monOn = false;
-    UI.$$('.mon-ov').forEach(function (x) { x.remove(); });
+    monQ = []; monOn = false; banQ = []; banOn = 0; bkLead = ''; bkSec = -1;
+    UI.$$('.mon-ov, .bk-ban, .bk-shout, #bCount').forEach(function (x) { x.remove(); });
     if (FB.Luck) FB.Luck.close();
     luckHost = false;
     if (FB.Log) FB.Log.flush();
@@ -480,6 +480,31 @@
     }
   }
 
+  /* ---------- Эффекты большого экрана Blooket: плашки крупных уловов, новый лидер, «Клёв!», последние секунды ---------- */
+  var banQ = [], banOn = 0;
+  function bkBanner(b) { // плашка сверху: картинка, заголовок, кто
+    if (banQ.length >= 3) banQ.shift();
+    banQ.push(b);
+    if (!banOn) banNext();
+  }
+  function banNext() {
+    var b = banQ.shift();
+    if (!b) { banOn = 0; return; }
+    banOn = 1;
+    var el = document.createElement('div');
+    el.className = 'bk-ban ' + (b.cls || '');
+    el.innerHTML = (b.img ? '<img class="bk-ban-i" src="' + b.img + '" alt="">' : '') + '<span><b>' + esc(b.title) + '</b><small>' + (b.av ? UI.avImg(b.av) : '') + esc(b.sub || '') + '</small></span>';
+    document.body.appendChild(el);
+    setTimeout(function () { el.classList.add('out'); }, 2900);
+    setTimeout(function () { el.remove(); banNext(); }, 3300);
+  }
+  function bkShout(big, small, cls) { // крупная надпись по центру на 2 секунды
+    var el = document.createElement('div');
+    el.className = 'bk-shout ' + (cls || '');
+    el.innerHTML = '<b>' + esc(big) + '</b>' + (small ? '<small>' + esc(small) + '</small>' : '');
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 2300);
+  }
   /* ---------- Древний монстр: на весь экран — кто, кого и сколько кг (по очереди, если поймали несколько) ---------- */
   var monQ = [], monOn = false;
   function monsterShow(e) {
@@ -548,8 +573,8 @@
         case 'bstart': FX.play('open'); break;
         case 'bsteal': case 'bswap': FX.play('bad'); break;
         case 'bmonster': monsterShow(e); break;
-        case 'bbig': FX.play('good'); FX.confetti({ count: 60, x: innerWidth * 0.8, y: innerHeight * 0.4, power: 8 }); break;
-        case 'bfrenzy': FX.play('bonus'); FX.confetti({ count: 120, rain: true }); break;
+        case 'bbig': if (e.id) bkBanner({ img: 'img/bk/' + e.id + '.webp', cls: 't' + (e.tier | 0), title: e.name, sub: _t("{0} поймал(а) · {1} кг", [e.a ? e.a.name : '', e.kg | 0]), av: e.a && e.a.av }); FX.play('good'); FX.confetti({ count: 60, x: innerWidth * 0.8, y: innerHeight * 0.4, power: 8 }); break;
+        case 'bfrenzy': FX.play('bonus'); FX.confetti({ count: 120, rain: true }); bkShout(_t("⚡ КЛЁВ! ⚡"), _t("20 секунд все ловят вдвое больше"), 'fz'); break;
         case 'bbonus': FX.play('pw_' + e.id); break;
         case 'bfail': FX.play('neutral'); break;
         case 'tstart': FX.play('open'); break;
@@ -1343,7 +1368,7 @@
       else H.act({ type: 'addtime' });
     });
   }
-  var bkNext = 0, bkTimer = 0, bkOrder = '';
+  var bkNext = 0, bkTimer = 0, bkOrder = '', bkLead = '', bkSec = -1;
   function updateBGame(v) { // таблица обновляется не чаще 4 раз в секунду — в большом классе компьютер не тормозит
     var now = Date.now();
     if (now < bkNext) {
@@ -1356,6 +1381,9 @@
     var board = UI.$('#bBoard'), before = {}, prevSc = bkSc;
     var order = R.slice(0, 12).map(function (p) { return p.id || p.name; }).join('|'), moved = order !== bkOrder && bkOrder !== '';
     bkOrder = order;
+    var lead = R[0] && R[0].score > 0 ? (R[0].id || R[0].name) : '';
+    if (lead && bkLead && lead !== bkLead) { bkBanner({ cls: 'lead', title: _t("👑 Новый лидер: {0}!", [R[0].name]), sub: scoreTxt(R[0].score), av: R[0].av }); FX.play('reveal'); }
+    if (lead) bkLead = lead;
     if (board && moved) board.querySelectorAll('li[data-k]').forEach(function (li) { before[li.getAttribute('data-k')] = li.getBoundingClientRect().top; });
     bkSc = {};
     UI.patch(board, R.length ? R.slice(0, 12).map(function (p, i) {
@@ -1387,6 +1415,13 @@
       var c = document.getElementById('bClock');
       if (c) c.classList.toggle('low', s.ends - now <= 10000);
     }
+    var left = s.ends - now, sec = Math.ceil(left / 1000), cd = document.getElementById('bCount');
+    if (left > 0 && sec <= 5) { // последние 5 секунд — большие цифры и тиканье
+      if (!cd) { cd = document.createElement('div'); cd.id = 'bCount'; cd.className = 'bk-count'; cd.setAttribute('aria-hidden', 'true'); document.body.appendChild(cd); }
+      if (sec !== bkSec) { bkSec = sec; cd.textContent = String(sec); cd.classList.remove('go'); void cd.offsetWidth; cd.classList.add('go'); FX.play('tick'); }
+    } else if (cd) { cd.remove(); bkSec = -1; }
+    var game = document.querySelector('.bk-game');
+    if (game) { var fon = !!(s.frenzy && now < s.frenzy); if (game.classList.contains('is-frenzy') !== fon) game.classList.toggle('is-frenzy', fon); }
     var fz = document.getElementById('bFrenzy');
     if (fz) {
       var on = !!(s.frenzy && now < s.frenzy);

@@ -565,7 +565,7 @@
               ev.push({ type: 'bmonster', a: who(p), id: f.id, name: f.name, kg: kg });
             } else if (f.tier >= 4) {
               feed(s, now, { k: 'big', a: who(p), img: f.id, txt: _t("{0}, {1} кг", [f.name, kg]) });
-              ev.push({ type: 'bbig' });
+              ev.push({ type: 'bbig', a: who(p), id: f.id, name: f.name, kg: kg, tier: f.tier });
             }
           }
           p.res = res;
