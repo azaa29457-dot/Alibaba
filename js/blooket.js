@@ -101,20 +101,62 @@
   /* ---------- Рыбалка ---------- */
   // w — вес (вероятность) для уровней наживки 0..4
   B.FISH = [
+    // мусор
     { id: 'boot', name: _t("Старый ботинок"), tier: 0, min: 0, max: 0, w: [8, 6, 5, 4, 3] },
+    { id: 'sneaker', name: _t("Старая кроссовка"), tier: 0, min: 0, max: 0, w: [5, 4, 3, 2, 1] },
+    { id: 'can', name: _t("Консервная банка"), tier: 0, min: 0, max: 0, w: [5, 4, 3, 2, 1] },
+    // обычные
     { id: 'shrimp', name: _t("Креветка"), tier: 1, min: 1, max: 3, w: [18, 14, 11, 8, 6] },
     { id: 'fish1', name: _t("Карась"), tier: 1, min: 2, max: 6, w: [20, 16, 13, 10, 8] },
     { id: 'tropic', name: _t("Тропическая рыбка"), tier: 1, min: 3, max: 8, w: [14, 13, 12, 10, 8] },
+    { id: 'ice', name: _t("Льдинка"), tier: 1, min: 1, max: 2, w: [6, 5, 4, 3, 2] },
+    { id: 'shell', name: _t("Ракушка"), tier: 1, min: 1, max: 3, w: [10, 8, 6, 5, 4] },
+    { id: 'snail', name: _t("Улитка"), tier: 1, min: 1, max: 2, w: [8, 6, 5, 4, 3] },
+    { id: 'frog', name: _t("Лягушка"), tier: 1, min: 1, max: 3, w: [8, 7, 6, 4, 3] },
+    { id: 'perch', name: _t("Окунь"), tier: 1, min: 2, max: 5, w: [14, 12, 10, 8, 6] },
+    { id: 'clown', name: _t("Рыба-клоун"), tier: 1, min: 2, max: 4, w: [10, 9, 8, 7, 6] },
+    { id: 'coral', name: _t("Коралл"), tier: 1, min: 2, max: 6, w: [8, 7, 6, 5, 4] },
+    { id: 'duck', name: _t("Утка"), tier: 1, min: 2, max: 5, w: [6, 5, 5, 4, 3] },
+    // необычные
     { id: 'crab', name: _t("Краб"), tier: 2, min: 4, max: 10, w: [10, 11, 11, 10, 9] },
     { id: 'puffer', name: _t("Рыба-фугу"), tier: 2, min: 6, max: 14, w: [8, 9, 10, 10, 9] },
+    { id: 'oyster', name: _t("Устрица с жемчугом"), tier: 2, min: 3, max: 9, w: [7, 8, 8, 7, 6] },
+    { id: 'jelly', name: _t("Медуза"), tier: 2, min: 3, max: 10, w: [7, 8, 8, 7, 6] },
+    { id: 'pike', name: _t("Щука"), tier: 2, min: 6, max: 15, w: [8, 9, 9, 8, 7] },
+    { id: 'salmon', name: _t("Лосось"), tier: 2, min: 6, max: 18, w: [7, 8, 9, 8, 7] },
+    { id: 'lobster', name: _t("Омар"), tier: 2, min: 5, max: 14, w: [6, 7, 8, 8, 7] },
+    { id: 'angel', name: _t("Рыба-ангел"), tier: 2, min: 4, max: 12, w: [6, 7, 7, 7, 6] },
+    { id: 'coin', name: _t("Старинная монета"), tier: 2, min: 5, max: 15, w: [4, 5, 6, 6, 5] },
+    { id: 'amphora', name: _t("Древняя амфора"), tier: 2, min: 8, max: 20, w: [3, 4, 5, 5, 5] },
+    // редкие
     { id: 'squid', name: _t("Кальмар"), tier: 3, min: 10, max: 25, w: [5, 7, 9, 10, 11] },
     { id: 'octopus', name: _t("Осьминог"), tier: 3, min: 15, max: 35, w: [4, 6, 8, 9, 10] },
     { id: 'turtle', name: _t("Черепаха"), tier: 3, min: 20, max: 45, w: [3, 4, 6, 8, 9] },
+    { id: 'goldfish', name: _t("Золотая рыбка"), tier: 3, min: 15, max: 40, w: [2, 3, 4, 5, 6] },
+    { id: 'catfish', name: _t("Сом"), tier: 3, min: 20, max: 50, w: [3, 4, 6, 7, 8] },
+    { id: 'otter', name: _t("Выдра"), tier: 3, min: 15, max: 35, w: [3, 4, 5, 6, 7] },
+    { id: 'beaver', name: _t("Бобр"), tier: 3, min: 15, max: 30, w: [3, 4, 5, 6, 6] },
+    { id: 'penguin', name: _t("Пингвин"), tier: 3, min: 20, max: 40, w: [2, 3, 5, 6, 7] },
+    { id: 'anchor', name: _t("Ржавый якорь"), tier: 3, min: 30, max: 60, w: [2, 3, 4, 4, 4] },
+    { id: 'tuna', name: _t("Тунец"), tier: 3, min: 30, max: 70, w: [2, 3, 4, 6, 7] },
+    // эпические
     { id: 'dolphin', name: _t("Дельфин"), tier: 4, min: 40, max: 80, w: [1.5, 2.5, 4, 5, 7] },
     { id: 'shark', name: _t("Акула"), tier: 4, min: 60, max: 120, w: [1, 2, 3, 4, 6] },
+    { id: 'seal', name: _t("Тюлень"), tier: 4, min: 50, max: 120, w: [1, 2, 3, 4, 5] },
+    { id: 'croc', name: _t("Крокодил"), tier: 4, min: 80, max: 180, w: [0.8, 1.5, 2.5, 3.5, 4.5] },
+    { id: 'wshark', name: _t("Белая акула"), tier: 4, min: 100, max: 200, w: [0.6, 1, 2, 3, 4] },
+    { id: 'gem', name: _t("Морской алмаз"), tier: 4, min: 60, max: 150, w: [0.5, 1, 1.5, 2.5, 3] },
+    // легендарные
     { id: 'whale', name: _t("Кит"), tier: 5, min: 150, max: 300, w: [0.3, 0.5, 1, 1.5, 2.5] },
-    { id: 'worm', name: _t("Наживка"), special: 'lure', w: [6, 5, 4, 3, 0] },
-    { id: 'frenzy', name: _t("Клёв!"), special: 'frenzy', w: [3, 3, 3, 3, 3] }
+    { id: 'orca', name: _t("Косатка"), tier: 5, min: 200, max: 400, w: [0.2, 0.4, 0.8, 1.2, 2] },
+    { id: 'nessie', name: _t("Лох-несское чудовище"), tier: 5, min: 300, max: 600, w: [0.1, 0.2, 0.5, 0.9, 1.5] },
+    { id: 'crown', name: _t("Корона морского царя"), tier: 5, min: 300, max: 700, w: [0.05, 0.1, 0.25, 0.5, 0.9] },
+    { id: 'kraken', name: _t("Кракен"), tier: 5, min: 400, max: 800, w: [0.08, 0.15, 0.4, 0.8, 1.3] },
+    { id: 'dragon', name: _t("Морской дракон"), tier: 5, min: 500, max: 900, w: [0.05, 0.1, 0.3, 0.6, 1] },
+    { id: 'trident', name: _t("Трезубец Посейдона"), tier: 5, min: 600, max: 1000, w: [0.03, 0.08, 0.2, 0.4, 0.8] },
+    // особые (их доля — как раньше: уловов стало больше, поэтому вес вырос)
+    { id: 'worm', name: _t("Наживка"), special: 'lure', w: [13, 11, 9, 7, 0] },
+    { id: 'frenzy', name: _t("Клёв!"), special: 'frenzy', w: [7, 7, 7, 7, 7] }
   ];
   B.FISH_BY = {};
   B.FISH.forEach(function (f) { B.FISH_BY[f.id] = f; });
