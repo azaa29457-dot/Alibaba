@@ -127,7 +127,7 @@
     acAudioOff(); if (AC.wake) { try { AC.wake.release(); } catch (e) { } AC.wake = null; }
     if (AC.away) { clearTimeout(AC.wait); AC.away = 0; AC.sent = 0; }
     if (net) { if (!silent) net.send({ t: 'bye' }); net.stop(); net = null; }
-    if (raf) cancelAnimationFrame(raf);
+    if (raf) clearTimeout(raf);
     raf = 0;
     root.removeEventListener('pagehide', bye);
     document.removeEventListener('visibilitychange', onVis);
@@ -741,7 +741,7 @@
       lb.addEventListener('click', luckOpen);
     }
     UI.$('#phMain').addEventListener('click', onMainClick);
-    if (!raf) raf = requestAnimationFrame(timerFrame);
+    if (!raf) raf = setTimeout(timerFrame, 250);
   }
   function updateShell(my) {
     var t = view.teams[my.team];
@@ -751,8 +751,8 @@
     FX.countTo(UI.$('#phScore'), t.score);
   }
 
-  function timerFrame() {
-    raf = requestAnimationFrame(timerFrame);
+  function timerFrame() { // 4 раза в секунду (не каждый кадр): слабые телефоны не тормозят, полоска едет плавно за счёт CSS
+    raf = setTimeout(timerFrame, 250);
     var el = UI.$('#phTimer');
     if (!el) return;
     if (view && view.kind === 'blooket') { bTimer(el); return; }
@@ -1206,8 +1206,8 @@
       }
       case 'cast': {
         var fz = frenzyOn() ? "<p class=\"bk-fz\">" + _t("{0}<b>Клёв!</b> Сейчас улов ×2", [bImg('frenzy', 'bk-oi')]) + "</p>" : '';
-        if (castStep === mine.step) return "" + fz + "<div class=\"bk-cast waiting\">" + bImg('rod', 'bk-hero swing') + "<div class=\"bk-water\"><i class=\"bk-bob\"></i></div><h2 class=\"ph-h\">" + _t("Ждём поклёвку…") + "</h2></div>";
-        return "" + fz + "<div class=\"bk-cast\"><div class=\"k-res-ico bk-ok\">✓</div><h2 class=\"ph-h\">" + _t("Верно!") + "</h2>" + _t("{0}<button type=\"button\" class=\"btn btn-yellow btn-lg bk-castbtn\" data-bcast=\"1\"{1}>Закинуть удочку", [bImg('rod', 'bk-hero'), dis]) + "</button>" + lureHtml() + "</div>";
+        if (castStep === mine.step) return "" + fz + "<div class=\"bk-cast waiting\">" + lakeHtml('is-cast') + "<h2 class=\"ph-h lk-wait\">" + _t("Ждём поклёвку…") + "</h2></div>";
+        return "" + fz + "<div class=\"bk-cast\"><h2 class=\"ph-h lk-ok\"><span class=\"lk-check\">✓</span>" + _t("Верно!") + "</h2>" + lakeHtml('is-ready') + _t("{0}<button type=\"button\" class=\"btn btn-yellow btn-lg bk-castbtn\" data-bcast=\"1\"{1}>Закинуть удочку", ['', dis]) + "</button>" + lureHtml() + "</div>";
       }
       case 'catch': return catchHtml() + nextBtn(dis);
       case 'btarget': case 'breveal': {
@@ -1275,6 +1275,26 @@
     }
     return out + '<div class="bk-result ' + mood + '"><h2>' + esc(head) + '</h2>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + '</div>';
   }
+  /* Озеро для рыбалки: удочка, леска, поплавок, волны. Двигаются только отдельные слои через transform —
+     браузер не перерисовывает картинку каждый кадр, поэтому слабые телефоны не тормозят */
+  var LK_WAVE = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="16" viewBox="0 0 80 16"><path d="M0 8 Q20 0 40 8 T80 8" fill="none" stroke="#B8ECFF" stroke-width="3" stroke-linecap="round"/></svg>');
+  function lakeHtml(cls) {
+    return '<div class="bk-lake ' + cls + '" aria-hidden="true">' +
+      '<svg class="lk-bg" viewBox="0 0 320 200" width="320" height="200"><defs><linearGradient id="lkSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FD3FF"/><stop offset="1" stop-color="#CDEFFF"/></linearGradient>' +
+      '<linearGradient id="lkWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FA6F0"/><stop offset="1" stop-color="#0B4F9C"/></linearGradient></defs>' +
+      '<rect width="320" height="200" fill="url(#lkSky)"/><circle cx="262" cy="34" r="18" fill="#FFE27A"/><circle cx="262" cy="34" r="26" fill="#FFE27A" opacity=".25"/>' +
+      '<g fill="#fff" opacity=".9"><ellipse cx="70" cy="30" rx="26" ry="9"/><ellipse cx="88" cy="24" rx="16" ry="9"/><ellipse cx="190" cy="44" rx="20" ry="7"/></g>' +
+      '<path d="M0 84 L40 62 L78 80 L120 56 L170 82 L214 64 L262 84 L320 70 L320 96 L0 96Z" fill="#4CB87A"/><path d="M0 92 L320 92 L320 96 L0 96Z" fill="#3A9A64"/>' +
+      '<rect y="94" width="320" height="106" fill="url(#lkWater)"/>' +
+      '<g fill="#0A3F7E" opacity=".3"><path d="M60 176 q10 -7 20 0 q-10 7 -20 0 l-6 -5 v10z"/><path d="M246 156 q10 -6 18 0 q-8 6 -18 0 l-5 -4 v8z"/></g>' +
+      '<g fill="#2E8B57"><path d="M296 200 q4 -40 2 -70 q4 30 6 70z"/><path d="M306 200 q2 -30 8 -52 q-2 26 -2 52z"/><path d="M286 200 q-2 -26 -10 -44 q8 20 14 44z"/></g></svg>' +
+      '<i class="lk-wave w1" style="background-image:url(\'' + LK_WAVE + '\')"></i><i class="lk-wave w2" style="background-image:url(\'' + LK_WAVE + '\')"></i>' +
+      '<i class="lk-r r1"></i><i class="lk-r r2"></i>' +
+      '<svg class="lk-line" viewBox="0 0 320 200" width="320" height="200"><path d="M98 32 Q170 64 214 120" fill="none" stroke="#fff" stroke-width="1.6"/></svg>' +
+      '<i class="lk-bob"><svg viewBox="0 0 16 24" width="16" height="24"><rect x="7" y="0" width="2" height="9" fill="#333"/><path d="M1 14 a7 7 0 0 1 14 0z" fill="#E21B3C"/><path d="M1 14 a7 7 0 0 0 14 0z" fill="#fff"/></svg></i>' +
+      '<svg class="lk-rod" viewBox="0 0 320 200" width="320" height="200"><path d="M-4 200 L98 30" stroke="#6B3E1B" stroke-width="7" stroke-linecap="round"/><path d="M-4 200 L40 128" stroke="#3B2210" stroke-width="10" stroke-linecap="round"/><circle cx="30" cy="146" r="9" fill="#9AA4B2" stroke="#3B4252" stroke-width="3"/></svg>' +
+      '<span class="lk-splash"><i></i><i></i><i></i><i></i><i></i></span></div>';
+  }
   function catchHtml() {
     var r = mine.res || {}, f = FB.Blooket.FISH_BY[r.id] || FB.Blooket.FISH_BY.boot;
     if (f.special === 'lure') return "<div class=\"bk-catch\">" + bImg('worm', 'bk-fish') + "<h2>" + _t("Наживка!") + "</h2><p class=\"bk-csub\">" + _t("Теперь уровень {0} — крупная рыба клюёт чаще", [(r.lure + 1)]) + "</p></div>";
@@ -1314,7 +1334,7 @@
       FX.unlock(); FX.play('click'); FX.vibrate(20);
       renderB();
       clearTimeout(castT);
-      castT = setTimeout(function () { if (mine && mine.st === 'cast' && mine.step === stepNow) bk('cast', {}); }, 1100);
+      castT = setTimeout(function () { if (mine && mine.st === 'cast' && mine.step === stepNow) bk('cast', {}); }, 1500);
     }
   }
   /* Полоска времени игры сверху и повторная отправка хода, если ответ от организатора не пришёл */

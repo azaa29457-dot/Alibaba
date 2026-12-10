@@ -1287,6 +1287,7 @@
   function scoreTxt(n) { return s && s.kind === 'blooket' ? FB.Blooket.fmt(s.game, n) : String(n); }
   function unitImg(game) { return '<img class="bk-unit u-' + game + '" src="img/bk/' + (game === 'fish' ? 'fish1' : 'gold') + '.webp" alt="">'; }
   function fmtClock(ms) { var t = Math.ceil(Math.max(0, ms || 0) / 1000); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); }
+  var bkSc = {};
   function renderB(force) {
     var v = FB.Blooket.view(s);
     var want = v.phase === 'lobby' ? 'k-lobby' : (v.phase === 'end' ? 'k-end' : 'b-game');
@@ -1312,14 +1313,34 @@
       else H.act({ type: 'addtime' });
     });
   }
-  function updateBGame(v) {
+  var bkNext = 0, bkTimer = 0, bkOrder = '';
+  function updateBGame(v) { // таблица обновляется не чаще 4 раз в секунду — в большом классе компьютер не тормозит
+    var now = Date.now();
+    if (now < bkNext) {
+      if (!bkTimer) bkTimer = setTimeout(function () { bkTimer = 0; if (s && s.kind === 'blooket' && built === 'b-game') updateBGame(FB.Blooket.view(s)); }, bkNext - now);
+      return;
+    }
+    bkNext = now + 250;
     var R = v.teams || v.players;
     var max = R.length ? Math.max(1, R[0].score) : 1;
-    UI.patch(UI.$('#bBoard'), R.length ? R.slice(0, 12).map(function (p, i) {
-      return '<li class="' + (p.on ? '' : 'off') + (p.team ? ' bk-team' : '') + '" style="--w:' + (p.score / max).toFixed(3) + '">' +
+    var board = UI.$('#bBoard'), before = {}, prevSc = bkSc;
+    var order = R.slice(0, 12).map(function (p) { return p.id || p.name; }).join('|'), moved = order !== bkOrder && bkOrder !== '';
+    bkOrder = order;
+    if (board && moved) board.querySelectorAll('li[data-k]').forEach(function (li) { before[li.getAttribute('data-k')] = li.getBoundingClientRect().top; });
+    bkSc = {};
+    UI.patch(board, R.length ? R.slice(0, 12).map(function (p, i) {
+      var k = p.id || p.name; bkSc[k] = p.score;
+      var up = prevSc[k] != null && p.score > prevSc[k] ? ' up' : (prevSc[k] != null && p.score < prevSc[k] ? ' down' : '');
+      return '<li data-k="' + esc(k) + '" class="' + (p.on ? '' : 'off') + (p.team ? ' bk-team' : '') + (i < 3 ? ' top' + (i + 1) : '') + up + '" style="--w:' + (p.score / max).toFixed(3) + '">' +
         '<span class="bk-pl">' + p.place + '</span>' + (p.team ? teamAvs(p) : UI.avImg(p.av)) + '<span class="bk-n">' + esc(p.name) + (p.team ? ' <small class="kh-tsz">👥 ' + p.n + '</small>' : '') + '</span>' +
         '<b class="bk-sc">' + unitImg(v.game) + '<span>' + esc(scoreTxt(p.score)) + '</span></b></li>';
     }).join('') + (R.length > 12 ? "<li class=\"bk-more\">" + _t("и ещё {0}", [(R.length - 12)]) + "</li>" : '') : (v.tm ? '<li class="bk-more">' + _t("Команд пока нет") + '</li>' : _t("<li class=\"bk-more\">Никого нет</li>")));
+    if (board && moved && board.animate) board.querySelectorAll('li[data-k]').forEach(function (li) { // строки плавно переезжают на новое место
+      var b0 = before[li.getAttribute('data-k')];
+      if (b0 == null) return;
+      var d = b0 - li.getBoundingClientRect().top;
+      if (Math.abs(d) > 2) li.animate([{ transform: 'translateY(' + d + 'px)' }, { transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.9,.25,1)' });
+    });
     UI.patch(UI.$('#bFeed'), v.feed.length ? v.feed.slice().reverse().map(function (f) {
       return '<li class="bf-' + f.k + '">' + UI.avImg(f.a.av) + '<b>' + esc(f.a.name) + '</b>' +
         (f.pw && E.POWER[f.pw] ? '<img class="bf-ico bf-pw" src="' + UI.pwSrc(f.pw, true) + '" alt="">' : '<img class="bf-ico" src="img/bk/' + esc(f.img) + '.webp" alt="">') +

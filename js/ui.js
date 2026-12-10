@@ -16,9 +16,14 @@
     { id: 'candy', name: _t("Конфета") }, { id: 'winter', name: _t("Зима") }, { id: 'lava', name: _t("Лава") },
     { id: 'mint', name: _t("Мята") }, { id: 'night', name: _t("Ночь") }
   ];
-  UI.avImg = function (av, cls) {
+  var AVC = { dragon: '#7ED957', lion: '#FFC94D', tiger: '#FF9F43', giraffe: '#FFD36E', fox: '#FF8A5B', panda: '#C9D6E8', monkey: '#E0B07A', unicorn: '#F5B5FF',
+    frog: '#8BE07A', penguin: '#9EC9FF', koala: '#B8C2D1', cat: '#FFB86B', dog: '#E8C39E', rabbit: '#FFD1DC', bear: '#D2A77A', elephant: '#A7C7E7', owl: '#E3B98A',
+    shark: '#8ECDF5', octopus: '#FF9EC4', turtle: '#9BE3A6', hamster: '#FFD59A', zebra: '#D9D9F3', wolf: '#B3BECC', dino: '#7FD6B0', chick: '#FFE66D', pig: '#FFB3C7',
+    cow: '#E9E9E9', horse: '#D9B088', butterfly: '#B9A7FF', bee: '#FFD84D', ladybug: '#FF8C8C', crab: '#FF9F87', whale: '#86BEFF', dolphin: '#8FD3FF', flamingo: '#FFA8C8', peacock: '#6FD3C8' };
+  UI.avColor = function (av) { return AVC[av] || '#FFD36E'; };
+  UI.avImg = function (av, cls) { // аватарка в цветном кружке своего цвета
     var id = E.AVATARS.indexOf(av) >= 0 ? av : 'cat';
-    return '<img class="' + (cls || 'av') + '" src="img/av/' + id + '.webp" alt="' + UI.esc(E.AVATAR_NAMES[id] || '') + '" draggable="false">';
+    return '<img class="' + (cls || 'av') + '" src="img/av/' + id + '.webp" style="--avc:' + AVC[id] + '" alt="' + UI.esc(E.AVATAR_NAMES[id] || '') + '" draggable="false">';
   };
   /* Телефон: можно войти в игру по коду и создать игру Kahoot, Blooket или «Предатель».
      Baamboozle — только на компьютере или большом экране: там всё поле с плитками видно классу. */

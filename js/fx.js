@@ -662,12 +662,13 @@
     canvas.setAttribute('aria-hidden', 'true');
     document.body.appendChild(canvas);
     cctx = canvas.getContext('2d');
-    function size() { canvas.width = root.innerWidth * (root.devicePixelRatio || 1); canvas.height = root.innerHeight * (root.devicePixelRatio || 1); }
+    function size() { var d = cdpr(); canvas.width = root.innerWidth * d; canvas.height = root.innerHeight * d; }
     size();
     root.addEventListener('resize', size);
   }
+  function cdpr() { return Math.min(root.devicePixelRatio || 1, root.innerWidth < 760 ? 1 : 1.5); } // конфетти не нужна «ретина»: на телефоне в 4–9 раз меньше пикселей
   function loop() {
-    var dpr = root.devicePixelRatio || 1;
+    var dpr = cdpr();
     cctx.clearRect(0, 0, canvas.width, canvas.height);
     parts = parts.filter(function (p) { return p.y < root.innerHeight + 80 && p.life > 0; });
     parts.forEach(function (p) {
@@ -695,6 +696,7 @@
     opts = opts || {};
     ensureCanvas();
     var n = opts.count || 120;
+    if (root.innerWidth < 760) n = Math.round(n * 0.5); // телефоны: половина конфетти
     var x = opts.x != null ? opts.x : root.innerWidth / 2;
     var y = opts.y != null ? opts.y : root.innerHeight / 3;
     var colors = opts.colors || COLORS;
