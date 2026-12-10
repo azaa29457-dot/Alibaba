@@ -560,7 +560,10 @@
             if (x2) kg *= 2;
             res.kg = kg; res.x2 = x2;
             gain(s, p, kg);
-            if (f.tier >= 4) {
+            if (f.tier >= 6) { // древний монстр — большое событие на экране организатора
+              feed(s, now, { k: 'monster', a: who(p), img: f.id, txt: _t("Древний монстр! {0}, {1} кг", [f.name, kg]) });
+              ev.push({ type: 'bmonster', a: who(p), id: f.id, name: f.name, kg: kg });
+            } else if (f.tier >= 4) {
               feed(s, now, { k: 'big', a: who(p), img: f.id, txt: _t("{0}, {1} кг", [f.name, kg]) });
               ev.push({ type: 'bbig' });
             }

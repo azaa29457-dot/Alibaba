@@ -1177,7 +1177,7 @@
       case 'q':
         return top + (view.game === 'hack' && mine.pass ? "<p class=\"bk-mypass\">" + _t("{0}Твой пароль: <b>{1}</b>", [bImg('key', 'bk-oi'), esc(mine.pass)]) + "</p>" : '') +
           '<p class="bk-topic">' + esc(mine.q.topic) + '</p><h2 class="ph-q k-q">' + VT(mine.q.text, 'bq', 'veil-q') + '</h2><div class="k-grid">' + mine.q.opts.map(function (o, i) {
-            return '<button type="button" class="k-btn" data-bopt="' + i + '" style="--kc:' + KCOL[i] + '"' + dis + (veilOn ? ' aria-label="' + SHAPES[i] + '"' : '') + '><span class="kh-shape">' + SHAPES[i] + '</span>' + (veilOn ? VT(o, 'bo' + i, 'veil-o') : '<span>' + esc(o) + '</span>') + '</button>';
+            return '<button type="button" class="k-btn" data-bopt="' + i + '" style="--kc:' + KCOL[i] + ';--i:' + i + '"' + dis + (veilOn ? ' aria-label="' + SHAPES[i] + '"' : '') + '><span class="kh-shape">' + SHAPES[i] + '</span>' + (veilOn ? VT(o, 'bo' + i, 'veil-o') : '<span>' + esc(o) + '</span>') + '</button>';
           }).join('') + '</div>';
       case 'wrong': {
         var wl = Math.max(1, Math.ceil(waitLeft() / 1000));
@@ -1295,11 +1295,24 @@
       '<svg class="lk-rod" viewBox="0 0 320 200" width="320" height="200"><path d="M-4 200 L98 30" stroke="#6B3E1B" stroke-width="7" stroke-linecap="round"/><path d="M-4 200 L40 128" stroke="#3B2210" stroke-width="10" stroke-linecap="round"/><circle cx="30" cy="146" r="9" fill="#9AA4B2" stroke="#3B4252" stroke-width="3"/></svg>' +
       '<span class="lk-splash"><i></i><i></i><i></i><i></i><i></i></span></div>';
   }
+  /* Улов: карточка редкости — свечение, лучи, искры, рыба выпрыгивает, килограммы считаются */
   function catchHtml() {
     var r = mine.res || {}, f = FB.Blooket.FISH_BY[r.id] || FB.Blooket.FISH_BY.boot;
-    if (f.special === 'lure') return "<div class=\"bk-catch\">" + bImg('worm', 'bk-fish') + "<h2>" + _t("Наживка!") + "</h2><p class=\"bk-csub\">" + _t("Теперь уровень {0} — крупная рыба клюёт чаще", [(r.lure + 1)]) + "</p></div>";
-    if (f.special === 'frenzy') return "<div class=\"bk-catch\">" + bImg('frenzy', 'bk-fish') + "<h2>" + _t("Клёв!") + "</h2><p class=\"bk-csub\">" + _t("20 секунд все ловят вдвое больше") + "</p></div>";
-    return "<div class=\"bk-catch t" + f.tier + "\"><span class=\"bk-ray\" aria-hidden=\"true\"></span>" + bImg(f.id, 'bk-fish') + "<p class=\"bk-tier\">" + FB.Blooket.TIERS[f.tier] + "</p><h2>" + esc(f.name) + "</h2><p class=\"k-pts\">" + _t("+{0} кг{1}", [(r.kg || 0), (r.x2 ? ' <span class="bk-x2">×2</span>' : '')]) + "</p></div>";
+    var sparks = '<span class="bkc-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+    if (f.special) {
+      var lure = f.special === 'lure';
+      return '<div class="bkc special"><div class="bkc-glow"></div><div class="bkc-rays"></div><p class="bkc-rar">' + (lure ? _t("наживка") : _t("клёв")) + '</p>' +
+        '<div class="bkc-stage">' + bImg(lure ? 'worm' : 'frenzy', 'bkc-fish') + sparks + '</div>' +
+        '<h2 class="bkc-name">' + (lure ? _t("Наживка!") : _t("Клёв!")) + '</h2><p class="bkc-sub">' + (lure ? _t("Теперь уровень {0} — крупная рыба клюёт чаще", [(r.lure + 1)]) : _t("20 секунд все ловят вдвое больше")) + '</p></div>';
+    }
+    var t = f.tier | 0, kg = r.kg || 0;
+    return '<div class="bkc t' + t + '">' + (t >= 6 ? '<div class="bkc-flash" aria-hidden="true"></div>' : '') + '<div class="bkc-glow"></div>' + (t >= 2 ? '<div class="bkc-rays"></div>' : '') +
+      '<p class="bkc-rar">' + (t >= 6 ? '⚡ ' : '') + esc(FB.Blooket.TIERS[t]) + (t >= 6 ? ' ⚡' : '') + '</p>' +
+      '<div class="bkc-stage">' + bImg(f.id, 'bkc-fish') + (t >= 3 ? sparks : '') + '<span class="bkc-splash" aria-hidden="true"><i></i><i></i><i></i><i></i></span></div>' +
+      '<h2 class="bkc-name">' + esc(f.name) + '</h2>' +
+      (t === 0 ? '<p class="bkc-sub">' + _t("Мусор ничего не весит — повезёт в следующий раз!") + '</p>' :
+        '<div class="bkc-kg"><span>+<b class="bkc-n" data-val="0" data-to="' + kg + '">0</b> ' + _t("кг") + '</span>' + (r.x2 ? '<em>' + _t("×2 клёв") + '</em>' : '') + '</div>') +
+      '<p class="bkc-total">' + _t("Всего: {0}", ['<b>' + esc(FB.Blooket.fmt(view.game, mine.score)) + '</b>']) + '</p></div>';
   }
   function bk(a, extra, nostep) {
     if (!net || !mine) return;
@@ -1408,7 +1421,10 @@
       }
       case 'catch': {
         var f = FB.Blooket.FISH_BY[r.id] || {};
-        if (f.special || f.tier >= 3) { FX.play('good'); FX.confetti({ count: f.tier >= 6 ? 220 : f.tier >= 4 ? 120 : 60, y: innerHeight * 0.35 }); }
+        var n = document.querySelector('.bkc-n');
+        if (n) setTimeout(function () { FX.countTo(n, Number(n.getAttribute('data-to')) || 0, f.tier >= 5 ? 1300 : 800); }, 450);
+        if (f.tier >= 6) { FX.play('divine'); FX.vibrate([80, 60, 160, 60, 240]); setTimeout(function () { FX.confetti({ count: 200, y: innerHeight * 0.3, colors: ['#FFD23F', '#FF5A5A', '#FFFFFF'] }); }, 500); }
+        else if (f.special || f.tier >= 3) { FX.play('good'); FX.confetti({ count: f.tier >= 4 ? 120 : 60, y: innerHeight * 0.35 }); }
         else if (f.tier === 0) FX.play('neutral');
         else FX.play('bonus');
         break;

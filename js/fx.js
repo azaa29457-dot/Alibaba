@@ -294,6 +294,20 @@
     countUp: function (t) { for (var i = 0; i < 14; i++) osc({ t: t + i * 0.055, f: 620 + i * 60, dur: 0.05, type: 'square', vol: 0.05, a: 0.001, lp: 3000 }); bell(t + 0.8, mf(96), 0.1, 0.6); },
     countDown: function (t) { for (var i = 0; i < 14; i++) osc({ t: t + i * 0.055, f: 1300 - i * 55, dur: 0.05, type: 'square', vol: 0.05, a: 0.001, lp: 2500 }); osc({ t: t + 0.8, f: 220, to: 110, dur: 0.3, type: 'triangle', vol: 0.12 }); },
     good: function (t) { [79, 83, 86, 91].forEach(function (n, i) { bell(t + i * 0.07, mf(n), 0.15, 0.8); }); },
+    // Древний монстр: удар, «небесный хор» (аккорд с вибрато и эхом), колокола и сияние
+    divine: function (t) {
+      kick(t, 0.55); crash(t, 0.16, 3);
+      osc({ t: t, f: 55, to: 41, dur: 1.6, type: 'sine', vol: 0.35, a: 0.005 });
+      [50, 57, 62, 66, 69, 74, 78].forEach(function (n, i) { // ре мажор с нонами — «хор»
+        [-7, 7].forEach(function (d) {
+          osc({ t: t + 0.08 + i * 0.04, f: mf(n), dur: 3.6, type: 'sawtooth', det: d, vol: 0.022, a: 0.9, hold: 1.8, lp: 1400, lpTo: 2600, lpT: 2, vib: 5.2, vibDepth: mf(n) * 0.006, wet: 0.7 });
+        });
+        osc({ t: t + 0.08 + i * 0.04, f: mf(n + 12), dur: 3.4, type: 'sine', vol: 0.018, a: 1.1, hold: 1.6, vib: 4.6, vibDepth: mf(n) * 0.008, wet: 0.8 });
+      });
+      [86, 90, 93, 98, 102, 105, 110].forEach(function (n, i) { bell(t + 0.5 + i * 0.12, mf(n), 0.08, 1.6, { ratio: 2.01, index: 1.2 }); });
+      bell(t + 1.5, mf(98), 0.14, 2.6, { ratio: 1.41, index: 2.5 });
+      sparkle(t + 0.6, 2.4, 0.07);
+    },
     bad: function (t) { trombone(t, mf(55), 0.3); trombone(t + 0.3, mf(54), 0.3); trombone(t + 0.6, mf(52), 0.7, true); },
     neutral: function (t) { marimba(t, mf(69), 0.18); marimba(t + 0.18, mf(69), 0.18); },
     bonus: function (t) { for (var i = 0; i < 8; i++) bell(t + i * 0.045, mf(79 + [0, 2, 4, 7, 9, 12, 14, 16][i]), 0.08, 0.4); },

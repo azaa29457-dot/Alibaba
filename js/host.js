@@ -136,6 +136,8 @@
     begin(true);
   };
   H.stop = function () {
+    monQ = []; monOn = false;
+    UI.$$('.mon-ov').forEach(function (x) { x.remove(); });
     if (FB.Luck) FB.Luck.close();
     luckHost = false;
     if (FB.Log) FB.Log.flush();
@@ -478,6 +480,33 @@
     }
   }
 
+  /* ---------- Древний монстр: на весь экран — кто, кого и сколько кг (по очереди, если поймали несколько) ---------- */
+  var monQ = [], monOn = false;
+  function monsterShow(e) {
+    if (monQ.length >= 2) return; // остальные — в ленте событий
+    monQ.push(e);
+    if (!monOn) monNext();
+  }
+  function monNext() {
+    var e = monQ.shift();
+    if (!e) { monOn = false; return; }
+    monOn = true;
+    var ov = document.createElement('div');
+    ov.className = 'mon-ov';
+    ov.setAttribute('role', 'alert');
+    ov.innerHTML = '<div class="mon-rays" aria-hidden="true"></div><div class="mon-flash" aria-hidden="true"></div>' +
+      '<div class="mon-card"><p class="mon-kicker">' + _t("⚡ ДРЕВНИЙ МОНСТР ⚡") + '</p>' +
+      '<div class="mon-stage"><img class="mon-img" src="img/bk/' + esc(e.id) + '.webp" alt=""></div>' +
+      '<h2 class="mon-name">' + esc(e.name) + '</h2>' +
+      '<p class="mon-kg"><b class="mon-n" data-val="0">0</b> ' + _t("кг") + '</p>' +
+      '<p class="mon-who">' + UI.avImg(e.a && e.a.av) + '<span>' + _t("Поймал(а): {0}", ['<b>' + esc(e.a ? e.a.name : '') + '</b>']) + '</span></p></div>';
+    document.body.appendChild(ov);
+    FX.play('divine');
+    setTimeout(function () { FX.countTo(ov.querySelector('.mon-n'), e.kg | 0, 1400); }, 700);
+    setTimeout(function () { FX.confetti({ count: 160, rain: true, colors: ['#FFD23F', '#FF5A5A', '#FFFFFF', '#FFB347'] }); }, 600);
+    setTimeout(function () { ov.classList.add('out'); }, 5600);
+    setTimeout(function () { ov.remove(); monNext(); }, 6200);
+  }
   function fxEvents(evs) {
     evs.forEach(function (e) {
       switch (e.type) {
@@ -518,6 +547,7 @@
         case 'kbonusfx': setTimeout(function () { if (e.d) FX.play(e.d > 0 ? 'countUp' : 'countDown'); }, 900); break;
         case 'bstart': FX.play('open'); break;
         case 'bsteal': case 'bswap': FX.play('bad'); break;
+        case 'bmonster': monsterShow(e); break;
         case 'bbig': FX.play('good'); FX.confetti({ count: 60, x: innerWidth * 0.8, y: innerHeight * 0.4, power: 8 }); break;
         case 'bfrenzy': FX.play('bonus'); FX.confetti({ count: 120, rain: true }); break;
         case 'bbonus': FX.play('pw_' + e.id); break;
