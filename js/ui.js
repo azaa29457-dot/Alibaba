@@ -371,7 +371,7 @@
   var DEFAULT_CFG = {
     mode: 'screen', teamCount: 2, teams: [_t("Команда 1"), _t("Команда 2"), _t("Команда 3"), _t("Команда 4")],
     count: 16, timer: 30, theme: 'violet', winVideo: '', bgame: 'gold', minutes: 7, squadOn: false, squadMax: 4,
-    powerOn: true, ac: true, veil: true, appOnly: true, freq: 'mid', powerIds: E.PRESETS.classic.slice(), traitors: 1, perDay: 5
+    powerOn: true, ac: true, veil: false, veilV: 2, appOnly: true, freq: 'mid', powerIds: E.PRESETS.classic.slice(), traitors: 1, perDay: 5
   };
   var S = null;
 
@@ -382,6 +382,7 @@
     if (!Array.isArray(out.teams) || out.teams.length < 4) out.teams = DEFAULT_CFG.teams.slice();
     out.powerIds = (out.powerIds || []).filter(function (id) { return E.POWER[id]; });
     if (!out.powerIds.length) out.powerIds = E.PRESETS.classic.slice();
+    if (c.veilV !== 2) { out.veil = false; out.veilV = 2; } // «шум от Gemini» теперь по умолчанию выключен
     if ([2, 3, 4].indexOf(out.teamCount) < 0) out.teamCount = 2;
     if (['screen', 'blooket', 'traitor'].indexOf(out.mode) < 0) out.mode = 'kahoot';
     if (out.mode === 'screen' && UI.isPhone()) out.mode = 'kahoot'; // на телефоне Baamboozle не создаётся
@@ -632,8 +633,8 @@
           row(_t("Таймер"), seg('timer', timers.map(function (n) { return { v: n, t: n ? _t("{0} с", [n]) : _t("Нет") }; }), c.timer))) +
         row(_t("Фон"), '<div class="themes" role="radiogroup">' + themes + '</div>') +
         row(_t("Мощный античит (приложение)"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"appOnly\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Мощный античит (приложение)</span>", [c.appOnly !== false ? ' checked' : '']) + "</label><p class=\"set-note\">" + _t("Включено: с Android войти можно только в приложении Alibaba — Gemini и другие ИИ видят чёрный экран, голос ИИ ловится сразу. Выключено: все входят по коду с сайта. Айфоны всегда играют через сайт.") + "</p>") +
-(isK || isB || isT ? row(_t("Скрыть вопросы от Gemini"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"veilOn\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Скрыть вопросы от Gemini</span>", [(c.veil !== false || !(FB.Adm && FB.Adm.isAdmin()) ? ' checked' : '') + (FB.Adm && FB.Adm.isAdmin() ? '' : ' disabled')]) + "</label><p class=\"set-note\">" + _t("Вопрос и ответы на телефонах рисуются «бегущим шумом»: глазами читается, а на скриншоте, демонстрации экрана и для Gemini — только шум.") + (FB.Adm && FB.Adm.isAdmin() ? '' : ' ' + _t("Выключить может только админ.")) + "</p>") : '') +
-        (c.mode === 'screen' ? '' : row(_t("Античит"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"acOn\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Античит</span>", [(c.ac !== false || !(FB.Adm && FB.Adm.isAdmin()) ? ' checked' : '') + (FB.Adm && FB.Adm.isAdmin() ? '' : ' disabled')]) + "</label><p class=\"set-note\">" + _t("Во время игры выходить нельзя: если игрок уйдёт из игры, будет держать что-то поверх неё дольше 3 секунд (Gemini, «Обвести и найти», шторка), разделит экран или звук игры перебьёт голосовой помощник — организатор сразу видит окошко с его ником, а ответы игрока блокируются на 10 секунд. Случайный миг не считается. С одного телефона можно войти только одним игроком. Для входа нужен микрофон: игра проверяет, не забрал ли его голосовой помощник (звук не записывается); кто запретит микрофон во время игры — удаляется.") + (FB.Adm && FB.Adm.isAdmin() ? '' : ' ' + _t("Выключить античит может только админ.")) + "</p>")) +
+(isK || isB || isT ? row(_t("Скрыть вопросы от Gemini"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"veilOn\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Скрыть вопросы от Gemini</span>", [c.veil === true ? ' checked' : '']) + "</label><p class=\"set-note\">" + _t("Вопрос и ответы на телефонах рисуются «бегущим шумом»: глазами читается, а на скриншоте, демонстрации экрана и для Gemini — только шум.") + "</p>") : '') +
+        (c.mode === 'screen' ? '' : row(_t("Античит"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"acOn\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Античит</span>", [c.ac !== false ? ' checked' : '']) + "</label><p class=\"set-note\">" + _t("Во время игры выходить нельзя: если игрок уйдёт из игры, будет держать что-то поверх неё дольше 3 секунд (Gemini, «Обвести и найти», шторка), разделит экран или звук игры перебьёт голосовой помощник — организатор сразу видит окошко с его ником, а ответы игрока блокируются на 10 секунд. Случайный миг не считается. С одного телефона можно войти только одним игроком. Для входа нужен микрофон: игра проверяет, не забрал ли его голосовой помощник (звук не записывается); кто запретит микрофон во время игры — удаляется.") + "</p>")) +
         (isT || isB ? '' : row(_t("Бонусы"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"powerOn\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Бонусы</span>", [(c.powerOn ? ' checked' : '')]) + "</label>" +
           (isK ? "<p class=\"set-note\">" + _t("После вопроса одному из ответивших верно может выпасть бонус, как в Baamboozle.") + "</p>" : '') +
           (isB ? "<p class=\"set-note\">" + _t("Иногда после верного ответа выпадает бонус, как в Baamboozle.") + "</p>" : '')) +
@@ -788,8 +789,8 @@
       game: c.bgame, minutes: c.minutes, traitors: c.traitors, perDay: c.perDay,
       powerups: { on: c.powerOn, freq: c.freq, ids: c.powerIds.slice() },
       squads: { on: !!c.squadOn && (c.mode === 'kahoot' || c.mode === 'blooket'), max: c.squadMax == null ? 4 : c.squadMax },
-      ac: c.ac !== false || !(FB.Adm && FB.Adm.isAdmin()),
-      veil: ['kahoot', 'blooket', 'traitor'].indexOf(c.mode) >= 0 && (c.veil !== false || !(FB.Adm && FB.Adm.isAdmin())),
+      ac: c.ac !== false,
+      veil: ['kahoot', 'blooket', 'traitor'].indexOf(c.mode) >= 0 && c.veil === true,
       appOnly: c.appOnly !== false, title: title, subtitle: subtitle
     });
   }
