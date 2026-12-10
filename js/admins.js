@@ -62,19 +62,24 @@
   }
   function canonCore(c) { return JSON.stringify({ v: 'core1', sv: (c && c.sv) | 0, supers: supersOf(c) }); }
   function canon(r) {
-    if (r.core || r.by) return JSON.stringify({ // v2: список подписывает главный или «ещё главный», состав главных — только главный
-      v: 2, seq: r.seq | 0, t: r.t | 0,
-      promo: r.promo ? { salt: String(r.promo.salt), hash: String(r.promo.hash) } : null,
-      admins: (r.admins || []).map(function (a) { return { id: String(a.id), name: String(a.name), at: a.at | 0 }; }),
-      banned: (r.banned || []).map(function (a) { return { id: String(a.id), name: String(a.name), at: a.at | 0 }; }),
-      core: JSON.parse(canonCore(r.core)), csig: String(r.csig || ''), by: String(r.by || '')
-    });
+    if (r.core || r.by || r.pe) return JSON.stringify(v2(r));
     return JSON.stringify({
       v: 1, seq: r.seq | 0, t: r.t | 0,
       promo: r.promo ? { salt: String(r.promo.salt), hash: String(r.promo.hash) } : null,
       admins: (r.admins || []).map(function (a) { return { id: String(a.id), name: String(a.name), at: a.at | 0 }; }),
       banned: (r.banned || []).map(function (a) { return { id: String(a.id), name: String(a.name), at: a.at | 0 }; })
     });
+  }
+  function v2(r) { // v2: список подписывает главный или «ещё главный», состав главных — только главный
+    var o = {
+      v: 2, seq: r.seq | 0, t: r.t | 0,
+      promo: r.promo ? { salt: String(r.promo.salt), hash: String(r.promo.hash) } : null,
+      admins: (r.admins || []).map(function (a) { return { id: String(a.id), name: String(a.name), at: a.at | 0 }; }),
+      banned: (r.banned || []).map(function (a) { return { id: String(a.id), name: String(a.name), at: a.at | 0 }; }),
+      core: JSON.parse(canonCore(r.core)), csig: String(r.csig || ''), by: String(r.by || '')
+    };
+    if (r.pe | 0) o.pe = r.pe | 0; // «эпоха» промокода: после «Удалить всех админов» старые входы недействительны
+    return o;
   }
   var pubKey = null, EC = { name: 'ECDSA', namedCurve: 'P-256' }, SH = { name: 'ECDSA', hash: 'SHA-256' };
   function mainPub() { return pubKey ? Promise.resolve(pubKey) : subtle.importKey('jwk', PUB, EC, false, ['verify']).then(function (k) { pubKey = k; return k; }); }
@@ -199,7 +204,7 @@
           var dev = A.dev();
           if (reg && (reg.banned || []).some(function (b) { return b.id === dev; })) return { ok: false, why: 'banned' };
           var nm = String(name || '').trim().slice(0, 24) || _t("Админ");
-          UI.store.set(K_ME, { role: 'admin', name: nm, promo: PROMO.hash, t: Date.now() });
+          UI.store.set(K_ME, { role: 'admin', name: nm, promo: PROMO.hash, pe: (reg && reg.pe) | 0, t: Date.now() });
           return sha(n + '|' + dev).then(hex).then(function (proof) {
             publishAll(T_REQ + dev, JSON.stringify({ id: dev, name: nm, t: Date.now(), proof: proof }), true);
             return { ok: true, role: 'admin' };
@@ -272,6 +277,17 @@
 
   /* ---------- главный админ: управление ---------- */
   A.setPromo = function () { return Promise.reject(new Error('fixed')); }; // промокод постоянный
+  A.removeAll = function () { // удалить всех админов (владелец — и всех «ещё главных»)
+    if (!A.canManage()) return Promise.reject(new Error('rights'));
+    return A.sync().then(function () {
+      var r = copy(A.reg()), now = Date.now(), mine = A.dev();
+      (r.admins || []).forEach(function (a) { if (a.id !== mine && !r.banned.some(function (b) { return b.id === a.id; })) r.banned.push({ id: a.id, name: a.name, at: now }); });
+      r.admins = [];
+      r.pe = (r.pe | 0) + 1;
+      if (A.isMain() && supersOf(r.core).length) { signCore(r); r.core.supers = []; r.csig = ''; UI.store.del(K_SCODES); }
+      return save(r);
+    });
+  };
   A.remove = function (id) { // удалить админа (и запретить этому устройству входить по промокоду)
     var r = copy(A.reg()), a = null;
     r.admins = r.admins.filter(function (x) { if (x.id === id) { a = x; return false; } return true; });
@@ -335,6 +351,7 @@
       var banned = (reg.banned || []).some(function (b) { return b.id === dev; });
       var listed = (reg.admins || []).some(function (a) { return a.id === dev; });
       var promoOk = m.promo === PROMO.hash || (reg.promo && reg.promo.hash === m.promo);
+      if ((reg.pe | 0) > (m.pe | 0)) { banned = true; listed = false; promoOk = false; } // главный удалил всех админов
       if (banned || (!listed && !promoOk)) {
         A.leave();
         UI.toast(banned ? _t("Главный админ удалил это устройство из админов") : _t("Промокод админа сменился — введите новый в настройках"));
@@ -369,6 +386,9 @@
       return head + '<div class="set-sec"><h3>' + _t("Админ") + '</h3><p class="adm-badge">' + (role === 'main' ? _t("👑 Вы главный админ") : role === 'super' ? _t("👑 Вы главный админ: {0}", [UI.esc(A.name())]) : _t("⭐ Вы админ: {0}", [UI.esc(A.name())])) + '</p>' +
         (A.canManage() ? '<button class="btn btn-yellow" type="button" id="admMain">' + _t("👑 Панель главного админа") + '</button>' : '') +
         '<button class="btn ' + (A.canManage() ? 'btn-ghost' : 'btn-yellow') + '" type="button" id="admOpen">' + _t("Открыть админ-панель") + '</button>' +
+        (role !== 'main' ? '<form class="set-sec adm-up" id="admForm" autocomplete="off"><h3>' + _t("Код главного админа") + '</h3><p class="muted">' + _t("Если у вас есть код главного админа — введите его здесь.") + '</p>' +
+          '<input id="admCode" class="adm-input" placeholder="' + _t("Код") + '" aria-label="' + _t("Код главного админа") + '" autocapitalize="characters" spellcheck="false">' +
+          '<input id="admName" type="hidden" value="' + UI.esc(A.name()) + '"><p class="adm-err" id="admErr" role="alert"></p><button class="btn btn-ghost" type="submit" id="admGo">' + _t("Ввести код") + '</button></form>' : '') +
         '<button class="adm-link danger" type="button" id="admOut">' + _t("Выйти из админов на этом устройстве") + '</button></div>' +
         '<button class="btn btn-ghost" type="button" data-close="1">' + _t("Закрыть") + '</button>';
     }

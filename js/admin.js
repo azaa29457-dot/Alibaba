@@ -143,7 +143,8 @@
       (promo ? _t("Промокод: {0}", ['<b class="adm-code">' + esc(promo) + '</b>']) : _t("Промокод знает владелец сайта.")) +
       '</p><p class="muted small">' + _t("Промокод один и не меняется. Удалённые админы не смогут войти с ним снова.") + '</p></section>' +
       '<section class="adm-card"><h3>' + _t("Админы") + ' <small>' + (reg.admins || []).length + '</small></h3>' + (list ? '<ul class="adm-list">' + list + '</ul>' : '<p class="muted">' + _t("Пока никого. Новые админы появятся здесь, когда введут промокод.") + '</p>') +
-      '<button type="button" class="btn btn-ghost btn-small" data-a="sync">' + _t("Обновить список") + '</button></section>' +
+      '<div class="adm-row"><button type="button" class="btn btn-ghost btn-small" data-a="sync">' + _t("Обновить список") + '</button>' +
+      '<button type="button" class="btn btn-danger btn-small" data-a="rmall">' + _t("Удалить всех админов") + '</button></div></section>' +
       (ban ? '<section class="adm-card"><h3>' + _t("Удалённые устройства") + '</h3><ul class="adm-list">' + ban + '</ul></section>' : '') +
       '</div>';
   }
@@ -316,6 +317,11 @@
         case 'home': leave(); break;
         case 'csv': csv(); break;
         case 'sync': t.disabled = true; FB.Adm.sync().then(function () { render(); }, function () { render(); }); break;
+        case 'rmall':
+          UI.confirm(FB.Adm.isMain() ? _t("Удалить всех админов и всех главных админов? Их устройства потеряют права, а удалённые не смогут войти по промокоду снова.") : _t("Удалить всех админов? Их устройства потеряют права, а удалённые не смогут войти по промокоду снова."), _t("Удалить всех")).then(function (ok) {
+            if (ok) FB.Adm.removeAll().then(function () { UI.toast(_t("Все админы удалены")); render(); }, function () { UI.toast(_t("Нет связи — попробуйте ещё раз")); });
+          });
+          break;
         case 'clear':
           UI.confirm(_t("Удалить всю историю игр? Это нельзя отменить."), _t("Удалить")).then(function (ok) { if (ok) { L.clear(); render(); } });
           break;
