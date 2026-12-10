@@ -60,7 +60,7 @@
     Object.keys(s.luckAdm || {}).forEach(function (id) { if (s.players[id] && net) net.sendTo(id, { t: 'luckl', to: id, list: list }); });
   }
   function openLuck() {
-    if (!luckGame() || !FB.Adm || !FB.Adm.isMain()) return;
+    if (!luckGame() || !FB.Adm || !FB.Adm.canManage()) return;
     luckHost = true;
     FB.Luck.open({
       set: function (id, l) { FB.Luck.set(s, id, l); save(); luckSend(); },
@@ -526,7 +526,7 @@
     var k = e.key;
     if (k === 'f' || k === 'F' || k === 'а' || k === 'А') { toggleFull(); return; }
     if (k === 'm' || k === 'M' || k === 'ь' || k === 'Ь') { toggleSound(); return; }
-    if ((k === 'l' || k === 'L' || k === 'д' || k === 'Д') && luckGame() && FB.Adm && FB.Adm.isMain()) { openLuck(); e.preventDefault(); return; }
+    if ((k === 'l' || k === 'L' || k === 'д' || k === 'Д') && luckGame() && FB.Adm && FB.Adm.canManage()) { openLuck(); e.preventDefault(); return; }
     if (s.kind === 'traitor' || s.kind === 'blooket') return;
     if (s.kind === 'kahoot') {
       if ((k === ' ' || k === 'Enter') && (s.phase === 'res' || s.phase === 'board' || s.phase === 'get' || s.phase === 'bonus')) { H.act({ type: 'next' }); e.preventDefault(); }

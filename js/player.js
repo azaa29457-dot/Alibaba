@@ -735,7 +735,7 @@
     UI.$('#phMenu').addEventListener('click', function () {
       UI.confirm(_t("Выйти из игры? Твоя команда продолжит без тебя."), _t("Выйти")).then(function (ok) { if (ok) leave(); });
     });
-    if (FB.Adm && FB.Adm.isMain() && FB.Luck) { // «Удача» — только на телефоне главного админа
+    if (FB.Adm && FB.Adm.canManage() && FB.Luck) { // «Удача» — только на телефоне главного админа
       var lb = document.createElement('button');
       lb.type = 'button'; lb.className = 'ph-luck'; lb.id = 'phLuck'; lb.textContent = '🍀'; lb.setAttribute('aria-label', _t("Удача"));
       lb.hidden = !(view && (view.kind === 'kahoot' || view.kind === 'blooket'));

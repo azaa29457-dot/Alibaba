@@ -126,12 +126,22 @@
     var ban = (reg.banned || []).map(function (a) {
       return '<li><b>' + esc(a.name) + '</b><span class="muted">' + _t("удалён {0}", [fmtDate(a.at)]) + '</span><button type="button" class="btn btn-ghost btn-small" data-unban="' + esc(a.id) + '">' + _t("Вернуть") + '</button></li>';
     }).join('');
-    return '<div class="adm-admins">' +
+    var isMain = FB.Adm.isMain(), sups = FB.Adm.supers ? FB.Adm.supers() : [];
+    var sl = sups.map(function (a) {
+      var code = isMain ? FB.Adm.superCode(a.id) : '';
+      return '<li><b>👑 ' + esc(a.name) + '</b>' + (FB.Adm.role() === 'super' && UI.store.get('alibaba.adm', {}).sid === a.id ? ' <small>' + _t("(это вы)") + '</small>' : '') + '<span class="muted">' + _t("с {0}", [fmtDate(a.at)]) + '</span>' +
+        (code ? '<span class="adm-code">' + esc(code) + '</span>' : '') +
+        (isMain ? '<button type="button" class="btn btn-danger btn-small" data-srm="' + esc(a.id) + '" data-nm="' + esc(a.name) + '">' + _t("Убрать") + '</button>' : '') + '</li>';
+    }).join('');
+    var supSec = '<section class="adm-card"><h3>' + _t("Главные админы") + ' <small>' + sups.length + '</small></h3><p class="muted">' +
+      _t("Могут удалять и возвращать админов и включать 🍀 «Удачу». Назначать и убирать главных админов может только владелец сайта.") + '</p>' +
+      (sl ? '<ul class="adm-list">' + sl + '</ul>' : '') +
+      (isMain ? '<form id="superForm" class="adm-row" autocomplete="off"><input id="superName" class="adm-input" maxlength="24" placeholder="' + _t("Имя нового главного админа") + '" aria-label="' + _t("Имя нового главного админа") + '">' +
+        '<button class="btn btn-yellow btn-small" type="submit">' + _t("Назначить") + '</button></form><p class="muted small">' + _t("Он получит свой код — его вводят в «Настройках». Ваш главный код он не узнает.") + '</p>' : '') + '</section>';
+    return '<div class="adm-admins">' + supSec +
       '<section class="adm-card"><h3>' + _t("Промокод для админов") + '</h3><p class="muted">' +
-      (reg.promo ? (promo ? _t("Сейчас: {0}", ['<b class="adm-code">' + esc(promo) + '</b>']) : _t("Промокод задан (на этом устройстве его текст не сохранён).")) : _t("Промокод ещё не задан — без него никто не станет админом.")) +
-      '</p><form id="promoForm" class="adm-row" autocomplete="off"><input id="promoNew" class="adm-input" minlength="6" maxlength="32" placeholder="' + _t("Новый промокод (от 6 символов)") + '" aria-label="' + _t("Новый промокод") + '" autocapitalize="characters" spellcheck="false">' +
-      '<button class="btn btn-yellow btn-small" type="submit">' + (reg.promo ? _t("Сменить") : _t("Задать")) + '</button></form>' +
-      '<p class="muted small">' + _t("После смены старый промокод не работает. Админы, которые уже в списке, остаются.") + '</p></section>' +
+      (promo ? _t("Промокод: {0}", ['<b class="adm-code">' + esc(promo) + '</b>']) : _t("Промокод знает владелец сайта.")) +
+      '</p><p class="muted small">' + _t("Промокод один и не меняется. Удалённые админы не смогут войти с ним снова.") + '</p></section>' +
       '<section class="adm-card"><h3>' + _t("Админы") + ' <small>' + (reg.admins || []).length + '</small></h3>' + (list ? '<ul class="adm-list">' + list + '</ul>' : '<p class="muted">' + _t("Пока никого. Новые админы появятся здесь, когда введут промокод.") + '</p>') +
       '<button type="button" class="btn btn-ghost btn-small" data-a="sync">' + _t("Обновить список") + '</button></section>' +
       (ban ? '<section class="adm-card"><h3>' + _t("Удалённые устройства") + '</h3><ul class="adm-list">' + ban + '</ul></section>' : '') +
@@ -210,7 +220,7 @@
     var fav = Object.keys(cnt).sort(function (a, b) { return cnt[b] - cnt[a]; })[0] || '—';
     var joins = list.reduce(function (a, r) { return a + Object.keys(r.players || {}).length; }, 0);
     UI.screen('admin',
-      "<div class=\"adm\"><header class=\"adm-top\">" + UI.wordmark('wordmark-sm') + "<h1>" + (st.tab === 'admins' && FB.Adm.isMain() ? _t("👑 Панель главного админа") : _t("Админ-панель")) + "</h1>" + _t("<span class=\"adm-tools\"><button class=\"btn btn-ghost btn-small\" type=\"button\" data-a=\"csv\"{0}>Скачать таблицу", [(list.length ? '' : ' disabled')]) + "</button><button class=\"btn btn-yellow btn-small\" type=\"button\" data-a=\"home\">" + _t("На сайт") + _t("</button></span></header><section class=\"adm-stats\" aria-label=\"Итого\">") + stat(list.length, UI.plural(list.length, 'игра', 'игры', 'игр'), _t("всего")) + stat(lastWeek, UI.plural(lastWeek, 'игра', 'игры', 'игр'), _t("за 7 дней")) + stat(pl.length, UI.plural(pl.length, 'игрок', 'игрока', 'игроков'), _t("разных ников")) + stat(joins, UI.plural(joins, 'вход', 'входа', 'входов'), _t("по коду")) + "<div class=\"adm-stat\">" + _t("<b class=\"sm\">{0}</b><span>любимый режим</span>", [esc(fav)]) + "</div></section><nav class=\"adm-tabs\" role=\"tablist\">" + (FB.Adm.isMain() ? '<button type="button" role="tab" aria-selected="' + (st.tab === 'admins') + '" data-tab="admins">' + _t("👑 Главный админ") + '</button>' : '') + _t("<button type=\"button\" role=\"tab\" aria-selected=\"{0}\" data-tab=\"games\">Игры", [(st.tab === 'games')]) + "</button>" + _t("<button type=\"button\" role=\"tab\" aria-selected=\"{0}\" data-tab=\"players\">Игроки", [(st.tab === 'players')]) + "</button>" + "</nav>" + (st.tab === 'admins' && FB.Adm.isMain() ? '' : "<div class=\"adm-filter\">" + _t("<input type=\"search\" id=\"admQ\" placeholder=\"{0}\" value=\"{1}\" aria-label=\"Поиск\">{2}", [(st.tab === 'games' ? _t("Поиск по нику или теме") : _t("Поиск по нику")), esc(st.q), (st.tab === 'games' ? _t("<select id=\"admMode\" aria-label=\"Режим\"><option value=\"\">") + _t("Все режимы") + "</option>" + ['screen', 'kahoot', 'blooket', 'traitor'].map(function (k) { return '<option value="' + k + '"' + (st.mode === k ? ' selected' : '') + '>' + MODES[k] + '</option>'; }).join('') + "</select>" : '')]) + "</div>") + "<main class=\"adm-body\" id=\"admBody\">" + (st.tab === 'admins' && FB.Adm.isMain() ? adminsHtml() : st.tab === 'games' ? gamesHtml(list) : playersHtml(pl)) + "</main><footer class=\"adm-foot\"><p>" + _t("Здесь видны игры, созданные на этом компьютере. Записываются ники, время входа и счёт — без IP-адресов и местоположения. Данные хранятся только в этом браузере.") + "</p><span>" + _t("<button class=\"adm-link danger\" type=\"button\" data-a=\"clear\"{0}>Очистить историю", [(list.length ? '' : ' disabled')]) + "</button></span></footer></div>");
+      "<div class=\"adm\"><header class=\"adm-top\">" + UI.wordmark('wordmark-sm') + "<h1>" + (st.tab === 'admins' && FB.Adm.canManage() ? _t("👑 Панель главного админа") : _t("Админ-панель")) + "</h1>" + _t("<span class=\"adm-tools\"><button class=\"btn btn-ghost btn-small\" type=\"button\" data-a=\"csv\"{0}>Скачать таблицу", [(list.length ? '' : ' disabled')]) + "</button><button class=\"btn btn-yellow btn-small\" type=\"button\" data-a=\"home\">" + _t("На сайт") + _t("</button></span></header><section class=\"adm-stats\" aria-label=\"Итого\">") + stat(list.length, UI.plural(list.length, 'игра', 'игры', 'игр'), _t("всего")) + stat(lastWeek, UI.plural(lastWeek, 'игра', 'игры', 'игр'), _t("за 7 дней")) + stat(pl.length, UI.plural(pl.length, 'игрок', 'игрока', 'игроков'), _t("разных ников")) + stat(joins, UI.plural(joins, 'вход', 'входа', 'входов'), _t("по коду")) + "<div class=\"adm-stat\">" + _t("<b class=\"sm\">{0}</b><span>любимый режим</span>", [esc(fav)]) + "</div></section><nav class=\"adm-tabs\" role=\"tablist\">" + (FB.Adm.canManage() ? '<button type="button" role="tab" aria-selected="' + (st.tab === 'admins') + '" data-tab="admins">' + _t("👑 Главный админ") + '</button>' : '') + _t("<button type=\"button\" role=\"tab\" aria-selected=\"{0}\" data-tab=\"games\">Игры", [(st.tab === 'games')]) + "</button>" + _t("<button type=\"button\" role=\"tab\" aria-selected=\"{0}\" data-tab=\"players\">Игроки", [(st.tab === 'players')]) + "</button>" + "</nav>" + (st.tab === 'admins' && FB.Adm.canManage() ? '' : "<div class=\"adm-filter\">" + _t("<input type=\"search\" id=\"admQ\" placeholder=\"{0}\" value=\"{1}\" aria-label=\"Поиск\">{2}", [(st.tab === 'games' ? _t("Поиск по нику или теме") : _t("Поиск по нику")), esc(st.q), (st.tab === 'games' ? _t("<select id=\"admMode\" aria-label=\"Режим\"><option value=\"\">") + _t("Все режимы") + "</option>" + ['screen', 'kahoot', 'blooket', 'traitor'].map(function (k) { return '<option value="' + k + '"' + (st.mode === k ? ' selected' : '') + '>' + MODES[k] + '</option>'; }).join('') + "</select>" : '')]) + "</div>") + "<main class=\"adm-body\" id=\"admBody\">" + (st.tab === 'admins' && FB.Adm.canManage() ? adminsHtml() : st.tab === 'games' ? gamesHtml(list) : playersHtml(pl)) + "</main><footer class=\"adm-foot\"><p>" + _t("Здесь видны игры, созданные на этом компьютере. Записываются ники, время входа и счёт — без IP-адресов и местоположения. Данные хранятся только в этом браузере.") + "</p><span>" + _t("<button class=\"adm-link danger\" type=\"button\" data-a=\"clear\"{0}>Очистить историю", [(list.length ? '' : ' disabled')]) + "</button></span></footer></div>");
     bind();
   }
   function stat(n, unit, sub) { return '<div class="adm-stat"><b>' + n + '</b><span>' + unit + ' ' + sub + '</span></div>'; }
@@ -293,6 +303,13 @@
         });
         return;
       }
+      if ((t = e.target.closest('[data-srm]'))) {
+        var sid = t.getAttribute('data-srm'), snm = t.getAttribute('data-nm');
+        UI.confirm(_t("Убрать главного админа «{0}»? Его код перестанет работать.", [snm]), _t("Убрать")).then(function (ok) {
+          if (ok) FB.Adm.removeSuper(sid).then(function () { UI.toast(_t("Главный админ убран")); render(); }, function () { UI.toast(_t("Нет связи — попробуйте ещё раз")); });
+        });
+        return;
+      }
       if ((t = e.target.closest('[data-unban]'))) { FB.Adm.unban(t.getAttribute('data-unban')).then(function () { render(); }); return; }
       if (!(t = e.target.closest('[data-a]'))) return;
       switch (t.getAttribute('data-a')) {
@@ -304,11 +321,16 @@
           break;
       }
     });
-    var pf = UI.$('#promoForm');
-    if (pf) pf.addEventListener('submit', function (e) {
+    var sf = UI.$('#superForm');
+    if (sf) sf.addEventListener('submit', function (e) {
       e.preventDefault();
-      var v = UI.$('#promoNew').value;
-      FB.Adm.setPromo(v).then(function () { UI.toast(_t("Промокод сохранён")); render(); }, function (er) { UI.toast(er && er.message === 'short' ? _t("Промокод — хотя бы 6 букв или цифр") : _t("Нет связи — попробуйте ещё раз")); });
+      var nm = UI.$('#superName').value.trim();
+      if (!nm) { UI.$('#superName').focus(); return; }
+      sf.querySelector('button').disabled = true;
+      FB.Adm.addSuper(nm).then(function (code) {
+        render();
+        UI.confirm(_t("Код главного админа «{0}»: {1}. Передайте его только этому человеку — он вводит код в «Настройках». Код всегда виден здесь, в списке.", [nm, code]), _t("Понятно"));
+      }, function () { sf.querySelector('button').disabled = false; UI.toast(_t("Нет связи — попробуйте ещё раз")); });
     });
     var q = UI.$('#admQ');
     if (q) q.addEventListener('input', function () { st.q = q.value; rerender(); });
