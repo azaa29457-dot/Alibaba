@@ -1432,7 +1432,7 @@
     if (view.phase === 'end') { if (mine.place === 1) { FX.play('win'); FX.confetti({ count: 150, rain: true }); } return; }
     if (lastBSt === 'q' && ['chest', 'cast', 'btarget', 'breveal'].indexOf(mine.st) >= 0) { bkStreak++; phFlash('good'); if (bkStreak >= 3) setTimeout(function () { phStreak(bkStreak); }, 250); }
     if (mine.st === 'wrong') { bkStreak = 0; phFlash('bad'); }
-    if (mine.st === 'catch' && r.kg > 0) setTimeout(function () { phFloat('+' + r.kg + ' ' + _t("кг"), 'good'); }, 1200);
+    if (mine.st === 'catch' && r.kg > 0) setTimeout(function () { phFloat('+' + r.kg + ' ' + _t("кг"), 'good'); }, 900);
     if (mine.st === 'reveal' && r.delta) setTimeout(function () { phFloat((r.delta > 0 ? '+' : '−') + Math.abs(r.delta), r.delta > 0 ? 'good' : 'bad'); }, 500);
     if (mine.st === 'reveal' && r.delta > 0 && view.game === 'gold') FX.burst('img/bk/coin.webp', { count: 18, y: innerHeight * 0.4 });
     switch (mine.st) {
