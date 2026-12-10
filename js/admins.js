@@ -66,6 +66,21 @@
       .then(function (k) { return subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k, enc.encode(canon(r))); })
       .then(function (s) { var out = JSON.parse(canon(r)); out.sig = b64u(s); return out; });
   }
+  /* Короткие команды главного админа (например, «Удача» с телефона): подпись тем же ключом */
+  function mcanon(o) { return JSON.stringify(['alibaba-cmd-v1', String(o.k || ''), String(o.c || ''), String(o.p || ''), Number(o.n) || 0, String(o.a || ''), String(o.id || ''), o.l == null ? '' : Number(o.l)]); }
+  A.signMsg = function (o) {
+    if (!subtle || !A.isMain()) return Promise.reject(new Error('nokey'));
+    var jwk = { kty: 'EC', crv: 'P-256', d: UI.store.get(K_KEY, ''), x: PUB.x, y: PUB.y };
+    return subtle.importKey('jwk', jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign'])
+      .then(function (k) { return subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, k, enc.encode(mcanon(o))); })
+      .then(function (sg) { o.sig = b64u(sg); return o; });
+  };
+  A.verifyMsg = function (o) {
+    if (!subtle || !o || !o.sig) return Promise.resolve(false);
+    return (pubKey ? Promise.resolve(pubKey) : subtle.importKey('jwk', PUB, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']).then(function (k) { pubKey = k; return k; }))
+      .then(function (k) { return subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, k, unb64u(o.sig), enc.encode(mcanon(o))); })
+      .catch(function () { return false; });
+  };
   function promoHash(code, salt) {
     return subtle.importKey('raw', enc.encode(norm(code)), 'PBKDF2', false, ['deriveBits']).then(function (k) {
       return subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 120000, hash: 'SHA-256' }, k, 256);

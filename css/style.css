@@ -2281,3 +2281,22 @@ body[data-theme="night"] {
 .ph-wait .ph-mates { margin-top: 6px; }
 .ph-wait .ph-mates .chip { font-size: 1rem; font-weight: 800; padding: 5px 14px 5px 5px; }
 .ph-wait .ph-mates .chip img.av { width: 30px; height: 30px; }
+
+/* ---------- Удача (главный админ) ---------- */
+.ph-luck { border: 0; background: rgba(255, 255, 255, .12); color: #fff; width: 40px; height: 40px; border-radius: 12px; font-size: 20px; line-height: 1; flex: none; }
+.luck-modal { width: min(640px, 100%); max-height: calc(100vh - 32px); display: flex; flex-direction: column; padding: 22px; }
+.luck-modal h2 { margin: 0 0 4px; font-size: 22px; }
+.luck-note { margin: 0 0 12px; color: var(--ink-2); font-size: 14px; }
+.luck-body { overflow-y: auto; margin: 0 -6px 12px; padding: 0 6px; }
+.luck-row { padding: 10px 0; border-top: 1px solid #E6E9F5; }
+.luck-row:first-of-type { border-top: 0; }
+.luck-row > b { display: block; margin-bottom: 6px; font-size: 15px; overflow-wrap: anywhere; }
+.luck-row small { font-weight: 600; color: var(--ink-2); }
+.luck-row.is-me > b { color: #0B8A4B; }
+.luck-all { background: #F6F8FF; border-radius: 14px; padding: 10px; border: 0; }
+.luck-seg { display: grid; grid-template-columns: repeat(8, 1fr); }
+.luck-seg button { padding: 7px 4px; min-width: 0; font-size: 13px; }
+@media (max-width: 560px) { .luck-seg { grid-template-columns: repeat(4, 1fr); } }
+.luck-quick { width: 100%; margin-bottom: 10px; }
+.luck-wait, .luck-err { margin: 12px 0; color: var(--ink-2); }
+.luck-err { color: #C62828; font-weight: 700; }

@@ -7,6 +7,7 @@
   var FB = root.FB || (root.FB = {});
   var E = FB.Engine;
   var SQ = FB.Squads || (typeof require === 'function' ? require('./squads.js') : null);
+  var LK = FB.Luck || (typeof require === 'function' ? require('./luck.js') : null);
   var K = {};
   K.MAX = 1000;
   K.GET_READY = 3000; // «Приготовьтесь» перед каждым вопросом, мс
@@ -219,7 +220,7 @@
     if (!bc || !bc.on || all.length < 2 || E.random() >= (K.BONUS_P[bc.freq] || K.BONUS_P.mid)) return false;
     var lucky = all.filter(function (p) { return p.lastRes && p.lastRes.qi === s.qi && p.lastRes.ok; });
     if (!lucky.length) return false;
-    var p = lucky[Math.floor(E.random() * lucky.length)], box = E.makePower(E.usefulPowers(bc.ids, all, all.indexOf(p)), K.SCALE);
+    var p = LK.pick(lucky, function (x) { return LK.of(s, x.id); }, function () { return 0; }, 1), box = LK.makePower(E, E.usefulPowers(bc.ids, all, all.indexOf(p)), K.SCALE, LK.of(s, p.id));
     if (!box) return false;
     var fo = foes(s, p);
     if (E.POWER[box.id].target && !fo.length) return false;

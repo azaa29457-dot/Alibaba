@@ -48,6 +48,41 @@
     if (!s) return;
     UI.store.set('alibaba.host', { t: Date.now(), s: s });
     if (FB.Log) FB.Log.touch(s); // журнал игр для админ-панели
+    if (luckHost && FB.Luck && FB.Luck.isOpen()) FB.Luck.update(FB.Luck.roster(s));
+  }
+
+  /* ---------- Удача (только главный админ): клавиша L на компьютере или 🍀 на телефоне главного админа ---------- */
+  var luckHost = false;
+  function luckGame() { return !!s && (s.kind === 'kahoot' || s.kind === 'blooket') && !!FB.Luck; }
+  function luckSend() {
+    var list = FB.Luck.roster(s);
+    if (luckHost && FB.Luck.isOpen()) FB.Luck.update(list);
+    Object.keys(s.luckAdm || {}).forEach(function (id) { if (s.players[id] && net) net.sendTo(id, { t: 'luckl', to: id, list: list }); });
+  }
+  function openLuck() {
+    if (!luckGame() || !FB.Adm || !FB.Adm.isMain()) return;
+    luckHost = true;
+    FB.Luck.open({
+      set: function (id, l) { FB.Luck.set(s, id, l); save(); luckSend(); },
+      all: function (l) { FB.Luck.all(s, l); save(); luckSend(); }
+    }, FB.Luck.roster(s));
+  }
+  function luckMsg(pid, m) { // команда с телефона главного админа — проверяем подпись его ключом
+    var lm = { k: 'luck', c: m.c, p: m.p, n: Number(m.n) || 0, a: String(m.a || ''), id: String(m.id || ''), l: m.l == null ? null : Number(m.l), sig: String(m.sig || '') };
+    FB.Adm.verifyMsg(lm).then(function (ok) {
+      if (!s || !s.players[pid] || !luckGame()) return;
+      var last = (s.luckN || {})[pid] || 0;
+      if (!ok || String(lm.c) !== String(s.id) || lm.p !== pid || lm.n <= last) {
+        if (net) net.sendTo(pid, { t: 'luckl', to: pid, err: ok ? 'old' : 'sig' });
+        return;
+      }
+      s.luckN = s.luckN || {}; s.luckN[pid] = lm.n;
+      s.luckAdm = s.luckAdm || {}; s.luckAdm[pid] = 1;
+      if (lm.a === 'set') FB.Luck.set(s, lm.id, lm.l);
+      else if (lm.a === 'all') FB.Luck.all(s, lm.l);
+      else if (lm.a === 'quick') { FB.Luck.all(s, 0.1, pid); FB.Luck.set(s, pid, 1000); }
+      save(); luckSend();
+    });
   }
 
   /* ---------- Запуск ---------- */
@@ -84,6 +119,8 @@
     begin(true);
   };
   H.stop = function () {
+    if (FB.Luck) FB.Luck.close();
+    luckHost = false;
     if (FB.Log) FB.Log.flush();
     timers.forEach(function (t) { clearInterval(t); });
     timers = [];
@@ -249,6 +286,7 @@
           if (!H.act(sa) && sa.why) net.sendTo(pid, { t: 'terr', to: pid, why: sa.why });
         }
         break;
+      case 'luck': if (p && luckGame() && FB.Adm && FB.Adm.verifyMsg) luckMsg(pid, m); break;
       case 'pick': if (p) H.act({ type: 'pick', tile: Number(m.tile), team: p.team }); break;
       case 'vote': H.act({ type: 'vote', pid: pid, opt: Number(m.opt) }); break;
       case 'answer': H.act({ type: 'answer', pid: pid, opt: Number(m.opt) }); break;
@@ -488,6 +526,7 @@
     var k = e.key;
     if (k === 'f' || k === 'F' || k === 'а' || k === 'А') { toggleFull(); return; }
     if (k === 'm' || k === 'M' || k === 'ь' || k === 'Ь') { toggleSound(); return; }
+    if ((k === 'l' || k === 'L' || k === 'д' || k === 'Д') && luckGame() && FB.Adm && FB.Adm.isMain()) { openLuck(); e.preventDefault(); return; }
     if (s.kind === 'traitor' || s.kind === 'blooket') return;
     if (s.kind === 'kahoot') {
       if ((k === ' ' || k === 'Enter') && (s.phase === 'res' || s.phase === 'board' || s.phase === 'get' || s.phase === 'bonus')) { H.act({ type: 'next' }); e.preventDefault(); }

@@ -11,6 +11,7 @@
   var FB = root.FB || (root.FB = {});
   var E = FB.Engine;
   var SQ = FB.Squads || (typeof require === 'function' ? require('./squads.js') : null);
+  var LK = FB.Luck || (typeof require === 'function' ? require('./luck.js') : null);
   var B = {};
 
   B.GAMES = {
@@ -52,13 +53,6 @@
 
   function rnd(n) { return Math.floor(E.random() * n); }
   function rint(a, b) { return a + rnd(b - a + 1); }
-  function pickW(list, wf) {
-    var sum = 0;
-    list.forEach(function (x) { sum += wf(x); });
-    var r = E.random() * sum;
-    for (var i = 0; i < list.length; i++) { r -= wf(list[i]); if (r < 0) return list[i]; }
-    return list[list.length - 1];
-  }
 
   /* ---------- Сундуки ---------- */
   // [вид, число, вес]: add — +N, pct — +N%, mul — ×N, lose — −N%, none — пусто, steal — украсть %, swap — обмен, hack — взлом
@@ -71,13 +65,13 @@
   };
   var STEAL_PCT = [10, 20, 25, 30, 40, 50];
   // score — сколько у игрока сейчас: пока у него 0, проценты, умножение и потери ничего бы не дали — их нет в сундуках
-  B.rollBox = function (game, score) {
+  B.rollBox = function (game, score, luck) {
     var pool = BOXES[game].filter(function (e) { return score > 0 || ['pct', 'mul', 'lose'].indexOf(e[0]) < 0; }), out = [];
     while (out.length < 3 && pool.length) {
-      var x = pickW(pool, function (e) { return e[2]; });
+      var x = LK.pick(pool, function (e) { return e[2]; }, LK.boxG, luck);
       pool.splice(pool.indexOf(x), 1);
       var it = { k: x[0], n: x[1] };
-      if (it.k === 'steal') it.n = STEAL_PCT[rnd(STEAL_PCT.length)];
+      if (it.k === 'steal') it.n = LK.pick(STEAL_PCT, function () { return 1; }, function (v) { return STEAL_PCT.indexOf(v) / (STEAL_PCT.length - 1) * 2 - 1; }, luck);
       out.push(it);
     }
     return out;
@@ -161,9 +155,9 @@
   B.FISH_BY = {};
   B.FISH.forEach(function (f) { B.FISH_BY[f.id] = f; });
   B.TIERS = [_t("мусор"), _t("обычная"), _t("необычная"), _t("редкая"), _t("эпическая"), _t("легендарная")];
-  B.rollFish = function (lure) {
+  B.rollFish = function (lure, luck) {
     var L = Math.max(0, Math.min(B.LURE_MAX, lure | 0));
-    return pickW(B.FISH, function (f) { return f.w[L]; });
+    return LK.pick(B.FISH, function (f) { return f.w[L]; }, LK.fishG, luck);
   };
 
   /* ---------- Создание ---------- */
@@ -414,7 +408,7 @@
             p.right++;
             if (rollBonus(s, p, now, ev, touched)) { ev.push({ type: 'bright' }); return true; }
             if (s.game === 'fish') setSt(p, 'cast');
-            else { p.box = { items: B.rollBox(s.game, wal(s, p).score), pick: null }; setSt(p, 'chest'); }
+            else { p.box = { items: B.rollBox(s.game, wal(s, p).score, LK.of(s, p.id)), pick: null }; setSt(p, 'chest'); }
             ev.push({ type: 'bright' });
           } else {
             p.wrong++;
@@ -513,7 +507,7 @@
         }
         case 'cast': {
           if (!mine('cast')) return false;
-          var f = B.rollFish(p.lure), res = { k: 'fish', id: f.id, delta: 0 };
+          var f = B.rollFish(p.lure, LK.of(s, p.id)), res = { k: 'fish', id: f.id, delta: 0 };
           if (f.special === 'lure') {
             if (p.lure < B.LURE_MAX) p.lure++;
             res.lure = p.lure;
@@ -522,7 +516,7 @@
             feed(s, now, { k: 'frenzy', a: who(p), img: 'frenzy', txt: _t("Клёв! 20 секунд все ловят вдвое больше") });
             ev.push({ type: 'bfrenzy' });
           } else {
-            var kg = rint(f.min, f.max), x2 = now < (s.frenzy || 0);
+            var kg = LK.rint(f.min, f.max, LK.of(s, p.id)), x2 = now < (s.frenzy || 0);
             if (x2) kg *= 2;
             res.kg = kg; res.x2 = x2;
             gain(s, p, kg);
