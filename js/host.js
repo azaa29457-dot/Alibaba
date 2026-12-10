@@ -54,21 +54,40 @@
   /* ---------- Удача (только главный админ): клавиша L на компьютере или 🍀 на телефоне главного админа ---------- */
   var luckHost = false;
   function luckGame() { return !!s && (s.kind === 'kahoot' || s.kind === 'blooket') && !!FB.Luck; }
-  function luckSend() {
-    var list = FB.Luck.roster(s);
-    if (luckHost && FB.Luck.isOpen()) FB.Luck.update(list);
-    Object.keys(s.luckAdm || {}).forEach(function (id) { if (s.players[id] && net) net.sendTo(id, { t: 'luckl', to: id, list: list }); });
+  function luckData() { return FB.Luck.roster(s, G()); }
+  function luckSend(errTo, err) {
+    var d = luckData();
+    if (luckHost && FB.Luck.isOpen()) FB.Luck.update(d);
+    Object.keys(s.luckAdm || {}).forEach(function (id) {
+      if (s.players[id] && net) net.sendTo(id, { t: 'luckl', to: id, list: d.list, fish: d.fish, unit: d.unit, err: id === errTo ? err : undefined });
+    });
+  }
+  function luckRun(actor, a, id, l, me) { // команда админа: удача, очки, щит, монстр, замок владельца
+    var r = FB.Luck.cmd(s, G(), actor, a, id, l, me, Date.now());
+    if (r === true) {
+      save();
+      if (a === 'pts') { // очки видны всем — разослать
+        dirty = true;
+        if (personal()) sendMe(Object.keys(s.players));
+        flush(); render();
+      }
+    }
+    return r;
   }
   function openLuck() {
     if (!luckGame() || !FB.Adm || !FB.Adm.canManage()) return;
     luckHost = true;
+    var actor = FB.Adm.isMain() ? 'main' : 'super';
     FB.Luck.open({
-      set: function (id, l) { FB.Luck.set(s, id, l); save(); luckSend(); },
-      all: function (l) { FB.Luck.all(s, l); save(); luckSend(); }
-    }, FB.Luck.roster(s));
+      main: actor === 'main',
+      cmd: function (a, id, l) {
+        if (luckRun(actor, a, id, l, null) === 'lock') UI.toast(_t("Этого игрока настроил владелец сайта — менять нельзя"));
+        luckSend();
+      }
+    }, luckData());
   }
   function luckMsg(pid, m) { // команда с телефона главного админа — проверяем подпись его ключом
-    var lm = { k: 'luck', c: m.c, p: m.p, n: Number(m.n) || 0, a: String(m.a || ''), id: String(m.id || ''), l: m.l == null ? null : Number(m.l), sig: String(m.sig || '') };
+    var lm = { k: 'luck', c: m.c, p: m.p, n: Number(m.n) || 0, a: String(m.a || ''), id: String(m.id || ''), l: m.l == null ? null : Number(m.l), by: String(m.by || ''), sig: String(m.sig || '') };
     FB.Adm.verifyMsg(lm).then(function (ok) {
       if (!s || !s.players[pid] || !luckGame()) return;
       var last = (s.luckN || {})[pid] || 0;
@@ -78,10 +97,8 @@
       }
       s.luckN = s.luckN || {}; s.luckN[pid] = lm.n;
       s.luckAdm = s.luckAdm || {}; s.luckAdm[pid] = 1;
-      if (lm.a === 'set') FB.Luck.set(s, lm.id, lm.l);
-      else if (lm.a === 'all') FB.Luck.all(s, lm.l);
-      else if (lm.a === 'quick') { FB.Luck.all(s, 0.1, pid); FB.Luck.set(s, pid, 1000); }
-      save(); luckSend();
+      var r = lm.a === 'get' ? null : luckRun(lm.by ? 'super' : 'main', lm.a, lm.id, lm.l, pid);
+      luckSend(pid, r === 'lock' ? 'lock' : undefined);
     });
   }
 

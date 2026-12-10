@@ -2303,3 +2303,12 @@ body[data-theme="night"] {
 .luck-quick { width: 100%; margin-bottom: 10px; }
 .luck-wait, .luck-err { margin: 12px 0; color: var(--ink-2); }
 .luck-err { color: #C62828; font-weight: 700; }
+.luck-acts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.luck-acts button { border: 0; border-radius: 10px; padding: 7px 10px; font: inherit; font-size: 13px; font-weight: 800; background: #EEF1FF; color: var(--ink, #1B1340); cursor: pointer; }
+.luck-acts button.on { background: #1B1340; color: #fff; }
+.luck-acts button.luck-x { background: #FFE9E9; color: #B3261E; }
+.luck-acts button:disabled, .luck-seg button:disabled { opacity: .4; cursor: not-allowed; }
+.luck-sc { font-weight: 800; color: var(--ink-2); font-size: 13px; }
+.luck-tag { font-size: 13px; }
+.luck-lock { font-size: 12px; font-weight: 800; color: #7A4B00; background: #FFF1CC; border-radius: 8px; padding: 1px 6px; }
+.luck-row.is-locked > b { color: var(--ink-2); }

@@ -229,7 +229,10 @@
     }
     if (m.t === 'luckl') { // «Удача»: список игроков и их удача (только для главного админа)
       if (m.to && m.to !== pid) return;
-      if (FB.Luck) FB.Luck.update(m.err ? luckErr(m.err === 'sig' ? _t("Компьютер не принял подпись главного админа") : _t("Команда устарела — попробуй ещё раз")) : m.list);
+      if (!FB.Luck) return;
+      if (m.err === 'lock') UI.toast(_t("Этого игрока настроил владелец сайта — менять нельзя"));
+      if (m.err && m.err !== 'lock') FB.Luck.update(luckErr(m.err === 'sig' ? _t("Компьютер не принял подпись главного админа") : _t("Команда устарела — попробуй ещё раз")));
+      else if (m.list) FB.Luck.update({ list: m.list, fish: !!m.fish, unit: m.unit || '' });
       return;
     }
     if (m.t === 'acok') { // организатор нажал «Понятно» — снимаем блокировку
@@ -708,7 +711,7 @@
 
   /* ---------- Удача (главный админ): команды подписаны его ключом, компьютер организатора их проверяет ---------- */
   var luckN = 0;
-  function luckErr(t) { var a = []; a.err = t; return a; }
+  function luckErr(t) { return { err: t }; }
   function luckCmd(a, id, l) {
     if (!net || !view || !FB.Adm || !FB.Adm.signMsg) return;
     luckN = Math.max(Date.now(), luckN + 1);
@@ -718,12 +721,7 @@
   }
   function luckOpen() {
     if (!view || (view.kind !== 'kahoot' && view.kind !== 'blooket')) return;
-    FB.Luck.open({
-      me: pid,
-      set: function (id, l) { luckCmd('set', id, l); },
-      all: function (l) { luckCmd('all', '', l); },
-      quick: function () { luckCmd('quick'); }
-    }, null);
+    FB.Luck.open({ me: pid, main: !!(FB.Adm && FB.Adm.isMain()), cmd: function (a, id, l) { luckCmd(a, id, a === 'quick' ? null : l); } }, null);
     luckCmd('get');
   }
 
