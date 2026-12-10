@@ -35,7 +35,15 @@ FB.addSubject({
         [2, 'Which letters share the same sound as the letter «b»?', 'c, d, e', 'f, l, m', 'a, h, j', 'i, y, r'],
         [2, 'Which letter has the same sound as «a» in the alphabet?', 'k', 'e', 'i', 'r'],
         [2, 'Which letter does NOT rhyme with «me»?', 'f', 'b', 't', 'v'],
-        [1, 'Which country is in Europe?', 'Greece', 'Egypt', 'Mexico', 'China']
+        [1, 'Which country is in Europe?', 'Greece', 'Egypt', 'Mexico', 'China'],
+        [1, 'What\'s your ___? — I\'m Kazakh.', 'nationality', 'address', 'surname', 'age'],
+        [1, 'My ___ is Akhmetov. My first name is Daniyar.', 'surname', 'address', 'birthday', 'country'],
+        [1, 'Where are you from? — I\'m from ___.', 'Kazakhstan', 'Kazakh', 'fourteen', 'student'],
+        [1, 'Which word is a nationality?', 'Spanish', 'Spain', 'Madrid', 'Europe'],
+        [1, 'How old are you? — I\'m ___.', 'thirteen', 'Turkish', 'teacher', 'at home'],
+        [2, 'Which is a correct date of birth?', '12th May', '12 Mays', 'May twelve of', 'the May 12'],
+        [1, 'What\'s your phone ___? — It\'s 8 701 555 2233.', 'number', 'name', 'street', 'code word'],
+        [2, 'My email ___ is daniyar@mail.kz.', 'address', 'letter', 'number', 'page']
       ]
     },
     {
@@ -58,7 +66,15 @@ FB.addSubject({
         [2, 'In «She\'s got a dog» the \'s means…', 'has', 'is', 'was', 'does'],
         [2, 'In «She\'s sixteen» the \'s means…', 'is', 'has', 'was', 'does'],
         [3, 'Which sentence is correct?', 'They\'ve got a big house.', 'They\'s got a big house.', 'They has got a big house.', 'They haven\'t a got house.'],
-        [3, 'Choose the correct sentence.', 'My sister isn\'t at home.', 'My sister aren\'t at home.', 'My sister not is at home.', 'My sister hasn\'t at home.']
+        [3, 'Choose the correct sentence.', 'My sister isn\'t at home.', 'My sister aren\'t at home.', 'My sister not is at home.', 'My sister hasn\'t at home.'],
+        [1, 'My parents ___ teachers.', 'are', 'is', 'am', 'be'],
+        [1, 'I ___ got a brother and a sister.', 'have', 'has', 'am', 'is'],
+        [1, 'She ___ got blue eyes.', 'has', 'have', 'is', 'are'],
+        [1, '___ you got a pet? — Yes, I have.', 'Have', 'Has', 'Are', 'Do'],
+        [2, 'My cat ___ got a long tail.', 'has', 'have', 'is', 'are'],
+        [1, 'We ___ in class 7B.', 'are', 'is', 'am', 'has'],
+        [2, 'They ___ got a car. They walk everywhere.', 'haven\'t', 'hasn\'t', 'aren\'t', 'isn\'t'],
+        [2, '___ your brother at school today? — No, he isn\'t.', 'Is', 'Has', 'Are', 'Does']
       ]
     },
     {
@@ -81,7 +97,15 @@ FB.addSubject({
         [2, 'Which word goes with «play»?', 'basketball', 'a horse', 'Spanish', 'a bike'],
         [2, 'Which word goes with «speak»?', 'Chinese', 'the drums', 'tennis', 'a bike'],
         [3, 'Which sentence is correct?', 'He can play the guitar.', 'He can plays the guitar.', 'He cans play the guitar.', 'He can to play the guitar.'],
-        [3, 'Which sentence is NOT about ability?', 'Can I open the window?', 'Can you skate?', 'I can\'t swim.', 'She can speak Spanish.']
+        [3, 'Which sentence is NOT about ability?', 'Can I open the window?', 'Can you skate?', 'I can\'t swim.', 'She can speak Spanish.'],
+        [1, 'I ___ swim very well. I\'m in the school team.', 'can', 'can\'t', 'cans', 'am'],
+        [1, '___ I open the window? — Yes, of course.', 'Can', 'Do', 'Am', 'Have'],
+        [2, 'My grandma can\'t ___ a computer.', 'use', 'uses', 'using', 'to use'],
+        [1, 'Can you ride a bike? — No, I ___.', 'can\'t', 'don\'t', 'haven\'t', 'am not'],
+        [2, 'Polite answer to «Can I borrow your pen?»:', 'Sure, here you are.', 'No, you are.', 'Yes, I borrow.', 'I can pen.'],
+        [2, 'Which question asks if you are allowed?', 'May I come in?', 'Can you cook?', 'Can he dance?', 'Can birds fly?'],
+        [1, 'She can speak three ___.', 'languages', 'countries', 'nationals', 'speakings'],
+        [2, 'Sorry, you ___ use your phone in the lesson.', 'can\'t', 'don\'t', 'aren\'t', 'haven\'t']
       ]
     },
     {
@@ -104,7 +128,15 @@ FB.addSubject({
         [1, 'You use it to remove pencil mistakes.', 'an eraser', 'a ruler', 'a bin', 'a shelf'],
         [1, 'You use it to draw straight lines.', 'a ruler', 'a sharpener', 'a cupboard', 'an eraser'],
         [2, 'You put rubbish in it.', 'a bin', 'a desk', 'a shelf', 'a calculator'],
-        [2, 'You use it to do sums in maths.', 'a calculator', 'a blackboard', 'a pencil case', 'a schoolbag']
+        [2, 'You use it to do sums in maths.', 'a calculator', 'a blackboard', 'a pencil case', 'a schoolbag'],
+        [1, '___ books on the desk are mine.', 'These', 'This', 'That', 'It'],
+        [1, 'Look at ___ bird over there in the tree!', 'that', 'these', 'those', 'this\'s'],
+        [1, 'I\'ve got ___ umbrella.', 'an', 'a', 'the', 'some'],
+        [1, 'She\'s ___ doctor.', 'a', 'an', 'the', '–'],
+        [2, 'I\'ve got a dog and a cat. ___ dog is black.', 'The', 'A', 'An', '–'],
+        [2, 'Are ___ your shoes over there by the door?', 'those', 'this', 'that', 'these\'s'],
+        [1, '___ apple a day is good for you.', 'An', 'A', 'The', 'This'],
+        [2, 'What\'s ___ in my hand? — It\'s a key.', 'this', 'these', 'those', 'they']
       ]
     },
     {
@@ -127,7 +159,15 @@ FB.addSubject({
         [2, 'Which phrase is correct?', 'the children\'s school', 'the childrens\' school', 'the childrens school', 'the children school'],
         [2, 'Harry is Tom\'s son. So Tom is Harry\'s…', 'father', 'son', 'uncle', 'cousin'],
         [3, 'Your mother\'s uncle is your…', 'great-uncle', 'stepuncle', 'uncle-in-law', 'cousin'],
-        [1, '___ she got two cousins?', 'Has', 'Have', 'Is', 'Does']
+        [1, '___ she got two cousins?', 'Has', 'Have', 'Is', 'Does'],
+        [1, 'My mum\'s sister is my ___.', 'aunt', 'niece', 'cousin', 'uncle'],
+        [1, 'My uncle\'s son is my ___.', 'cousin', 'nephew', 'brother', 'grandson'],
+        [1, 'My father\'s father is my ___.', 'grandfather', 'uncle', 'nephew', 'stepfather'],
+        [2, 'My sister\'s daughter is my ___.', 'niece', 'aunt', 'cousin', 'granddaughter'],
+        [2, 'My brother\'s son is my ___.', 'nephew', 'niece', 'uncle', 'cousin'],
+        [2, 'My mum\'s new husband is my ___.', 'stepfather', 'grandfather', 'uncle', 'nephew'],
+        [1, 'Which word is female?', 'wife', 'husband', 'son', 'uncle'],
+        [2, 'My parents\' parents are my ___.', 'grandparents', 'cousins', 'stepparents', 'relatives\' kids']
       ]
     },
     {
@@ -150,7 +190,15 @@ FB.addSubject({
         [3, 'Which sentence is correct?', 'My cousin lives in London.', 'My cousin live in London.', 'My cousin living in London.', 'My cousin lives at London.'],
         [3, 'Choose the correct sentence.', 'Tom and Jake play football.', 'Tom and Jake plays football.', 'Tom and Jake is play football.', 'Tom and Jake playes football.'],
         [2, 'In the text about the TV comedy, where does Penny work?', 'in a restaurant', 'at a university', 'in a hospital', 'in a shop'],
-        [2, 'In the same text, Leonard and Sheldon are…', 'scientists', 'teachers', 'doctors', 'waiters']
+        [2, 'In the same text, Leonard and Sheldon are…', 'scientists', 'teachers', 'doctors', 'waiters'],
+        [1, 'My brother ___ football every Saturday.', 'plays', 'play', 'playing', 'is play'],
+        [1, 'We ___ in a flat in the city centre.', 'live', 'lives', 'living', 'is live'],
+        [1, 'She ___ TV after dinner.', 'watches', 'watchs', 'watch', 'watching'],
+        [2, 'My dad ___ to work by bus.', 'goes', 'gos', 'go', 'going'],
+        [2, 'The baby ___ a lot at night.', 'cries', 'crys', 'cry', 'cryes'],
+        [1, 'I ___ my homework in the evening.', 'do', 'does', 'doing', 'dos'],
+        [2, 'Water ___ at 100°C.', 'boils', 'boil', 'boiling', 'is boil'],
+        [2, 'Our teacher ___ three languages.', 'speaks', 'speak', 'speaking', 'is speak']
       ]
     },
     {
@@ -173,7 +221,15 @@ FB.addSubject({
         [3, '«My birthday is in ___.» Which word fits?', 'March', 'match', 'much', 'mash'],
         [2, 'In the text about the very big family, how many children have Sue and Noel got?', 'nineteen', 'nine', 'twelve', 'twenty-eight'],
         [2, 'In that text, what is Noel\'s job?', 'baker', 'teacher', 'driver', 'cook'],
-        [2, 'How does Noel take the children to school?', 'in a minibus', 'on foot', 'by train', 'by bike']
+        [2, 'How does Noel take the children to school?', 'in a minibus', 'on foot', 'by train', 'by bike'],
+        [1, 'How do you ___ your name? — A-I-G-E-R-I-M.', 'spell', 'say', 'write on', 'tell'],
+        [2, 'Which letter sounds like the word «you»?', 'U', 'Y', 'W', 'Q'],
+        [2, 'Which letter sounds like the word «see»?', 'C', 'S', 'Z', 'K'],
+        [2, 'In «knife», which letter is silent?', 'k', 'n', 'f', 'i'],
+        [2, '«Double L» means…', 'LL', 'L twice in different words', 'a big L', 'the letter W'],
+        [2, 'Which letter rhymes with «tea»?', 'B', 'A', 'I', 'O'],
+        [2, 'Which word has a silent «w»?', 'write', 'water', 'window', 'swim'],
+        [1, 'The last letter of the English alphabet is…', 'Z', 'Y', 'X', 'W']
       ]
     },
     {
@@ -196,7 +252,15 @@ FB.addSubject({
         [2, '«Do they wear jeans to school?» — «No, …»', 'they don\'t.', 'they doesn\'t.', 'they aren\'t.', 'they wear.'],
         [3, 'Which sentence is correct?', 'Tom doesn\'t like sitcoms.', 'Tom don\'t like sitcoms.', 'Tom doesn\'t likes sitcoms.', 'Tom not like sitcoms.'],
         [2, 'In the dialogue about the TV remote, which teams are playing?', 'Barcelona and Chelsea', 'Real Madrid and Chelsea', 'Barcelona and Arsenal', 'Chelsea and Liverpool'],
-        [2, 'In that dialogue, what does Jake want to watch?', 'a sitcom', 'the football', 'a film', 'the news']
+        [2, 'In that dialogue, what does Jake want to watch?', 'a sitcom', 'the football', 'a film', 'the news'],
+        [1, 'I ___ like coffee.', 'don\'t', 'doesn\'t', 'not', 'am not'],
+        [1, 'She ___ eat meat. She\'s a vegetarian.', 'doesn\'t', 'don\'t', 'isn\'t', 'not'],
+        [1, '___ you play the guitar?', 'Do', 'Does', 'Are', 'Is'],
+        [1, '___ your sister go to this school?', 'Does', 'Do', 'Is', 'Has'],
+        [2, 'Does he live near here? — No, he ___.', 'doesn\'t', 'don\'t', 'isn\'t', 'hasn\'t'],
+        [2, 'Where ___ your parents work?', 'do', 'does', 'are', 'is'],
+        [2, 'What time ___ the film start?', 'does', 'do', 'is', 'are'],
+        [2, 'My dog doesn\'t ___ cats.', 'like', 'likes', 'liking', 'to like']
       ]
     },
     {
@@ -219,7 +283,15 @@ FB.addSubject({
         [2, 'Which noun is always plural?', 'trousers', 'shirt', 'dress', 'jacket'],
         [2, 'Which noun has NO plural form?', 'homework', 'book', 'exam', 'lesson'],
         [3, 'Which sentence is correct?', 'My jeans are very old.', 'My jeans is very old.', 'My jean are very old.', 'My jeanses are old.'],
-        [3, 'Choose the correct sentence.', 'I need some information.', 'I need some informations.', 'I need an information.', 'I need informations.']
+        [3, 'Choose the correct sentence.', 'I need some information.', 'I need some informations.', 'I need an information.', 'I need informations.'],
+        [1, 'Plural of «child»:', 'children', 'childs', 'childes', 'childrens'],
+        [1, 'Plural of «box»:', 'boxes', 'boxs', 'boxies', 'box'],
+        [1, 'Plural of «baby»:', 'babies', 'babys', 'babyes', 'baby\'s'],
+        [2, 'Plural of «knife»:', 'knives', 'knifes', 'knifs', 'knivs'],
+        [2, 'Plural of «tooth»:', 'teeth', 'tooths', 'teeths', 'toothes'],
+        [2, 'Plural of «woman»:', 'women', 'womans', 'womens', 'woman'],
+        [2, 'Plural of «foot»:', 'feet', 'foots', 'feets', 'footes'],
+        [2, 'Plural of «potato»:', 'potatoes', 'potatos', 'potatys', 'potato\'s']
       ]
     },
     {
@@ -242,7 +314,15 @@ FB.addSubject({
         [2, 'According to the text, relationships between siblings often get better at about the age of…', '25', '15', '40', '18'],
         [2, 'One tip in the text: when your brother or sister uses your things…', 'learn to share', 'tell your parents', 'hide your things', 'get angry'],
         [2, 'Another tip: don\'t tell people your sibling\'s…', 'secrets', 'name', 'age', 'address'],
-        [3, '«Sibling» means…', 'a brother or sister', 'a cousin', 'a parent', 'a best friend']
+        [3, '«Sibling» means…', 'a brother or sister', 'a cousin', 'a parent', 'a best friend'],
+        [1, '«Siblings» are…', 'brothers and sisters', 'best friends', 'cousins', 'parents'],
+        [2, '«Rivalry» is when people…', 'compete with each other', 'help each other', 'live together', 'forget each other'],
+        [2, 'Twins are two children born…', 'at the same time', 'in the same town', 'in the same year', 'to the same school'],
+        [2, 'The oldest child in a family is the ___ child.', 'eldest', 'youngest', 'middle', 'only'],
+        [2, 'A child with no brothers or sisters is an ___ child.', 'only', 'alone', 'single', 'one'],
+        [1, 'If you «argue», you…', 'disagree angrily', 'laugh together', 'play a game', 'share things'],
+        [2, '«Jealous» means you want…', 'what someone else has', 'to be alone all day', 'to sleep a lot more', 'to eat much less food'],
+        [1, 'If you «get on well» with someone, you…', 'are friendly', 'never meet', 'fight a lot', 'don\'t talk']
       ]
     },
     {
@@ -265,7 +345,15 @@ FB.addSubject({
         [2, 'Speaking Strategy: when someone speaks to you, you should…', 'look at the person', 'look at your phone', 'look at the floor', 'close your eyes'],
         [2, 'Speaking Strategy: speak in a ___ voice.', 'loud, clear', 'quiet', 'fast, quiet', 'very low'],
         [2, 'In the dialogue at the party, what is Tom wearing?', 'a white T-shirt', 'a black jacket', 'a blue shirt', 'a red hat'],
-        [3, 'Which sentence is correct?', 'She\'s got blue eyes.', 'She\'s blue eyes.', 'She has got eyes blue.', 'She\'s got eyes of blue.']
+        [3, 'Which sentence is correct?', 'She\'s got blue eyes.', 'She\'s blue eyes.', 'She has got eyes blue.', 'She\'s got eyes of blue.'],
+        [1, 'What does she look like? — She\'s ___.', 'tall and slim', 'kind and funny', 'a teacher', 'from Almaty'],
+        [1, 'What\'s he like? — He\'s ___.', 'friendly', 'short', 'blond', 'bald'],
+        [1, 'She\'s got long ___ hair.', 'curly', 'tall', 'slim', 'beard'],
+        [2, 'A man with no hair on his head is…', 'bald', 'blond', 'curly', 'pale'],
+        [1, 'He\'s got a ___ and a moustache.', 'beard', 'fringe', 'freckle', 'plait'],
+        [2, 'Which word describes personality, not appearance?', 'shy', 'slim', 'dark', 'short'],
+        [2, 'Which word describes eyes?', 'brown', 'curly', 'straight', 'bald'],
+        [2, 'Opposite of «tall»:', 'short', 'slim', 'fat', 'small-eyed']
       ]
     },
     {
@@ -288,7 +376,15 @@ FB.addSubject({
         [2, 'Contractions like «I\'m» and «she\'s» are good in…', 'informal texts', 'formal letters', 'job forms', 'official reports'],
         [2, '«I\'ve got a dog» in full is…', 'I have got a dog', 'I am got a dog', 'I had got a dog', 'I have a got dog'],
         [2, 'A paragraph usually has two or more sentences about…', 'the same topic', 'different topics', 'one word', 'the title only'],
-        [2, 'In her profile, what is Lauren\'s ambition?', 'to be a vet', 'to be a doctor', 'to be a teacher', 'to be a singer']
+        [2, 'In her profile, what is Lauren\'s ambition?', 'to be a vet', 'to be a doctor', 'to be a teacher', 'to be a singer'],
+        [1, 'A personal profile tells readers about…', 'yourself', 'the weather', 'a film', 'a city'],
+        [2, 'Which is a good first line for a profile?', 'Hi! My name\'s Arman.', 'Dear Sir or Madam,', 'Yours faithfully,', 'Once upon a time…'],
+        [2, 'I like football ___ basketball.', 'and', 'but', 'because', 'or not'],
+        [2, 'I like pizza, ___ I don\'t like burgers.', 'but', 'and', 'also', 'so like'],
+        [2, 'Where does «also» usually go?', 'before the main verb', 'at the very end', 'before «I»', 'after a full stop only'],
+        [2, 'I love music. I ___ play the piano.', 'also', 'too also', 'and', 'but'],
+        [2, 'I like cats and I like dogs, ___.', 'too', 'also', 'but', 'and'],
+        [1, 'In a profile, you can write about your…', 'hobbies', 'passport number', 'PIN code', 'password']
       ]
     },
     {
@@ -311,7 +407,15 @@ FB.addSubject({
         [2, 'P.E. stands for…', 'physical education', 'personal English', 'practical economics', 'public education'],
         [2, 'In which subject do you study the past?', 'history', 'geography', 'R.E.', 'art and design'],
         [2, 'Which question is correct?', 'What time does she get up?', 'What time she gets up?', 'What time does she gets up?', 'What time do she get up?'],
-        [2, 'The school subject I.C.T. is about…', 'computers', 'religions', 'countries', 'music']
+        [2, 'The school subject I.C.T. is about…', 'computers', 'religions', 'countries', 'music'],
+        [1, 'I ___ up at seven o\'clock.', 'get', 'go', 'make', 'have'],
+        [1, 'I ___ breakfast at half past seven.', 'have', 'do', 'make up', 'go'],
+        [1, 'I ___ my teeth twice a day.', 'brush', 'wash up', 'clean up', 'do'],
+        [1, 'I ___ to bed at ten.', 'go', 'get', 'have', 'sleep'],
+        [2, 'After school I ___ my homework.', 'do', 'make', 'have', 'go'],
+        [2, 'I ___ dressed after my shower.', 'get', 'do', 'make', 'put'],
+        [2, 'I ___ home at four o\'clock.', 'get', 'arrive to', 'go to', 'reach at'],
+        [2, 'In the evening my dad ___ the dinner.', 'makes', 'does', 'gets', 'goes']
       ]
     },
     {
@@ -334,7 +438,15 @@ FB.addSubject({
         [2, 'The BRIT School is for students who want a job in…', 'the performing arts', 'medicine and health', 'sport and fitness', 'computer science'],
         [2, 'To study at the BRIT School, you have to be between…', '14 and 19', '11 and 16', '16 and 21', '5 and 11'],
         [2, 'Students at the BRIT School don\'t pay because it is…', 'a state school', 'a private school', 'a small school', 'an online school'],
-        [2, 'Complete: «The school ___ follow the National Curriculum.»', 'has to', 'have to', 'haves to', 'is to']
+        [2, 'Complete: «The school ___ follow the National Curriculum.»', 'has to', 'have to', 'haves to', 'is to'],
+        [1, 'I ___ wear a uniform at school.', 'have to', 'has to', 'having to', 'must to'],
+        [1, 'She ___ get up early on Mondays.', 'has to', 'have to', 'haves to', 'is to have'],
+        [2, 'We ___ go to school on Sundays.', 'don\'t have to', 'doesn\'t have to', 'haven\'t to', 'not have to'],
+        [2, '___ you have to do homework every day?', 'Do', 'Does', 'Have', 'Are'],
+        [2, 'He ___ cook. His mum cooks for him.', 'doesn\'t have to', 'don\'t have to', 'hasn\'t to', 'isn\'t have to'],
+        [2, 'Does she have to walk to school? — Yes, she ___.', 'does', 'has', 'is', 'have'],
+        [2, '«Don\'t have to» means…', 'it isn\'t necessary', 'it\'s forbidden', 'it\'s impossible', 'you must'],
+        [1, 'Students ___ be quiet in the library.', 'have to', 'has to', 'haves', 'having']
       ]
     },
     {
@@ -357,7 +469,15 @@ FB.addSubject({
         [2, 'Classes at a democratic school are often…', 'mixed-ability', 'single-sex', 'very big', 'only for adults'],
         [2, 'The student in the radio interview goes to a free school in…', 'Brooklyn', 'Boston', 'London', 'Toronto'],
         [2, 'Listening Strategy: learn how dates, times and numbers are…', 'spoken', 'spelled', 'invented', 'translated'],
-        [1, 'How do we say 150?', 'a hundred and fifty', 'fifteen hundred', 'one five zero', 'a hundred fifteen']
+        [1, 'How do we say 150?', 'a hundred and fifty', 'fifteen hundred', 'one five zero', 'a hundred fifteen'],
+        [1, 'A «boarding school» is a school where students…', 'live and study', 'only do sport', 'study online', 'go at night'],
+        [2, '«Home schooling» means children study…', 'at home', 'in a big school', 'on a boat', 'abroad'],
+        [1, 'A «timetable» shows…', 'when lessons are', 'school rules', 'exam results', 'the menu'],
+        [1, 'A «term» is…', 'a part of the school year', 'the head of a school', 'a lesson about grammar', 'a test at the end of class'],
+        [2, 'If a school is «unusual», it is…', 'not like others', 'very old and big', 'full of teachers', 'closed on Fridays'],
+        [1, 'Which is a school subject?', 'geography', 'teacher', 'classroom', 'uniform'],
+        [2, '«Break» at school is…', 'a short rest', 'a hard test', 'homework', 'a sport'],
+        [2, '«Pupil» means the same as…', 'student', 'teacher', 'parent', 'head']
       ]
     },
     {
@@ -380,7 +500,15 @@ FB.addSubject({
         [2, '«___ subjects do you do?» — «Ten.»', 'How many', 'How much', 'Which', 'What time'],
         [2, '«___ does the club meet?» — «Once a week.»', 'How often', 'How many', 'What', 'Whose'],
         [2, '«___ do you prefer, pizza or pasta?»', 'Which', 'Who', 'Where', 'How'],
-        [3, 'Which question is correct?', 'What time does the lesson start?', 'What time the lesson starts?', 'What time does the lesson starts?', 'What time do the lesson start?']
+        [3, 'Which question is correct?', 'What time does the lesson start?', 'What time the lesson starts?', 'What time does the lesson starts?', 'What time do the lesson start?'],
+        [1, 'I ___ eat fast food. Maybe once a year.', 'hardly ever', 'always', 'usually', 'often'],
+        [1, 'She is ___ late. Every single day!', 'always', 'never', 'sometimes', 'rarely'],
+        [2, 'Correct word order with «often»:', 'He often plays tennis.', 'He plays often tennis.', 'Often he tennis plays.', 'He plays tennis often always.'],
+        [2, 'Correct word order with «never»:', 'They are never late.', 'They never are late.', 'Never they are late.', 'They are late never always.'],
+        [1, '___ do you live? — In Astana.', 'Where', 'When', 'Who', 'What time'],
+        [1, '___ is your birthday? — In June.', 'When', 'Where', 'Who', 'Which one'],
+        [2, '___ do you go to the gym? — Twice a week.', 'How often', 'How much', 'How long', 'What'],
+        [2, '___ is that girl? — She\'s my cousin.', 'Who', 'What', 'Whose', 'Which']
       ]
     },
     {
@@ -403,7 +531,15 @@ FB.addSubject({
         [2, 'My mum works ___ nine to five.', 'from', 'during', 'until', 'on'],
         [2, 'I always have a party ___ my birthday.', 'on', 'at', 'in', 'during'],
         [2, 'I have a shower ___ breakfast, and then I eat.', 'before', 'after', 'during', 'until'],
-        [2, 'In Rachel\'s text, how many terms are in the British school year?', 'three', 'two', 'four', 'five']
+        [2, 'In Rachel\'s text, how many terms are in the British school year?', 'three', 'two', 'four', 'five'],
+        [1, 'I was born ___ 2012.', 'in', 'on', 'at', 'to'],
+        [1, 'The lesson starts ___ nine o\'clock.', 'at', 'in', 'on', 'by'],
+        [1, 'We have PE ___ Monday.', 'on', 'in', 'at', 'to'],
+        [2, 'I read ___ the evening.', 'in', 'at', 'on', 'by'],
+        [2, 'We go skiing ___ winter.', 'in', 'on', 'at', 'by'],
+        [2, 'I sleep ___ night.', 'at', 'in', 'on', 'to'],
+        [2, 'My birthday is ___ 5th March.', 'on', 'in', 'at', 'to'],
+        [2, 'We don\'t go to school ___ the weekend.', 'at', 'in', 'to', 'by']
       ]
     },
     {
@@ -426,7 +562,15 @@ FB.addSubject({
         [2, 'Low land between two mountains or hills is a…', 'valley', 'river', 'jungle', 'rope'],
         [2, 'A narrow way for walking is a…', 'path', 'bridge', 'boat', 'valley'],
         [2, 'A structure that goes over a river so people can cross it is a…', 'bridge', 'valley', 'jungle', 'path'],
-        [2, 'Reading Strategy: when you match sentences to texts, make sure…', 'the whole sentence matches', 'one word matches', 'the first word matches', 'the sentence is short']
+        [2, 'Reading Strategy: when you match sentences to texts, make sure…', 'the whole sentence matches', 'one word matches', 'the first word matches', 'the sentence is short'],
+        [1, 'A «journey» is…', 'travelling from one place to another', 'a kind of school in the mountains', 'a short break between two lessons', 'a dangerous animal in the jungle'],
+        [2, 'A «canoe» is a kind of…', 'small boat', 'train', 'bus', 'bridge'],
+        [2, '«Dangerous» means…', 'not safe', 'very boring', 'very long', 'very easy'],
+        [1, 'A «bridge» goes…', 'over a river', 'under the sea', 'into a house', 'around a tree'],
+        [2, 'If a path is «steep», it goes…', 'sharply up or down', 'straight along', 'around the lake', 'through a tunnel'],
+        [2, '«Cross a river» means…', 'go to the other side', 'swim along it all day', 'drink water from it', 'catch fish in it'],
+        [1, 'Which is a way to travel?', 'on foot', 'on hand', 'in feet', 'by walk'],
+        [2, '«Brave» means…', 'not afraid', 'very tired', 'very lazy', 'not polite']
       ]
     },
     {
@@ -449,7 +593,15 @@ FB.addSubject({
         [2, 'Lewis thinks Jade should…', 'talk to Sophie', 'tell the teacher', 'do nothing', 'give Sophie her work'],
         [2, 'How does Jade feel about Sophie\'s plan?', 'bad and a bit angry', 'happy and excited', 'proud', 'bored'],
         [2, 'Which question asks for advice?', 'What do you think I should do?', 'What do you do?', 'What\'s your name?', 'Can I borrow your pen?'],
-        [2, 'Which reply gives advice?', 'You should explain how you feel.', 'I\'m fine, thank you very much.', 'Yes, I can do that easily.', 'It\'s my own work, really!']
+        [2, 'Which reply gives advice?', 'You should explain how you feel.', 'I\'m fine, thank you very much.', 'Yes, I can do that easily.', 'It\'s my own work, really!'],
+        [1, 'You look tired. You ___ go to bed earlier.', 'should', 'shouldn\'t', 'should to', 'shoulds'],
+        [1, 'You ___ eat so many sweets. They\'re bad for you.', 'shouldn\'t', 'should', 'don\'t should', 'should not to'],
+        [2, '___ I tell the teacher? — Yes, I think you should.', 'Should', 'Do', 'Am', 'Have'],
+        [2, 'A friend has a headache. Good advice:', 'Why don\'t you lie down?', 'Why you don\'t lie down?', 'You lie down why?', 'Lie why down?'],
+        [2, '«What should I do?» asks for…', 'advice', 'permission', 'directions', 'the time'],
+        [2, 'Which is a good reply to advice?', 'That\'s a good idea.', 'Yes, I\'m good idea.', 'No, I\'m idea.', 'Good, you are.'],
+        [2, 'If I were you, I\'d ___ to her.', 'talk', 'talking', 'to talk', 'talked'],
+        [1, 'He ___ study harder for the test.', 'should', 'shoulds', 'should to', 'is should']
       ]
     },
     {
@@ -472,7 +624,15 @@ FB.addSubject({
         [2, 'Writing Strategy: as you make notes, tick off the ___ in the task.', 'key points', 'long words', 'spelling mistakes', 'pictures'],
         [2, 'An announcement for an event should include…', 'the time and place', 'your life story', 'a recipe', 'your password'],
         [2, 'In the announcement, when does the judo club meet?', 'every Wednesday after school', 'every Monday morning', 'every Saturday', 'every Friday evening'],
-        [2, 'The judo club says everyone is welcome, especially…', 'beginners', 'teachers', 'parents', 'champions']
+        [2, 'The judo club says everyone is welcome, especially…', 'beginners', 'teachers', 'parents', 'champions'],
+        [1, 'An «announcement» gives people…', 'information about an event', 'a story about a long trip', 'a recipe for a birthday cake', 'a long poem about nature'],
+        [2, 'Which is a typical announcement heading?', 'School Talent Show!', 'Dear Grandma,', 'Best wishes, Ali', 'Chapter One'],
+        [2, 'In an announcement, you should give the…', 'date, time and place', 'teacher\'s age', 'price of your phone', 'names of all pupils'],
+        [2, 'Which phrase invites people?', 'Everyone is welcome!', 'Nobody can come.', 'Don\'t come here.', 'It\'s closed.'],
+        [2, 'The show is ___ the school hall.', 'in', 'on', 'at to', 'into'],
+        [2, 'For more information, ___ Mr Smith.', 'contact', 'contacts', 'contacting', 'to contacting'],
+        [1, '«Don\'t miss it!» means…', 'you must come', 'it\'s cancelled', 'it\'s boring', 'stay at home'],
+        [2, 'Tickets ___ 500 tenge.', 'cost', 'costs', 'costing', 'are cost']
       ]
     },
     {
@@ -495,7 +655,15 @@ FB.addSubject({
         [2, 'Which colour do you get when you mix red and blue?', 'purple', 'orange', 'green', 'beige'],
         [2, 'Which sentence is correct?', 'He usually wears a tracksuit.', 'He wears usually a tracksuit.', 'Usually he wear a tracksuit.', 'He usually wear a tracksuit.'],
         [2, 'Choose the correct sentence.', 'Her socks are often wet.', 'Her socks often wet.', 'Her socks is often wet.', 'Often her socks wet are.'],
-        [1, 'Which item of clothing is for cold weather?', 'coat', 'shorts', 'T-shirt', 'sandals']
+        [1, 'Which item of clothing is for cold weather?', 'coat', 'shorts', 'T-shirt', 'sandals'],
+        [1, 'You wear a ___ to keep your neck warm.', 'scarf', 'belt', 'sock', 'cap on feet'],
+        [1, 'You wear ___ on your hands in winter.', 'gloves', 'boots', 'socks', 'a tie'],
+        [1, 'A ___ is a long piece of clothing that girls wear.', 'dress', 'tie', 'shirt', 'jumper'],
+        [2, 'You wear a ___ around your waist to hold up trousers.', 'belt', 'scarf', 'hat', 'glove'],
+        [2, 'Which item do you wear on your feet?', 'trainers', 'jeans', 'gloves', 'hoodie'],
+        [1, 'It\'s raining. Put on your ___.', 'raincoat', 'shorts', 'sandals', 'T-shirt'],
+        [2, 'A ___ is a warm top made of wool.', 'jumper', 'skirt', 'trainer', 'sock'],
+        [2, 'Men often wear a shirt and ___ to the office.', 'tie', 'skirt', 'dress', 'leggings']
       ]
     },
     {
@@ -518,7 +686,15 @@ FB.addSubject({
         [3, 'Which sentence is correct?', 'We\'re sitting in the sun.', 'We sitting in the sun.', 'We\'re siting in the sun.', 'We are sit in the sun.'],
         [3, 'Choose the correct sentence.', 'Look! It\'s raining.', 'Look! It rains.', 'Look! It raining.', 'Look! It\'s rainning.'],
         [2, 'In the tweets, where is the music festival?', 'in Cardiff', 'in London', 'in Glasgow', 'in Leeds'],
-        [2, '«What are you doing?» — «…»', 'I\'m looking for my bag.', 'I look for my bag.', 'I looking for my bag.', 'I\'m look for my bag.']
+        [2, '«What are you doing?» — «…»', 'I\'m looking for my bag.', 'I look for my bag.', 'I looking for my bag.', 'I\'m look for my bag.'],
+        [1, 'Look! It ___.', 'is snowing', 'snows', 'snowing', 'snow'],
+        [1, 'I ___ a book right now.', 'am reading', 'read', 'reads', 'reading'],
+        [1, 'They ___ football at the moment.', 'are playing', 'plays', 'is playing', 'play now'],
+        [2, 'She ___ a red dress today.', 'is wearing', 'wears', 'wearing', 'wear'],
+        [2, '-ing form of «swim»:', 'swimming', 'swiming', 'swimeing', 'swimmming'],
+        [2, '-ing form of «write»:', 'writing', 'writeing', 'writting', 'writ'],
+        [2, '___ you listening to me?', 'Are', 'Do', 'Is', 'Does'],
+        [2, 'He ___ sleeping. He\'s reading.', 'isn\'t', 'doesn\'t', 'aren\'t', 'don\'t']
       ]
     },
     {
@@ -541,7 +717,15 @@ FB.addSubject({
         [3, 'Where is the stress in «magazine»?', 'on the last syllable', 'on the first syllable', 'on the middle syllable', 'on every syllable'],
         [3, 'Where is the stress in «computer»?', 'on the second syllable', 'on the first syllable', 'on the third syllable', 'on the last letter'],
         [2, 'In a dictionary, the stressed syllable is shown by…', 'a small mark before it', 'a star after it', 'a red colour', 'a number'],
-        [2, 'In a fashion show, models walk down the…', 'catwalk', 'sidewalk', 'staircase', 'corridor']
+        [2, 'In a fashion show, models walk down the…', 'catwalk', 'sidewalk', 'staircase', 'corridor'],
+        [1, 'A «catwalk» is where models…', 'walk in a fashion show', 'feed hungry street cats', 'buy expensive new clothes', 'make shoes for the shop'],
+        [2, 'A «designer» is a person who…', 'creates new clothes', 'sells food', 'drives a taxi', 'teaches art'],
+        [2, '«Trendy» means…', 'fashionable now', 'very old', 'cheap', 'broken'],
+        [2, '«Second-hand» clothes are…', 'used before', 'brand new', 'very short', 'handmade'],
+        [1, 'A «model» in fashion…', 'shows clothes', 'sews clothes', 'washes clothes', 'buys clothes'],
+        [2, '«Baggy» trousers are…', 'loose', 'tight', 'short', 'wet'],
+        [2, 'Opposite of «baggy»:', 'tight', 'loose', 'long', 'cheap'],
+        [2, '«Stylish» means…', 'looking good and modern', 'very cheap and old', 'very warm and thick', 'too big for you']
       ]
     },
     {
@@ -564,7 +748,15 @@ FB.addSubject({
         [2, '«___ you know what time it is?»', 'Do', 'Are', 'Does', 'Is'],
         [2, 'In the phone call, why is Claire in a clothes shop?', 'She\'s looking for a top.', 'She works there.', 'She\'s meeting Joel.', 'She\'s buying shoes.'],
         [2, 'Why isn\'t Joel with Claire?', 'He hates shopping.', 'He\'s at the cinema.', 'He\'s ill in bed.', 'He\'s at school.'],
-        [2, 'Billy invites Claire and Joel to…', 'go to the cinema', 'go shopping', 'play tennis', 'have dinner']
+        [2, 'Billy invites Claire and Joel to…', 'go to the cinema', 'go shopping', 'play tennis', 'have dinner'],
+        [1, 'I usually ___ to school, but today I\'m going by car.', 'walk', 'am walking', 'walks', 'walking'],
+        [1, 'Shh! The baby ___.', 'is sleeping', 'sleeps', 'sleep', 'sleeping'],
+        [2, 'Which word goes with the present simple?', 'every day', 'now', 'at the moment', 'Look!'],
+        [2, 'Which word goes with the present continuous?', 'right now', 'usually', 'never', 'every week'],
+        [2, 'My dad ___ in a bank.', 'works', 'is working now on', 'working', 'work'],
+        [2, 'What ___ you doing? — I\'m cooking.', 'are', 'do', 'does', 'is'],
+        [2, 'She often ___ jeans.', 'wears', 'is wearing', 'wear', 'wearing'],
+        [2, 'Correct sentence:', 'I like this song.', 'I\'m liking this song.', 'I liking this song.', 'I am like this song.']
       ]
     },
     {
@@ -587,7 +779,15 @@ FB.addSubject({
         [2, 'Which word is a negative adjective with a prefix?', 'unnecessary', 'uncle', 'under', 'unit'],
         [2, '«The temperature is very ___ — only one degree.»', 'low', 'high', 'huge', 'expensive'],
         [2, 'One teenager in the text hardly ever buys clothes because she usually…', 'makes them', 'borrows them', 'rents them', 'gets them as gifts'],
-        [2, 'In the text, people say workers in clothes factories in poor countries…', 'don\'t get much money', 'get very high pay', 'don\'t work hard', 'make expensive cars']
+        [2, 'In the text, people say workers in clothes factories in poor countries…', 'don\'t get much money', 'get very high pay', 'don\'t work hard', 'make expensive cars'],
+        [1, 'Opposite of «cheap»:', 'expensive', 'old', 'small', 'easy'],
+        [1, 'Opposite of «tidy»:', 'messy', 'clean', 'neat', 'small'],
+        [1, 'Opposite of «noisy»:', 'quiet', 'loud', 'busy', 'fast'],
+        [2, 'Opposite of «heavy»:', 'light', 'big', 'hard', 'dark'],
+        [2, 'Opposite of «early»:', 'late', 'soon', 'first', 'slow'],
+        [2, 'Opposite of «difficult»:', 'easy', 'hard', 'boring', 'strong'],
+        [1, 'Opposite of «empty»:', 'full', 'open', 'hot', 'clean'],
+        [2, 'Opposite of «dangerous»:', 'safe', 'scary', 'brave', 'careful']
       ]
     },
     {
@@ -610,7 +810,15 @@ FB.addSubject({
         [2, 'The photographer says that many images in magazines are…', 'changed on a computer', 'always real and natural', 'very old photos', 'drawn by hand'],
         [2, 'The head teacher says bad photos on social networking sites often get…', 'unkind comments', 'prizes', 'no views', 'good marks'],
         [2, 'The shop owner thinks girls use make-up to…', 'express their personality', 'copy celebrities', 'hide from cameras', 'look older'],
-        [2, '«Take a selfie» means…', 'take a photo of yourself', 'buy new clothes', 'go to the gym', 'straighten your hair']
+        [2, '«Take a selfie» means…', 'take a photo of yourself', 'buy new clothes', 'go to the gym', 'straighten your hair'],
+        [1, '«Pressure» is a feeling that you…', 'must do something', 'are on holiday', 'are very happy', 'are asleep'],
+        [2, '«Peer pressure» comes from…', 'people your age', 'your teachers', 'the weather', 'TV only'],
+        [1, '«Fit in» means…', 'be accepted by a group', 'be very sporty and fit', 'buy lots of new clothes', 'move to a new house'],
+        [2, '«Stressed» means…', 'worried and tense', 'relaxed', 'sleepy', 'hungry'],
+        [2, '«Confident» means…', 'sure of yourself', 'afraid of people', 'very lazy', 'very rude'],
+        [2, '«Look up to someone» means…', 'admire them', 'hate them', 'watch them', 'meet them'],
+        [2, '«Brand» means…', 'the name of a company\'s products', 'a kind of shop in a mall', 'a shop assistant at the till', 'the price written on a label'],
+        [2, '«Advert» means…', 'advertisement', 'advice', 'adventure', 'address']
       ]
     },
     {
@@ -633,7 +841,15 @@ FB.addSubject({
         [2, '«Let\'s ___ at the cinema.»', 'meet', 'meeting', 'to meet', 'meets'],
         [2, 'Which phrase declines a suggestion?', 'Sorry, but I\'m busy.', 'That sounds fun.', 'Great idea.', 'Yes, I\'d love to.'],
         [2, 'Which phrase agrees to a suggestion?', 'Cool. That sounds fun.', 'I\'m afraid I can\'t.', 'No, thanks.', 'Sorry, but I\'m busy.'],
-        [2, '«Shall I ___ to your house?»', 'come', 'coming', 'to come', 'comes']
+        [2, '«Shall I ___ to your house?»', 'come', 'coming', 'to come', 'comes'],
+        [1, 'Are you free on Saturday? — Yes, ___.', 'I am', 'I do', 'I free', 'I\'m do'],
+        [1, 'Let\'s go to the cinema. — ___', 'Good idea!', 'Bad weather.', 'Yes, I go.', 'You\'re idea.'],
+        [2, 'What are you doing tomorrow? — I ___ my grandma.', 'am visiting', 'visits', 'visiting', 'visited'],
+        [2, 'Polite way to say no:', 'Sorry, I can\'t.', 'No. Never.', 'I won\'t go.', 'Don\'t ask me.'],
+        [2, 'Shall we meet at six? — ___', 'Fine, see you then.', 'No, I meet.', 'I shall six.', 'Yes, it meets.'],
+        [2, 'How about ___ to the park?', 'going', 'go', 'to go', 'goes'],
+        [2, 'Why don\'t we ___ a pizza?', 'order', 'ordering', 'to order', 'ordered'],
+        [1, 'Where shall we ___? — Outside the cinema.', 'meet', 'meeting', 'to meet', 'met']
       ]
     },
     {
@@ -656,7 +872,15 @@ FB.addSubject({
         [2, 'Which social phrase do we use near the end of an email?', 'Please write soon.', 'Thanks for your email.', 'How are you?', 'I hope you\'re well.'],
         [2, 'In Poppy\'s email, what present is she thanking Megan for?', 'a bracelet', 'a wallet', 'headphones', 'sunglasses'],
         [2, 'Why can\'t Poppy go out on Saturday?', 'Her grandparents are visiting.', 'She has a football match.', 'She is ill in bed.', 'She is going shopping.'],
-        [2, 'What is Poppy doing as she writes?', 'listening to music', 'playing football', 'cooking a pie', 'watching a film']
+        [2, 'What is Poppy doing as she writes?', 'listening to music', 'playing football', 'cooking a pie', 'watching a film'],
+        [1, 'An informal email to a friend starts with…', 'Hi Dana,', 'Dear Sir,', 'To whom it may concern,', 'Yours faithfully,'],
+        [1, 'An informal email can end with…', 'See you soon!', 'Yours faithfully,', 'Regards, Director', 'Dear Sir,'],
+        [2, '«Thanks for your email.» goes…', 'at the start', 'at the end', 'in the subject', 'in the P.S.'],
+        [2, '«Write soon!» means…', 'please reply quickly', 'write a long letter', 'don\'t write', 'write slowly'],
+        [2, '«P.S.» is for…', 'an extra idea at the end', 'the date at the very top', 'the subject of the email', 'your home address'],
+        [2, 'Which is informal?', 'What\'s up?', 'I am writing to inform you…', 'I look forward to…', 'Kind regards,'],
+        [2, 'Contraction of «I am»:', 'I\'m', 'Im\'', 'Iam', 'I\'am'],
+        [2, 'Contraction of «do not»:', 'don\'t', 'do\'nt', 'dont\'', 'doesn\'t']
       ]
     },
     {
@@ -679,7 +903,15 @@ FB.addSubject({
         [2, 'I\'d like ___ orange, please.', 'an', 'a', 'some', 'any'],
         [2, 'Which breakfast food is made from milk?', 'yoghurt', 'toast', 'cereal', 'jam'],
         [2, 'It\'s sweet, bees make it and you can put it on toast.', 'honey', 'jam', 'butter', 'cheese'],
-        [2, 'Thin fried slices of potato that you buy in a bag are…', 'crisps', 'chips', 'peas', 'pancakes']
+        [2, 'Thin fried slices of potato that you buy in a bag are…', 'crisps', 'chips', 'peas', 'pancakes'],
+        [1, 'Which is a vegetable?', 'carrot', 'banana', 'cheese', 'bread'],
+        [1, 'Which is a fruit?', 'pear', 'onion', 'potato', 'rice'],
+        [1, 'Milk, cheese and yoghurt are ___ products.', 'dairy', 'meat', 'fish', 'fruit'],
+        [2, 'Which is a kind of meat?', 'lamb', 'tuna', 'lettuce', 'pasta'],
+        [2, '«Starving» means very…', 'hungry', 'thirsty', 'full', 'tired'],
+        [1, '«Thirsty» means you want to…', 'drink', 'eat', 'sleep', 'run'],
+        [2, 'Which is seafood?', 'prawns', 'beef', 'beans', 'honey'],
+        [2, 'Which is a drink?', 'juice', 'jam', 'butter', 'flour']
       ]
     },
     {
@@ -702,7 +934,15 @@ FB.addSubject({
         [3, 'Which sentence is correct?', 'There isn\'t any bread.', 'There aren\'t any bread.', 'There isn\'t some bread.', 'There not any bread.'],
         [3, 'Choose the correct sentence.', 'There are some bananas.', 'There is some bananas.', 'There are any bananas.', 'There some bananas are.'],
         [2, 'In the text, Madison doesn\'t buy ready meals because she hasn\'t got…', 'a microwave', 'a fridge', 'a cooker', 'any money'],
-        [2, 'Madison buys some crisps for snacks, but she doesn\'t buy…', 'biscuits or sweets', 'meat or fish', 'any vegetables', 'any bread']
+        [2, 'Madison buys some crisps for snacks, but she doesn\'t buy…', 'biscuits or sweets', 'meat or fish', 'any vegetables', 'any bread'],
+        [1, 'There ___ a cat in the garden.', 'is', 'are', 'be', 'have'],
+        [1, 'There ___ two apples in the bag.', 'are', 'is', 'be', 'has'],
+        [1, 'Is there ___ milk in the fridge?', 'any', 'some', 'a', 'many'],
+        [2, 'There\'s ___ cheese on the table.', 'some', 'any', 'a', 'many'],
+        [2, 'There aren\'t ___ eggs.', 'any', 'some', 'a', 'no'],
+        [2, '___ there any biscuits? — Yes, there are.', 'Are', 'Is', 'Do', 'Have'],
+        [2, 'Would you like ___ tea?', 'some', 'any', 'a', 'many'],
+        [2, 'Is there a bank near here? — No, there ___.', 'isn\'t', 'aren\'t', 'not', 'doesn\'t']
       ]
     },
     {
@@ -725,7 +965,15 @@ FB.addSubject({
         [3, 'In «Sushi is from Japan», the word «from» is usually…', 'unstressed', 'stressed', 'silent', 'spelled differently'],
         [2, 'Listening Strategy: unstressed words are often difficult to…', 'catch in natural speech', 'spell correctly', 'find in a dictionary', 'read aloud'],
         [2, 'Which word is a «functional word»?', 'and', 'kitchen', 'Tom', 'cook'],
-        [2, 'Which word is a «content word»?', 'café', 'in', 'the', 'is']
+        [2, 'Which word is a «content word»?', 'café', 'in', 'the', 'is'],
+        [1, '«Waste» food means you…', 'throw it away', 'eat it all', 'cook it', 'buy it'],
+        [2, '«Leftovers» are food that…', 'nobody ate', 'is fresh', 'is frozen', 'is on sale'],
+        [2, 'A «bin» is for…', 'rubbish', 'money', 'books', 'clothes'],
+        [2, '«Recycle» means…', 'use again', 'throw away', 'burn', 'hide'],
+        [1, '«Out of date» food is…', 'too old to eat', 'very fresh', 'expensive', 'healthy'],
+        [2, 'A «portion» is…', 'an amount of food for one', 'a fridge for keeping food', 'a shop that sells meat', 'a kitchen in a restaurant'],
+        [2, '«Compost» is made from…', 'old food and plants', 'plastic', 'glass', 'metal'],
+        [2, 'Which can you recycle?', 'a glass bottle', 'a used tissue', 'a broken mirror', 'chewing gum']
       ]
     },
     {
@@ -748,7 +996,15 @@ FB.addSubject({
         [2, '«Would you like some pizza?» «Just ___, please.»', 'a little', 'a few', 'many', 'much'],
         [3, 'Which sentence is correct?', 'I haven\'t got much homework.', 'I haven\'t got many homework.', 'I haven\'t got a few homework.', 'I haven\'t got much homeworks.'],
         [2, 'In the dialogue, what does Jim want to make?', 'a carrot cake', 'a pepper pizza', 'pancakes', 'a fruit salad'],
-        [2, 'Sophie says how many eggs are enough for Jim?', 'three', 'one', 'six', 'ten']
+        [2, 'Sophie says how many eggs are enough for Jim?', 'three', 'one', 'six', 'ten'],
+        [1, 'How ___ sugar do you want?', 'much', 'many', 'few', 'lot'],
+        [1, 'How ___ eggs do we need?', 'many', 'much', 'little', 'lot'],
+        [1, 'I\'ve got a ___ friends in London.', 'few', 'little', 'much', 'lot'],
+        [2, 'There\'s a ___ water in the bottle.', 'little', 'few', 'many', 'lot'],
+        [2, 'She eats ___ fruit.', 'a lot of', 'many of', 'a few of', 'much of'],
+        [2, 'We haven\'t got ___ time.', 'much', 'many', 'few', 'a few'],
+        [2, '«Many» is used with…', 'countable nouns', 'uncountable nouns', 'verbs', 'adjectives'],
+        [2, 'Which noun is uncountable?', 'bread', 'apple', 'egg', 'biscuit']
       ]
     },
     {
@@ -771,7 +1027,15 @@ FB.addSubject({
         [2, 'Are you worried ___ your exams?', 'about', 'for', 'with', 'at'],
         [2, 'In the text, who wants to ban junk food adverts for children?', 'the WHO', 'the food industry', 'TV companies', 'supermarkets'],
         [2, 'After watching junk food adverts, children eat on average…', '45% more junk food', '10% less junk food', 'twice as much fruit', 'the same amount'],
-        [2, 'Where are junk food adverts for children already banned?', 'Quebec, Sweden and Norway', 'the USA and Canada', 'China and Japan', 'France and Spain']
+        [2, 'Where are junk food adverts for children already banned?', 'Quebec, Sweden and Norway', 'the USA and Canada', 'China and Japan', 'France and Spain'],
+        [1, 'I\'m good ___ maths.', 'at', 'in', 'on', 'for'],
+        [1, 'She\'s afraid ___ spiders.', 'of', 'from', 'at', 'with'],
+        [2, 'He\'s interested ___ history.', 'in', 'on', 'at', 'for'],
+        [2, 'I\'m tired ___ waiting.', 'of', 'from', 'at', 'on'],
+        [2, 'We\'re proud ___ our team.', 'of', 'at', 'for', 'with'],
+        [2, 'She\'s crazy ___ horses.', 'about', 'on', 'in', 'at'],
+        [2, 'My mum is angry ___ me.', 'with', 'on', 'at to', 'for'],
+        [2, 'This town is famous ___ its cheese.', 'for', 'of', 'at', 'with']
       ]
     },
     {
@@ -794,7 +1058,15 @@ FB.addSubject({
         [1, 'A list of the food and drink you can order is a…', 'menu', 'bill', 'tray', 'receipt'],
         [2, 'You use it to cut food on your plate.', 'a knife', 'a fork', 'a tray', 'a spoon'],
         [2, 'You can carry lots of drinks at the same time on a…', 'tray', 'fork', 'menu', 'knife'],
-        [2, 'Reading Strategy: the sentences in this task follow…', 'the same order as the text', 'a random order', 'alphabetical order', 'the reverse order']
+        [2, 'Reading Strategy: the sentences in this task follow…', 'the same order as the text', 'a random order', 'alphabetical order', 'the reverse order'],
+        [1, 'A «menu» shows…', 'the food in a restaurant', 'the price of a car', 'the way to a hotel', 'a film list'],
+        [2, 'A «waiter» in a restaurant…', 'brings food to tables', 'cooks the meal', 'owns the place', 'washes plates only'],
+        [2, 'A «chef» is…', 'a cook', 'a waiter', 'a customer', 'a farmer'],
+        [2, '«Unusual» means…', 'strange, not normal', 'very popular', 'very cheap', 'very big'],
+        [2, '«Underwater» means…', 'below the water', 'above the sea', 'near a lake', 'in the rain'],
+        [1, 'A «customer» in a restaurant…', 'buys food', 'cooks food', 'grows food', 'serves food'],
+        [2, '«Book a table» means…', 'reserve it', 'write on it', 'buy it', 'clean it'],
+        [2, 'A «dish» can be…', 'a plate of food', 'a drink', 'a knife', 'a chair']
       ]
     },
     {
@@ -817,7 +1089,15 @@ FB.addSubject({
         [2, 'Drinks can be countable when we mean…', 'a cup or glass of', 'a lot of', 'a bottle shop', 'a kind of food'],
         [2, 'Which phrase is correct?', 'a bowl of soup', 'a slice of soup', 'a bar of soup', 'a loaf of soup'],
         [2, 'Choose the correct phrase.', 'a packet of crisps', 'a loaf of crisps', 'a bar of crisps', 'a slice of crisps'],
-        [2, '«Would you like a coffee?» Here «a coffee» means…', 'a cup of coffee', 'a bag of coffee', 'a coffee shop', 'a coffee bean']
+        [2, '«Would you like a coffee?» Here «a coffee» means…', 'a cup of coffee', 'a bag of coffee', 'a coffee shop', 'a coffee bean'],
+        [1, 'What would you like? — ___ a salad, please.', 'I\'d like', 'I like', 'I\'m liking', 'I want to like'],
+        [1, 'Can I have the ___, please? I want to pay.', 'bill', 'menu', 'chef', 'table'],
+        [2, 'Polite way to order:', 'Could I have soup?', 'Give soup.', 'Soup now.', 'I take soup you.'],
+        [2, 'Anything to drink? — ___', 'Just water, please.', 'Yes, I drink.', 'No, I\'m drink.', 'I like drink.'],
+        [2, 'Waiter: «Are you ready to ___?»', 'order', 'ordering', 'orders', 'ordered'],
+        [2, '«Starter» is…', 'the first course', 'the dessert', 'a drink', 'the bill'],
+        [2, '«Main course» comes…', 'after the starter', 'before the starter', 'at breakfast only', 'with the bill'],
+        [1, 'Something sweet at the end of a meal:', 'dessert', 'starter', 'soup', 'salad']
       ]
     },
     {
@@ -840,7 +1120,15 @@ FB.addSubject({
         [3, 'Choose the right verb: «Can I please ___ your speakers?» (I want to use them)', 'borrow', 'lend', 'take away', 'give'],
         [2, 'A party where friends stay the night at your house is a…', 'sleepover', 'barbecue', 'picnic', 'concert'],
         [2, 'In Kaylee\'s invitation, the party celebrates…', 'the end of the exams', 'her birthday', 'New Year', 'Halloween'],
-        [2, 'Kaylee asks Martha to bring…', 'some fruit', 'some DVDs', 'her speakers', 'a cake']
+        [2, 'Kaylee asks Martha to bring…', 'some fruit', 'some DVDs', 'her speakers', 'a cake'],
+        [1, 'An invitation asks someone to…', 'come to an event', 'pay money', 'go away', 'write a test'],
+        [2, 'Would you like to ___ to my party?', 'come', 'coming', 'to come', 'came'],
+        [2, 'Polite way to accept:', 'Thanks, I\'d love to come!', 'Yes, I\'m come.', 'OK, I coming.', 'I like come.'],
+        [2, 'Polite way to refuse:', 'Sorry, I can\'t make it.', 'No, I don\'t want you.', 'Never!', 'Your party is bad.'],
+        [2, 'The party starts ___ 6 p.m.', 'at', 'in', 'on', 'by at'],
+        [2, '«RSVP» asks you to…', 'reply', 'dance', 'bring food', 'wear a costume'],
+        [2, '«Bring» means…', 'carry with you', 'buy for you', 'send away', 'leave at home'],
+        [1, 'A birthday party is a ___.', 'celebration', 'lesson', 'test', 'trip']
       ]
     },
     {
@@ -863,7 +1151,15 @@ FB.addSubject({
         [2, 'Opposite of «inside»', 'outside', 'between', 'behind', 'near'],
         [2, '«The café is ___ the bank and the cinema.»', 'between', 'opposite', 'next', 'close'],
         [2, '«There ___ a bus station, but there isn\'t an airport.»', '\'s', 'are', 'aren\'t', 'be'],
-        [2, '«There ___ any hotels in my village.»', 'aren\'t', 'isn\'t', 'is', 'are']
+        [2, '«There ___ any hotels in my village.»', 'aren\'t', 'isn\'t', 'is', 'are'],
+        [1, 'You can borrow books at a ___.', 'library', 'bakery', 'bank', 'stadium'],
+        [1, 'You can buy bread at a ___.', 'bakery', 'library', 'museum', 'post office'],
+        [1, 'You can see old things at a ___.', 'museum', 'chemist\'s', 'car park', 'bus stop'],
+        [2, 'You can buy medicine at a ___.', 'chemist\'s', 'butcher\'s', 'cinema', 'theatre'],
+        [2, 'You can send a parcel at a ___.', 'post office', 'sports centre', 'park', 'café'],
+        [2, 'You leave your car in a ___.', 'car park', 'car shop', 'garage sale', 'station'],
+        [2, 'Trains arrive at a railway ___.', 'station', 'stop', 'garden', 'office'],
+        [2, 'You can watch a play at a ___.', 'theatre', 'library', 'bank', 'hospital']
       ]
     },
     {
@@ -886,7 +1182,15 @@ FB.addSubject({
         [2, 'Which is ___, Moscow or Paris?', 'larger', 'largest', 'more large', 'the larger than'],
         [2, 'In the internet forum, which city is called «the city that never sleeps»?', 'New York', 'Los Angeles', 'London', 'Paris'],
         [2, 'According to the forum, LA has wider streets and ___ buildings than New York.', 'lower', 'taller', 'older', 'newer'],
-        [2, 'For people from Europe, the flight to Los Angeles is…', 'longer than to New York', 'shorter than to New York', 'the same as to New York', 'cheaper than to New York']
+        [2, 'For people from Europe, the flight to Los Angeles is…', 'longer than to New York', 'shorter than to New York', 'the same as to New York', 'cheaper than to New York'],
+        [1, 'A car is ___ than a bike.', 'faster', 'fast', 'fastest', 'more fast'],
+        [1, 'My bag is ___ than yours.', 'heavier', 'heavyer', 'more heavy', 'heaviest'],
+        [1, 'Maths is ___ than art.', 'more difficult', 'difficulter', 'most difficult', 'difficult'],
+        [2, 'Comparative of «good»:', 'better', 'gooder', 'more good', 'best'],
+        [2, 'Comparative of «bad»:', 'worse', 'badder', 'more bad', 'worst'],
+        [2, 'Comparative of «big»:', 'bigger', 'biger', 'more big', 'biggest'],
+        [2, 'Comparative of «far»:', 'further', 'farer', 'more far', 'farest'],
+        [2, 'My sister is taller ___ me.', 'than', 'then', 'that', 'as']
       ]
     },
     {
@@ -909,7 +1213,15 @@ FB.addSubject({
         [2, 'Listening Strategy: sometimes you only need to understand…', 'the main ideas', 'every word', 'the last sentence', 'the speaker\'s name'],
         [2, '«An ___ of living in the city is that there\'s more to do.»', 'advantage', 'disadvantage', 'problem', 'opposite'],
         [2, '«A ___ of living in the country is that there isn\'t much to do.»', 'disadvantage', 'advantage', 'benefit', 'choice'],
-        [2, 'Comparative of «friendly»', 'friendlier', 'friendlyer', 'more friendlier', 'friendliest']
+        [2, 'Comparative of «friendly»', 'friendlier', 'friendlyer', 'more friendlier', 'friendliest'],
+        [1, 'The «countryside» is…', 'land outside towns', 'a busy city', 'a shopping centre', 'a small street'],
+        [2, 'Opposite of «crowded»:', 'empty', 'busy', 'noisy', 'full'],
+        [2, '«Peaceful» means…', 'calm and quiet', 'busy and loud', 'dangerous', 'dirty'],
+        [2, '«Traffic» means…', 'cars on the road', 'a kind of fruit', 'a bad smell', 'fresh air'],
+        [2, '«Pollution» is…', 'dirty air or water', 'clean energy', 'a nice view', 'a big park'],
+        [1, 'A «village» is…', 'a small place in the country', 'a big city', 'a shop', 'a capital'],
+        [2, '«Nightlife» means things to do…', 'in the evening', 'in the morning', 'on a farm', 'at school'],
+        [2, '«Facilities» are…', 'useful places like shops', 'people', 'farm animals', 'trees']
       ]
     },
     {
@@ -932,7 +1244,15 @@ FB.addSubject({
         [2, 'An electric vehicle that runs on rails in the streets is a…', 'tram', 'coach', 'taxi', 'plane'],
         [2, 'In the dialogue, what is the quickest way from Scotland to London?', 'by plane', 'by coach', 'by train', 'by car'],
         [2, 'Why doesn\'t Martha want to go by coach?', 'She always feels sick.', 'It\'s too expensive.', 'It\'s too fast.', 'There are no seats.'],
-        [2, 'How do Martha and Dan decide to travel in the end?', 'by train', 'by plane', 'by coach', 'by car']
+        [2, 'How do Martha and Dan decide to travel in the end?', 'by train', 'by plane', 'by coach', 'by car'],
+        [1, 'Everest is the ___ mountain in the world.', 'highest', 'higher', 'most high', 'high'],
+        [1, 'This is the ___ film I\'ve ever seen!', 'best', 'better', 'goodest', 'most good'],
+        [2, 'It\'s the ___ day of the year.', 'hottest', 'hotest', 'most hot', 'hotter'],
+        [2, 'She\'s the ___ girl in the class.', 'most intelligent', 'intelligentest', 'more intelligent', 'intelligent'],
+        [2, 'Superlative of «bad»:', 'the worst', 'the baddest', 'the most bad', 'the worse'],
+        [2, 'Superlative of «happy»:', 'the happiest', 'the happyest', 'the most happy', 'the happier'],
+        [2, 'Superlative of «far»:', 'the furthest', 'the farest', 'the most far', 'the further'],
+        [2, 'The Nile is the longest river ___ the world.', 'in', 'of', 'at', 'on']
       ]
     },
     {
@@ -955,7 +1275,15 @@ FB.addSubject({
         [2, 'We arrive ___ the cinema.', 'at', 'in', 'to', 'on'],
         [2, 'I usually arrive ___ home at 5 p.m.', 'no preposition', 'at', 'to', 'in'],
         [3, 'Which sentence is correct?', 'What time do you arrive in London?', 'What time do you arrive to London?', 'What time do you arrive at London?', 'What time do you arrive on London?'],
-        [2, 'In «racing the tube», people try to…', 'run faster than the train', 'drive the train', 'ride a bike in a tunnel', 'sleep on the train']
+        [2, 'In «racing the tube», people try to…', 'run faster than the train', 'drive the train', 'ride a bike in a tunnel', 'sleep on the train'],
+        [1, '___ a bus', 'catch', 'make', 'do', 'drive on'],
+        [1, '___ a photo', 'take', 'do', 'make', 'go'],
+        [2, '___ shopping', 'go', 'do', 'make', 'play'],
+        [2, '___ a mistake', 'make', 'do', 'take', 'have'],
+        [2, '___ a shower', 'have', 'make', 'do', 'go'],
+        [2, '___ the washing-up', 'do', 'make', 'have', 'take'],
+        [2, '___ a noise', 'make', 'do', 'go', 'play'],
+        [2, '___ a walk', 'go for', 'make', 'do', 'play']
       ]
     },
     {
@@ -978,7 +1306,15 @@ FB.addSubject({
         [2, 'Canada is to the ___ of the USA.', 'north', 'south', 'east', 'west'],
         [2, 'England is to the ___ of Scotland.', 'south', 'north', 'east', 'west'],
         [2, 'Los Angeles is on the ___ coast of the USA.', 'west', 'east', 'north', 'south'],
-        [2, 'Reading Strategy: in a matching task, first read all the texts to get…', 'a sense of the overall meaning', 'a list of the hardest words', 'the answers immediately', 'the author\'s name']
+        [2, 'Reading Strategy: in a matching task, first read all the texts to get…', 'a sense of the overall meaning', 'a list of the hardest words', 'the answers immediately', 'the author\'s name'],
+        [1, 'A «capital» is…', 'the main city of a country', 'a small town', 'a river', 'a village'],
+        [2, '«Population» is the number of…', 'people who live there', 'buildings', 'cars', 'shops'],
+        [2, 'A «skyscraper» is…', 'a very tall building', 'a bridge', 'a plane', 'a park'],
+        [2, '«Ancient» means…', 'very old', 'very modern', 'very small', 'very clean'],
+        [2, 'A «canal» is…', 'a man-made river', 'a mountain', 'a road', 'a lake'],
+        [2, '«Floating» means…', 'staying on water', 'sinking', 'flying', 'burning'],
+        [2, '«Underground» means…', 'below the ground', 'in the sky', 'on a hill', 'by the sea'],
+        [1, 'Astana is the ___ of Kazakhstan.', 'capital', 'village', 'country', 'region']
       ]
     },
     {
@@ -1001,7 +1337,15 @@ FB.addSubject({
         [2, '«Could you speak more ___, please?»', 'slowly', 'slow', 'slowest', 'slowing'],
         [2, '«Thanks very much.» — «…»', 'You\'re welcome.', 'Excuse me.', 'Sorry?', 'Go past the bank.'],
         [2, 'How do you politely start a question to a stranger?', 'Excuse me, …', 'Hey you, …', 'Listen, …', 'Give me, …'],
-        [2, 'In the dialogue, the museum is on the corner, opposite the…', 'café', 'cinema', 'bank', 'station']
+        [2, 'In the dialogue, the museum is on the corner, opposite the…', 'café', 'cinema', 'bank', 'station'],
+        [1, 'Excuse me, how do I ___ to the station?', 'get', 'go', 'arrive', 'come at'],
+        [1, 'Go ___ this road.', 'along', 'on', 'at', 'in'],
+        [2, 'Take the second ___ on the left.', 'turning', 'turn on', 'road on', 'way at'],
+        [2, 'The bank is ___ the café and the shop.', 'between', 'among', 'next', 'opposite to'],
+        [2, 'The museum is ___ the park, on the other side of the road.', 'opposite', 'between', 'along', 'among'],
+        [2, 'Turn ___ at the traffic lights.', 'left', 'lefts', 'to the lefts', 'on left at'],
+        [2, 'Is it far? — No, it\'s about five minutes\' ___.', 'walk', 'walking', 'walks', 'walked'],
+        [2, 'Go straight ___.', 'on', 'in', 'at', 'by']
       ]
     },
     {
@@ -1024,7 +1368,15 @@ FB.addSubject({
         [2, '«For people ___ love shopping, Beverley has a lot to offer.»', 'who', 'which', 'where', 'what'],
         [2, 'An article for a student magazine about a town should be…', 'interesting for young visitors', 'only one sentence long', 'a list of street names', 'only about history'],
         [2, 'A small café where you can buy tea and cakes is a…', 'tea room', 'racecourse', 'leisure centre', 'market stall'],
-        [2, 'A building with a gym and a swimming pool is a…', 'leisure centre', 'tea room', 'town hall', 'racecourse']
+        [2, 'A building with a gym and a swimming pool is a…', 'leisure centre', 'tea room', 'town hall', 'racecourse'],
+        [1, 'An article usually has a ___.', 'title', 'signature', 'stamp', 'PIN'],
+        [2, 'A good article starts by…', 'getting the reader\'s interest', 'saying goodbye', 'listing prices', 'writing the date'],
+        [2, 'Each paragraph should have…', 'one main idea', 'ten ideas', 'no ideas', 'only questions'],
+        [2, 'Which word adds an idea?', 'also', 'but', 'although', 'however'],
+        [2, 'Which word shows contrast?', 'however', 'and', 'also', 'too'],
+        [2, '«In my opinion» introduces…', 'what you think', 'a fact from a book', 'a question', 'a date'],
+        [2, 'A conclusion goes…', 'at the end', 'at the start', 'in the title', 'in the middle'],
+        [1, 'Articles are written for…', 'a magazine or website', 'a friend only', 'a bank', 'a teacher only']
       ]
     },
     {
@@ -1047,7 +1399,15 @@ FB.addSubject({
         [2, 'Comparative of «pretty»', 'prettier', 'prettyer', 'more pretty', 'prettiest'],
         [2, 'Superlative of «rare»', 'the rarest', 'the rareest', 'the most rare', 'the rarer'],
         [2, 'Which is the biggest animal on Earth?', 'blue whale', 'elephant', 'hippo', 'giraffe'],
-        [2, 'Which wild animal is a big cat?', 'tiger', 'wolf', 'bear', 'gorilla']
+        [2, 'Which wild animal is a big cat?', 'tiger', 'wolf', 'bear', 'gorilla'],
+        [1, 'Which animal has a long neck?', 'giraffe', 'bear', 'wolf', 'snake'],
+        [1, 'Which animal lives in the sea?', 'whale', 'camel', 'eagle', 'lion'],
+        [1, 'Which animal can fly?', 'eagle', 'crocodile', 'tiger', 'frog'],
+        [2, 'Which animal has no legs?', 'snake', 'spider', 'frog', 'lizard'],
+        [2, 'Which animal lives in the desert?', 'camel', 'penguin', 'seal', 'dolphin'],
+        [2, 'Which animal has black and white stripes?', 'zebra', 'lion', 'giraffe', 'monkey'],
+        [2, 'Which animal eats bamboo?', 'panda', 'shark', 'wolf', 'eagle'],
+        [2, 'A baby cat is a ___.', 'kitten', 'puppy', 'cub', 'calf']
       ]
     },
     {
@@ -1070,7 +1430,15 @@ FB.addSubject({
         [2, '«I walked into town ___ night.»', 'last', 'ago', 'yesterday', 'past'],
         [2, '«The rain stopped an hour ___.»', 'ago', 'last', 'before', 'past'],
         [2, 'In the text, William Hunt crossed the Kalahari Desert…', 'on foot', 'by camel', 'by car', 'by plane'],
-        [2, 'Michael Asher was the first person to cross the Sahara using only…', 'camels', 'horses', 'a jeep', 'a bicycle']
+        [2, 'Michael Asher was the first person to cross the Sahara using only…', 'camels', 'horses', 'a jeep', 'a bicycle'],
+        [1, 'Yesterday I ___ football.', 'played', 'play', 'playing', 'plaied'],
+        [1, 'We ___ in Almaty last summer.', 'stayed', 'stay', 'staied', 'staying'],
+        [2, 'Past of «study»:', 'studied', 'studyed', 'studed', 'studing'],
+        [2, 'Past of «stop»:', 'stopped', 'stoped', 'stopt', 'stopping'],
+        [2, 'Past of «try»:', 'tried', 'tryed', 'trid', 'tring'],
+        [2, 'Past of «live»:', 'lived', 'liveed', 'livd', 'living'],
+        [2, 'She ___ the window because it was hot.', 'opened', 'opens', 'openned', 'opening'],
+        [1, 'Which word shows the past?', 'yesterday', 'tomorrow', 'now', 'next week']
       ]
     },
     {
@@ -1093,7 +1461,15 @@ FB.addSubject({
         [2, 'A small shelter made of cloth for camping is a…', 'tent', 'cabin', 'hotel', 'caravan'],
         [2, '«Do not ___ at the bear\'s eyes.»', 'look', 'see', 'watch for', 'stare to'],
         [2, 'Why might you not hear «-ed» clearly in «I cooked dinner»?', 'The next word starts with a consonant.', '«Cook» is an irregular verb.', 'The sentence is a question.', 'The sentence is in the present.'],
-        [2, 'A protected area of countryside where wild animals live is a…', 'national park', 'zoo', 'farm', 'theme park']
+        [2, 'A protected area of countryside where wild animals live is a…', 'national park', 'zoo', 'farm', 'theme park'],
+        [2, 'In fast speech «going to» often sounds like…', 'gonna', 'goin', 'gointo', 'go-to'],
+        [2, 'In fast speech «want to» often sounds like…', 'wanna', 'wan', 'wanto', 'want-a-to'],
+        [2, 'Which letter is silent in «listen»?', 't', 'l', 's', 'n'],
+        [2, 'Which letter is silent in «island»?', 's', 'l', 'n', 'd'],
+        [2, 'Which word has a silent «h»?', 'hour', 'house', 'happy', 'help'],
+        [2, 'Which letter is silent in «climb»?', 'b', 'c', 'l', 'm'],
+        [2, 'In «What do you», fast speech often joins…', 'do + you', 'what + is', 'you + are', 'it + is'],
+        [2, 'Which word has a silent «l»?', 'walk', 'lamp', 'lion', 'black']
       ]
     },
     {
@@ -1116,7 +1492,15 @@ FB.addSubject({
         [2, 'The forms of «could» are…', 'the same for all persons', 'different for he, she and it', 'only for I and you', 'only in questions'],
         [2, 'In the dialogue, where was Molly last week?', 'on safari', 'at a music festival', 'in Asia', 'at school'],
         [2, 'From the jeep, which animals could Molly NOT see?', 'lions', 'giraffes', 'elephants', 'zebras'],
-        [2, 'Why didn\'t Molly see any tigers?', 'There aren\'t any in Africa.', 'They were asleep.', 'It was too hot.', 'The jeep was too noisy.']
+        [2, 'Why didn\'t Molly see any tigers?', 'There aren\'t any in Africa.', 'They were asleep.', 'It was too hot.', 'The jeep was too noisy.'],
+        [1, 'I ___ ill last week.', 'was', 'were', 'am', 'be'],
+        [1, 'They ___ at the zoo last Sunday.', 'were', 'was', 'are', 'been'],
+        [1, 'When I was five, I ___ read.', 'could', 'can', 'could to', 'can\'t to'],
+        [2, '___ you at school yesterday?', 'Were', 'Was', 'Did', 'Are'],
+        [2, 'She ___ swim when she was four.', 'couldn\'t', 'can\'t', 'didn\'t could', 'wasn\'t'],
+        [2, 'Was it cold? — Yes, it ___.', 'was', 'were', 'did', 'is'],
+        [2, 'We ___ late for the bus.', 'weren\'t', 'wasn\'t', 'didn\'t', 'aren\'t'],
+        [2, '___ you ride a bike when you were six?', 'Could', 'Can', 'Did', 'Were']
       ]
     },
     {
@@ -1139,7 +1523,15 @@ FB.addSubject({
         [2, '«There aren\'t many animals ___ the desert.»', 'in', 'on', 'by', 'at'],
         [2, 'In the text, Gileno Vieira da Rocha is a Brazilian…', 'engineer', 'pilot', 'teacher', 'doctor'],
         [2, 'What did Gileno eat when he was lost in the rainforest?', 'bees and flies', 'fish and crabs', 'fruit and nuts', 'birds\' eggs'],
-        [2, 'After how many days did Gileno find a river and people?', 'twelve', 'two', 'thirty', 'five']
+        [2, 'After how many days did Gileno find a river and people?', 'twelve', 'two', 'thirty', 'five'],
+        [1, 'The cat jumped ___ the wall.', 'over', 'under', 'between', 'in front'],
+        [1, 'The ball is ___ the table.', 'under', 'into', 'across', 'through'],
+        [2, 'We walked ___ the forest.', 'through', 'between', 'on', 'at'],
+        [2, 'He swam ___ the river to the other side.', 'across', 'under', 'on', 'at'],
+        [2, 'The dog ran ___ the house and hid.', 'into', 'on', 'at', 'over'],
+        [2, 'The bird flew ___ of the window.', 'out', 'into', 'over', 'across'],
+        [2, 'She sat ___ me, on my right.', 'next to', 'between', 'into', 'across'],
+        [2, 'We climbed ___ the hill.', 'up', 'down to under', 'into', 'through']
       ]
     },
     {
@@ -1162,7 +1554,15 @@ FB.addSubject({
         [2, 'Somebody who fights in an army is a…', 'soldier', 'sailor', 'pilot', 'fisherman'],
         [2, 'Somebody who travels to new places to discover them is an…', 'explorer', 'politician', 'editor', 'engineer'],
         [2, 'Somebody who helps to make a country\'s laws is a…', 'politician', 'journalist', 'soldier', 'scientist'],
-        [2, 'Reading Strategy: in a multiple-choice task, treat each option as…', 'a true or false statement', 'a gap you need to fill', 'a heading for a paragraph', 'a completely new question']
+        [2, 'Reading Strategy: in a multiple-choice task, treat each option as…', 'a true or false statement', 'a gap you need to fill', 'a heading for a paragraph', 'a completely new question'],
+        [1, '«Stranger than fiction» means…', 'real life is stranger than stories', 'stories are true', 'life is boring', 'books are strange'],
+        [2, '«Rescue» means…', 'save from danger', 'lose', 'catch', 'forget'],
+        [2, '«Survive» means…', 'stay alive', 'die', 'run away', 'fall asleep'],
+        [2, 'A «true story» is…', 'real, not invented', 'a fairy tale', 'a joke', 'a poem'],
+        [2, '«Amazing» means…', 'very surprising', 'very boring', 'very sad', 'very slow'],
+        [1, '«Lost» means you…', 'don\'t know where you are', 'are at home', 'are hungry', 'are happy'],
+        [2, '«Incredible» means…', 'hard to believe', 'very easy', 'very small', 'ordinary'],
+        [2, 'A «hero» is…', 'a brave person', 'a rich person', 'a lazy person', 'a rude person']
       ]
     },
     {
@@ -1185,7 +1585,15 @@ FB.addSubject({
         [2, 'Someone with his body flat on the ground is…', 'lying', 'standing', 'facing', 'running'],
         [2, 'Someone on a chair is…', 'sitting', 'lying', 'climbing', 'facing'],
         [2, 'Someone going up a rock using hands and feet is…', 'climbing', 'lying', 'sitting', 'facing'],
-        [2, 'The part of a photo nearest to you is the…', 'foreground', 'background', 'distance', 'top']
+        [2, 'The part of a photo nearest to you is the…', 'foreground', 'background', 'distance', 'top'],
+        [1, 'In the photo, I can ___ two people.', 'see', 'look', 'watch to', 'seeing'],
+        [2, 'The man on the ___ is wearing a hat.', 'left', 'lefts', 'leftside', 'left of'],
+        [2, 'At the ___ of the photo, there is a tree.', 'top', 'up', 'above', 'high'],
+        [2, 'In the ___, there are mountains.', 'background', 'backside', 'behind', 'back of'],
+        [2, 'They ___ be friends. I\'m not sure.', 'might', 'must to', 'are', 'do'],
+        [2, 'In the ___ of the photo, there\'s a dog.', 'middle', 'centre of at', 'inside', 'mid'],
+        [2, 'It ___ like a hot day.', 'looks', 'sees', 'watches', 'is look'],
+        [2, 'The girl is smiling, so she ___ happy.', 'looks', 'looks like', 'sees', 'watches']
       ]
     },
     {
@@ -1208,7 +1616,15 @@ FB.addSubject({
         [2, 'Which country is Milla on holiday in?', 'Vietnam', 'Canada', 'Brazil', 'Spain'],
         [2, 'Where is the second writer staying in Canada?', 'at a campsite by a lake', 'in a hotel by the sea', 'in a hostel in the jungle', 'with friends in a city'],
         [2, 'Why was kayaking scary for the writer in Canada?', 'There were lots of rocks.', 'The water was too cold.', 'There were sharks.', 'It was dark.'],
-        [2, 'What could Milla NOT find in the jungle?', 'monkeys', 'spiders', 'trees', 'a river']
+        [2, 'What could Milla NOT find in the jungle?', 'monkeys', 'spiders', 'trees', 'a river'],
+        [1, 'A postcard is usually ___.', 'short', 'very long', 'formal', 'scientific'],
+        [2, 'Typical postcard start:', 'Greetings from Paris!', 'Dear Sir or Madam,', 'I am writing to complain', 'Chapter 1'],
+        [2, '«Wish you were here!» means…', 'I\'d like you to be here', 'Don\'t come', 'I\'m going home', 'It\'s raining'],
+        [2, 'The weather is ___!', 'lovely', 'lovelily', 'love', 'loving'],
+        [2, 'We\'re having a great ___.', 'time', 'times', 'hour', 'moment of'],
+        [2, 'Yesterday we ___ a museum.', 'visited', 'visit', 'visiting', 'visits'],
+        [1, 'Postcards are often sent from…', 'a holiday', 'a bank', 'a test', 'a hospital'],
+        [2, 'Typical postcard ending:', 'Love, Aliya', 'Yours faithfully,', 'Regards, Manager', 'Sincerely, the Bank']
       ]
     },
     {
@@ -1231,7 +1647,15 @@ FB.addSubject({
         [2, '___ the Web', 'surf', 'scan', 'delete', 'enter'],
         [2, '___ a document from your computer (remove it)', 'delete', 'download', 'surf', 'connect'],
         [2, 'In «a 16GB hard drive», GB stands for…', 'gigabyte', 'gigaband', 'gigabar', 'great byte'],
-        [2, '«Click ___ a button»', 'on', 'in', 'at', 'to']
+        [2, '«Click ___ a button»', 'on', 'in', 'at', 'to'],
+        [1, 'You type with a ___.', 'keyboard', 'screen', 'speaker', 'printer'],
+        [1, 'You see pictures on the ___.', 'screen', 'mouse', 'keyboard', 'cable'],
+        [2, 'You ___ a file to save it on the Internet.', 'upload', 'download', 'delete', 'print'],
+        [2, 'You ___ a file to get it from the Internet.', 'download', 'upload', 'send', 'type'],
+        [2, 'A ___ puts text on paper.', 'printer', 'scanner', 'webcam', 'router'],
+        [2, 'A ___ lets you make video calls.', 'webcam', 'printer', 'USB stick', 'keyboard'],
+        [2, 'You need a ___ to log in.', 'password', 'speaker', 'cable', 'screen'],
+        [2, '«Click» means…', 'press the mouse button', 'turn off', 'type a word', 'close a book']
       ]
     },
     {
@@ -1254,7 +1678,15 @@ FB.addSubject({
         [2, 'Past simple of «think»', 'thought', 'thinked', 'taught', 'thank'],
         [3, 'Which verb has two past simple forms, «was» and «were»?', 'be', 'have', 'do', 'go'],
         [2, 'In the text, George Mel dreamed of being a…', 'pilot', 'doctor', 'teacher', 'footballer'],
-        [2, 'Where did George Mel build his aeroplane?', 'in his bedroom', 'at school', 'in a factory', 'at the airport']
+        [2, 'Where did George Mel build his aeroplane?', 'in his bedroom', 'at school', 'in a factory', 'at the airport'],
+        [1, 'Past of «go»:', 'went', 'goed', 'gone', 'goes'],
+        [1, 'Past of «see»:', 'saw', 'seed', 'seen', 'sawed'],
+        [1, 'Past of «buy»:', 'bought', 'buyed', 'brought', 'boughted'],
+        [2, 'Past of «write»:', 'wrote', 'writed', 'written', 'wroted'],
+        [2, 'Past of «think»:', 'thought', 'thinked', 'thank', 'thoughted'],
+        [2, 'Past of «make»:', 'made', 'maked', 'make', 'mades'],
+        [2, 'Past of «take»:', 'took', 'taked', 'taken', 'tooked'],
+        [2, 'Past of «eat»:', 'ate', 'eated', 'eaten', 'eat']
       ]
     },
     {
@@ -1277,7 +1709,15 @@ FB.addSubject({
         [2, 'You move a file into a folder with the mouse. You ___ it.', 'drag', 'type', 'scan', 'print'],
         [2, '«To start ___ with» means «first».', 'off', 'up', 'on', 'in'],
         [2, 'A message on the screen that tells you something is wrong is an…', 'error message', 'email', 'advert', 'app'],
-        [2, 'A place you can phone to get help with computer problems is a…', 'Help Desk', 'charger', 'router', 'web page']
+        [2, 'A place you can phone to get help with computer problems is a…', 'Help Desk', 'charger', 'router', 'web page'],
+        [1, 'First, ___ on the computer.', 'turn', 'turning', 'turns', 'turned'],
+        [2, 'Which word shows the order of steps?', 'next', 'but', 'because', 'or'],
+        [2, 'Which word shows the last step?', 'finally', 'first', 'next', 'then'],
+        [2, '«Press» a button means…', 'push it', 'draw it', 'buy it', 'break it'],
+        [2, '«Plug in» means…', 'connect to electricity', 'switch off', 'throw away', 'lose'],
+        [2, '«Make sure» means…', 'check', 'forget', 'break', 'ask'],
+        [2, 'Instructions often use the…', 'imperative', 'past simple', 'future', 'passive only'],
+        [1, '«Don\'t touch!» is…', 'an instruction', 'a question', 'a greeting', 'a joke']
       ]
     },
     {
@@ -1300,7 +1740,15 @@ FB.addSubject({
         [2, '«He didn\'t ___ all of the bands.»', 'hear', 'heard', 'hears', 'hearing'],
         [2, 'What was wrong with James\'s videos?', 'There was no sound.', 'They were too dark.', 'They were too long.', 'There was no picture.'],
         [2, 'Why did James leave the festival early?', 'He didn\'t want to miss the bus.', 'He felt ill after the food.', 'The music was really bad.', 'It started to rain heavily.'],
-        [2, 'Why was there a problem with the microphone?', 'His finger was over it.', 'The battery was empty.', 'It was raining.', 'The phone was new.']
+        [2, 'Why was there a problem with the microphone?', 'His finger was over it.', 'The battery was empty.', 'It was raining.', 'The phone was new.'],
+        [1, 'I ___ see him yesterday.', 'didn\'t', 'don\'t', 'wasn\'t', 'not'],
+        [1, '___ you go out last night?', 'Did', 'Do', 'Were', 'Was'],
+        [2, 'She didn\'t ___ the email.', 'send', 'sent', 'sending', 'sends'],
+        [2, 'Did they win? — No, they ___.', 'didn\'t', 'weren\'t', 'don\'t', 'wasn\'t'],
+        [2, 'Where ___ you go on holiday?', 'did', 'were', 'do', 'was'],
+        [2, 'What did you ___ for lunch?', 'have', 'had', 'having', 'has'],
+        [2, 'We ___ watch TV last night.', 'didn\'t', 'weren\'t', 'don\'t', 'wasn\'t'],
+        [2, 'Did he ___ a new phone?', 'buy', 'bought', 'buys', 'buying']
       ]
     },
     {
@@ -1323,7 +1771,15 @@ FB.addSubject({
         [2, 'Which phrasal verb is intransitive?', 'log off', 'turn on', 'plug in', 'type in'],
         [2, 'Which phrasal verb is transitive?', 'turn off', 'log on', 'break down', 'log off'],
         [2, 'If a person «breaks down», they…', 'start to cry', 'start to laugh', 'go to sleep', 'get angry'],
-        [2, 'To copy a paper document into a computer is to ___ it.', 'scan in', 'plug in', 'turn up', 'log off']
+        [2, 'To copy a paper document into a computer is to ___ it.', 'scan in', 'plug in', 'turn up', 'log off'],
+        [1, 'Please ___ off the light.', 'turn', 'go', 'get', 'take'],
+        [1, '___ up! You\'re late.', 'Wake', 'Get on', 'Go off', 'Take'],
+        [2, '___ on your coat. It\'s cold.', 'Put', 'Take', 'Get', 'Go'],
+        [2, '___ off your shoes, please.', 'Take', 'Put', 'Turn', 'Go'],
+        [2, 'I ___ up at 7 every day.', 'get', 'go', 'take', 'put'],
+        [2, 'Can you ___ up the music? I can\'t hear it.', 'turn', 'get', 'go', 'take'],
+        [2, '___ down, please. — Thank you.', 'Sit', 'Get', 'Go', 'Take'],
+        [2, '«Look for» means…', 'try to find', 'watch', 'see', 'forget']
       ]
     },
     {
@@ -1346,7 +1802,15 @@ FB.addSubject({
         [2, 'A web page where people give money for a good cause is a ___ page.', 'fundraising', 'viral', 'social', 'forum'],
         [2, 'Facebook, Twitter and Instagram are ___ media.', 'social', 'viral', 'hashtag', 'fundraising'],
         [2, 'Reading Strategy: in a gapped sentence task, think about the…', 'order of events', 'longest words', 'title only', 'pictures'],
-        [2, 'Cassandra said the story showed the power of…', 'people', 'money', 'television', 'celebrities']
+        [2, 'Cassandra said the story showed the power of…', 'people', 'money', 'television', 'celebrities'],
+        [1, 'A «viral» video is one that…', 'spreads very fast online', 'is very old', 'has no sound', 'is private'],
+        [2, '«Share» a video means…', 'send it to others', 'delete it', 'pay for it', 'make it'],
+        [2, '«Famous» means…', 'known by many people', 'unknown', 'shy', 'rich'],
+        [2, '«Upload» a video means…', 'put it online', 'watch it', 'delete it', 'buy it'],
+        [2, '«Comment» online is…', 'a written reaction', 'a song', 'a photo', 'a password'],
+        [2, '«Followers» on social media are…', 'people who watch your posts', 'your teachers', 'your passwords', 'your files'],
+        [2, '«Embarrassed» means…', 'ashamed in front of others', 'very proud', 'very hungry', 'very bored'],
+        [2, '«Kind» people…', 'help others', 'laugh at others', 'steal', 'shout']
       ]
     },
     {
@@ -1369,7 +1833,15 @@ FB.addSubject({
         [2, 'How long a phone works before you need to charge it is its…', 'battery life', 'USB port', 'motion sensor', 'SIM card'],
         [2, 'A screen you control with your fingers is a…', 'touch-screen', 'webcam', 'memory card', 'USB port'],
         [2, 'Which phone does the girl buy?', 'the Micro 4', 'the SmartTalk 3000', 'neither', 'both'],
-        [2, 'What is good about the Micro 4 for the girl?', 'It\'s cheaper.', 'Its camera is better.', 'It\'s bigger.', 'It\'s free.']
+        [2, 'What is good about the Micro 4 for the girl?', 'It\'s cheaper.', 'Its camera is better.', 'It\'s bigger.', 'It\'s free.'],
+        [1, 'Shop assistant: «Can I ___ you?»', 'help', 'helping', 'helps', 'to help'],
+        [1, 'How ___ is this T-shirt?', 'much', 'many', 'price', 'cost'],
+        [2, 'Can I ___ it on?', 'try', 'test', 'wear', 'put'],
+        [2, 'Have you got this in a ___ size?', 'bigger', 'more big', 'biggest', 'big than'],
+        [2, 'Where can I pay? — At the ___.', 'checkout', 'changing room', 'window', 'door'],
+        [2, 'I\'ll ___ it. — That\'s 5000 tenge, please.', 'take', 'make', 'do', 'go'],
+        [2, 'Can I pay by ___?', 'card', 'cards money', 'a card pay', 'carding'],
+        [2, 'A «receipt» is…', 'paper showing what you paid', 'a recipe', 'a shop', 'a bag']
       ]
     },
     {
@@ -1392,7 +1864,15 @@ FB.addSubject({
         [2, 'In the story, why did Emily\'s phone become locked?', 'She had her friend\'s phone.', 'The battery was empty.', 'She forgot her own PIN.', 'The phone was broken.'],
         [2, 'How did Emily call her dad in the end?', 'A classmate lent her a phone.', 'She used the café\'s phone.', 'Suzie\'s phone worked.', 'She didn\'t, she walked.'],
         [2, 'How long were the girls\' phones locked?', 'three days', 'three hours', 'a week', 'one night'],
-        [2, 'Where did Emily and Suzie have their meal?', 'at a café in town', 'at home', 'at a friend\'s house', 'at a London restaurant']
+        [2, 'Where did Emily and Suzie have their meal?', 'at a café in town', 'at home', 'at a friend\'s house', 'at a London restaurant'],
+        [1, 'A «narrative» is a…', 'story', 'letter of complaint', 'list', 'menu'],
+        [2, 'Which word starts a story?', 'One day,', 'Finally,', 'In conclusion,', 'Yours,'],
+        [2, 'Which word shows something sudden?', 'Suddenly,', 'Usually,', 'Finally,', 'First,'],
+        [2, 'Which word ends a story?', 'In the end,', 'Once upon,', 'Then first,', 'Next before,'],
+        [2, 'Stories are often told in the…', 'past simple', 'present continuous', 'future', 'imperative'],
+        [2, 'Which word shows time order?', 'Then', 'Because', 'But', 'Or'],
+        [2, '«Afterwards» means…', 'later', 'before', 'never', 'always'],
+        [2, 'Correct sentence:', 'We went home after the film.', 'We go home after the film yesterday.', 'We goed home after the film.', 'We was going home film.']
       ]
     },
     {
@@ -1415,7 +1895,15 @@ FB.addSubject({
         [2, 'Which city hosted the Olympic Games in 2016?', 'Rio de Janeiro', 'Tokyo', 'London', 'Beijing'],
         [2, 'Which city hosted the Olympic Games in 2012?', 'London', 'Beijing', 'Rio de Janeiro', 'Athens'],
         [2, 'Past simple of «win»', 'won', 'winned', 'wan', 'wonned'],
-        [2, 'Past simple of «break»', 'broke', 'breaked', 'broken', 'brake']
+        [2, 'Past simple of «break»', 'broke', 'breaked', 'broken', 'brake'],
+        [1, 'You ___ football.', 'play', 'do', 'go', 'make'],
+        [1, 'You ___ swimming.', 'go', 'play', 'do', 'make'],
+        [1, 'You ___ karate.', 'do', 'play', 'go', 'make'],
+        [2, 'You ___ chess.', 'play', 'do', 'go', 'make'],
+        [2, 'You ___ skiing.', 'go', 'play', 'do', 'make'],
+        [2, 'You ___ gymnastics.', 'do', 'go', 'play', 'make'],
+        [2, 'Which is a team sport?', 'volleyball', 'skiing', 'judo', 'running'],
+        [2, 'Collecting stamps is a ___.', 'hobby', 'sport', 'match', 'race']
       ]
     },
     {
@@ -1438,7 +1926,15 @@ FB.addSubject({
         [2, '«___ weekend» (the weekend after this one)', 'next', 'last', 'this', 'ago'],
         [2, 'In the dialogue, what is Dexter going to do this weekend?', 'take part in a judo contest', 'watch a football match', 'stay in a hotel', 'visit Suzie'],
         [2, 'Where is Dexter going to stay?', 'with his cousins', 'in a hotel', 'at Suzie\'s house', 'at home'],
-        [2, 'Why won\'t Dexter\'s cousins support him?', 'They\'re going to compete too.', 'They are ill.', 'They don\'t like judo.', 'They live far away.']
+        [2, 'Why won\'t Dexter\'s cousins support him?', 'They\'re going to compete too.', 'They are ill.', 'They don\'t like judo.', 'They live far away.'],
+        [1, 'I\'m ___ visit my aunt tomorrow.', 'going to', 'go to', 'going', 'goes to'],
+        [1, 'She ___ going to buy a new bike.', 'is', 'are', 'am', 'be'],
+        [2, 'Look at the clouds! It\'s going to ___.', 'rain', 'raining', 'rains', 'rained'],
+        [2, 'Are you going to ___ football?', 'play', 'playing', 'plays', 'played'],
+        [2, 'We ___ going to watch TV tonight.', 'aren\'t', 'isn\'t', 'don\'t', 'not'],
+        [2, 'What ___ you going to do?', 'are', 'is', 'do', 'will'],
+        [2, '«Going to» is used for…', 'plans', 'the past', 'habits', 'rules'],
+        [2, 'He\'s going to ___ a doctor.', 'be', 'being', 'is', 'been']
       ]
     },
     {
@@ -1461,7 +1957,15 @@ FB.addSubject({
         [2, '«Did you get any ___?» (asking about being hurt)', 'injuries', 'injured', 'injure', 'injuring'],
         [2, 'Free climbers use their ___ to climb, not the ropes.', 'hands and feet', 'helmets', 'ladders', 'machines'],
         [2, 'Predicting how sentences will end helps you to…', 'understand better', 'speak louder', 'spell words', 'write faster'],
-        [3, '«The sun went down, so it became…» What is a good prediction?', 'dark', 'hot', 'early', 'loud']
+        [3, '«The sun went down, so it became…» What is a good prediction?', 'dark', 'hot', 'early', 'loud'],
+        [1, 'To «predict» means to say what…', 'will happen', 'happened', 'is happening', 'never happens'],
+        [2, 'Which word shows we are sure?', 'definitely', 'maybe', 'perhaps', 'possibly'],
+        [2, 'Which word shows we are not sure?', 'probably', 'definitely', 'certainly', 'surely'],
+        [2, '«I bet he\'ll win» means I\'m…', 'sure he\'ll win', 'sure he\'ll lose', 'not interested', 'angry'],
+        [2, 'Opposite of «likely»:', 'unlikely', 'dislikely', 'inlikely', 'nonlikely'],
+        [2, '«Maybe» means…', 'perhaps', 'certainly', 'never', 'always'],
+        [2, '«I doubt it» means…', 'I don\'t think so', 'I\'m sure', 'I agree', 'I remember'],
+        [1, 'A weather ___ predicts rain.', 'forecast', 'photo', 'song', 'map of streets']
       ]
     },
     {
@@ -1484,7 +1988,15 @@ FB.addSubject({
         [2, 'How old was Ellie when she won two golds in Beijing?', 'thirteen', 'eighteen', 'twenty-one', 'sixteen'],
         [2, 'Ellie says the best moment of her career was at the Paralympics in…', 'London, 2012', 'Beijing, 2008', 'Rio, 2016', 'Tokyo, 2020'],
         [2, 'In the text, what is Ellie doing now?', 'studying at university', 'teaching swimming', 'working on TV', 'writing a book'],
-        [2, 'Ellie is only 1.23 m tall, but she says she is…', 'a normal person', 'a giant', 'a superhero', 'not a swimmer']
+        [2, 'Ellie is only 1.23 m tall, but she says she is…', 'a normal person', 'a giant', 'a superhero', 'not a swimmer'],
+        [1, 'I think it ___ rain tomorrow.', 'will', 'is', 'does', 'are'],
+        [1, 'I ___ help you. Don\'t worry.', 'will', 'am', 'do', 'have'],
+        [2, 'She won\'t ___ late.', 'be', 'is', 'being', 'been'],
+        [2, 'Short form of «will not»:', 'won\'t', 'willn\'t', 'wont\'', 'wo\'nt'],
+        [2, '___ you come to my party?', 'Will', 'Do', 'Are', 'Have'],
+        [2, 'The phone\'s ringing. — I ___ answer it.', '\'ll', '\'m', '\'s', '\'re'],
+        [2, 'Robots will ___ our homework one day.', 'do', 'doing', 'to do', 'did'],
+        [2, '«Will» is used for…', 'predictions and quick decisions', 'past habits', 'now only', 'rules']
       ]
     },
     {
@@ -1507,7 +2019,15 @@ FB.addSubject({
         [2, 'Noun from «fit» (adjective)', 'fitness', 'fitment', 'fitation', 'fition'],
         [2, 'Noun from «rude»', 'rudeness', 'rudement', 'rudation', 'rudion'],
         [2, 'In the text, Samar Barakat is going to ___ across Japan for charity.', 'cycle', 'run', 'swim', 'walk'],
-        [2, 'Samar\'s journey will end in…', 'Kobe', 'Tokyo', 'Osaka', 'Kyoto']
+        [2, 'Samar\'s journey will end in…', 'Kobe', 'Tokyo', 'Osaka', 'Kyoto'],
+        [1, 'Noun from «teach»:', 'teacher', 'teachment', 'teachion', 'teachness'],
+        [2, 'Noun from «happy»:', 'happiness', 'happyment', 'happion', 'happier'],
+        [2, 'Noun from «improve»:', 'improvement', 'improvion', 'improveness', 'improver'],
+        [2, 'Noun from «decide»:', 'decision', 'decidement', 'decideness', 'decidion'],
+        [2, 'Noun from «kind»:', 'kindness', 'kindment', 'kindion', 'kinder'],
+        [2, 'Noun from «play»:', 'player', 'playion', 'playness', 'playment'],
+        [2, 'Noun from «educate»:', 'education', 'educatement', 'educateness', 'educater'],
+        [2, 'Noun from «dark»:', 'darkness', 'darkment', 'darkion', 'darker']
       ]
     },
     {
@@ -1530,7 +2050,15 @@ FB.addSubject({
         [1, 'Someone from Japan is…', 'Japanese', 'Japanish', 'Japanian', 'Japanic'],
         [2, 'Someone from Poland is…', 'Polish', 'Polandish', 'Polese', 'Polian'],
         [2, 'Someone from Brazil is…', 'Brazilian', 'Brazilish', 'Brazilese', 'Brazili'],
-        [2, 'Someone from the Czech Republic is…', 'Czech', 'Czechish', 'Czechian', 'Czechese']
+        [2, 'Someone from the Czech Republic is…', 'Czech', 'Czechish', 'Czechian', 'Czechese'],
+        [1, '«Against the odds» means…', 'although success seemed unlikely', 'very easily', 'with luck only', 'without trying'],
+        [2, '«Disabled» means…', 'having a physical problem', 'very tall', 'very strong', 'very fast'],
+        [2, '«Determined» means…', 'not giving up', 'very lazy', 'very shy', 'bored'],
+        [2, 'A «champion» is…', 'the winner', 'the loser', 'the referee', 'a fan'],
+        [2, '«Overcome» a problem means…', 'deal with it successfully', 'ignore it', 'create it', 'lose to it'],
+        [2, '«Medal» is given to…', 'winners', 'teachers', 'fans', 'doctors'],
+        [2, '«Train hard» means…', 'practise a lot', 'travel by train', 'eat a lot', 'sleep a lot'],
+        [2, '«Inspire» means…', 'make others want to try', 'make others sad', 'stop others', 'hurt others']
       ]
     },
     {
@@ -1553,7 +2081,15 @@ FB.addSubject({
         [2, 'Speaking Strategy: when you talk with someone, …', 'react to what they say', 'don\'t react at all', 'only nod your head', 'change the topic'],
         [2, '«I ___ what you mean.»', 'see', 'look', 'watch', 'think'],
         [2, '«You\'re ___.» (agreeing)', 'right', 'true', 'correct to', 'yes'],
-        [2, 'In the dialogue, which event do Tom and Ryan agree to watch?', 'swimming', 'badminton', 'the 100 metres', 'basketball']
+        [2, 'In the dialogue, which event do Tom and Ryan agree to watch?', 'swimming', 'badminton', 'the 100 metres', 'basketball'],
+        [1, '«Negotiate» means…', 'discuss to agree', 'fight', 'run away', 'say nothing'],
+        [2, 'Which phrase suggests an idea?', 'How about…?', 'I disagree.', 'No way!', 'That\'s wrong.'],
+        [2, 'Which phrase agrees?', 'That sounds good.', 'I\'m not sure.', 'I don\'t think so.', 'No, thanks.'],
+        [2, 'Which phrase disagrees politely?', 'I\'m not sure about that.', 'You\'re stupid.', 'Never!', 'Shut up.'],
+        [2, '«Let\'s compromise» means…', 'each person gives a little', 'I win', 'you win', 'stop talking'],
+        [2, '«What do you think?» asks for…', 'an opinion', 'the time', 'directions', 'a price'],
+        [2, '«Fair enough» means…', 'OK, that\'s reasonable', 'That\'s unfair', 'I\'m angry', 'I\'m lost'],
+        [2, '«Why don\'t we…?» is used to…', 'make a suggestion', 'complain', 'say sorry', 'say goodbye']
       ]
     },
     {
@@ -1576,7 +2112,15 @@ FB.addSubject({
         [2, 'People who watch a sports event are…', 'spectators', 'competitors', 'referees', 'coaches'],
         [2, 'Where will Emily\'s triathlon take place?', 'in Hyde Park, London', 'in Birmingham', 'in Manchester', 'at the beach'],
         [2, 'What did Emily\'s parents buy her for her birthday?', 'a bike and a helmet', 'goggles and shoes', 'a wetsuit', 'running shoes'],
-        [2, 'Writing Strategy: before you start writing, spend a few minutes…', 'planning and making notes', 'checking spelling', 'drawing pictures', 'reading other letters']
+        [2, 'Writing Strategy: before you start writing, spend a few minutes…', 'planning and making notes', 'checking spelling', 'drawing pictures', 'reading other letters'],
+        [1, 'An informal letter starts with…', 'Dear Tom,', 'Dear Sir,', 'To whom it may concern,', 'Madam,'],
+        [2, 'Which is a typical informal ending?', 'Best wishes,', 'Yours faithfully,', 'Yours sincerely, Director', 'Regards, Company'],
+        [2, '«How are things?» means…', 'How are you?', 'Where are you?', 'What are these?', 'How much is it?'],
+        [2, '«Sorry I haven\'t written for ages» means…', 'I didn\'t write for a long time', 'I write a lot', 'I\'m old', 'I\'m writing a book'],
+        [2, '«Give my love to…» means…', 'say hello warmly to…', 'give money to…', 'send a gift to…', 'forget about…'],
+        [2, '«Anyway» is used to…', 'change the topic', 'start a letter', 'say thanks', 'end a letter'],
+        [2, '«Hope to hear from you soon» means…', 'please write back', 'don\'t write', 'call me now', 'I\'m leaving'],
+        [1, 'Informal letters are written to…', 'friends and family', 'banks', 'companies', 'governments']
       ]
     },
     {
@@ -1599,7 +2143,15 @@ FB.addSubject({
         [2, 'A room for the washing machine and cleaning things is the…', 'utility room', 'dining room', 'living room', 'study'],
         [2, 'The area just inside the front door is the…', 'hall', 'loft', 'basement', 'study'],
         [2, '«Dad ___ the cooker at the moment.»', 'is cleaning', 'cleans', 'clean', 'cleaning'],
-        [2, '«My little brother ___ spiders.»', 'doesn\'t like', 'isn\'t liking', 'not like', 'don\'t like']
+        [2, '«My little brother ___ spiders.»', 'doesn\'t like', 'isn\'t liking', 'not like', 'don\'t like'],
+        [1, 'You cook in the ___.', 'kitchen', 'bedroom', 'garage', 'attic'],
+        [1, 'You sleep in the ___.', 'bedroom', 'kitchen', 'hall', 'garage'],
+        [2, 'You keep your car in the ___.', 'garage', 'attic', 'kitchen', 'bathroom'],
+        [2, 'The room at the top of a house under the roof:', 'attic', 'cellar', 'hall', 'garage'],
+        [2, 'The room under the ground in a house:', 'cellar', 'attic', 'balcony', 'loft'],
+        [2, 'You wash in the ___.', 'bathroom', 'living room', 'dining room', 'study'],
+        [2, 'You keep clothes in a ___.', 'wardrobe', 'fridge', 'cooker', 'sink'],
+        [2, 'You keep food cold in a ___.', 'fridge', 'cooker', 'wardrobe', 'shelf']
       ]
     },
     {
@@ -1622,7 +2174,15 @@ FB.addSubject({
         [2, '«Do you want some pizza?» «No, thanks. I\'ve ___ eaten.»', 'just', 'yet', 'ever', 'ago'],
         [3, 'Where does «just» go?', 'I\'ve just eaten.', 'I just\'ve eaten.', 'I\'ve eaten just.', 'Just I\'ve eaten.'],
         [2, 'In Ben\'s email, which city is he staying in?', 'Berlin', 'Munich', 'London', 'Vienna'],
-        [2, 'What has Ben lost?', 'his German dictionary', 'his new phone', 'his passport', 'his school bag']
+        [2, 'What has Ben lost?', 'his German dictionary', 'his new phone', 'his passport', 'his school bag'],
+        [1, 'I ___ finished my homework.', 'have', 'has', 'am', 'did'],
+        [1, 'She ___ visited Paris.', 'has', 'have', 'is', 'did'],
+        [2, 'Past participle of «see»:', 'seen', 'saw', 'seed', 'seeing'],
+        [2, 'Past participle of «write»:', 'written', 'wrote', 'writed', 'writing'],
+        [2, 'Past participle of «go»:', 'gone', 'went', 'goed', 'going'],
+        [2, 'Past participle of «eat»:', 'eaten', 'ate', 'eated', 'eating'],
+        [2, 'We\'ve ___ a new car.', 'bought', 'buyed', 'buy', 'buying'],
+        [2, 'They\'ve ___ the film twice.', 'seen', 'saw', 'see', 'seeing']
       ]
     },
     {
@@ -1645,7 +2205,15 @@ FB.addSubject({
         [2, 'Do you need to copy this pronunciation when you speak?', 'No, but you should recognise it.', 'Yes, you always have to.', 'Only in exams.', 'Only with teachers.'],
         [2, 'Students in halls usually share…', 'bathrooms and toilets', 'their bedrooms', 'their beds', 'their phones'],
         [2, 'Halls of residence are good places to…', 'make new friends', 'be alone all the time', 'pay high rent', 'learn to drive'],
-        [2, 'Students in halls without kitchens eat in the university…', 'canteen', 'loft', 'garage', 'library']
+        [2, 'Students in halls without kitchens eat in the university…', 'canteen', 'loft', 'garage', 'library'],
+        [1, '«Accommodation» is…', 'a place to live', 'a lesson', 'a meal', 'a ticket'],
+        [2, 'A «hall of residence» is…', 'a student building to live in', 'a sports hall', 'a concert hall', 'a hospital'],
+        [2, '«Rent» is money you pay to…', 'live in a place', 'buy food', 'study', 'travel'],
+        [2, '«Share a flat» means…', 'live with other people', 'sell a flat', 'clean a flat', 'build a flat'],
+        [2, 'A «flatmate» is…', 'someone you live with', 'a teacher', 'a neighbour\'s dog', 'a landlord'],
+        [2, '«Furnished» means…', 'with furniture', 'empty', 'painted', 'expensive'],
+        [2, '«Bills» include…', 'electricity and water', 'books and pens', 'cars', 'holidays'],
+        [1, 'A «campus» is…', 'the area of a university', 'a tent', 'a bus', 'a shop']
       ]
     },
     {
@@ -1668,7 +2236,15 @@ FB.addSubject({
         [3, 'Choose the correct sentence.', 'We\'ve already baked a cake.', 'We\'ve baked already a cake.', 'We already have bake a cake.', 'We\'ve yet baked a cake.'],
         [2, 'In the dialogue, Mum asks Jake to…', 'hoover the living room', 'tidy his room', 'bake a cake', 'change the beds'],
         [2, 'What is Sarah doing?', 'changing the beds', 'hoovering', 'doing homework', 'tidying her room'],
-        [2, 'Mum has just received a text from…', 'Uncle Mike', 'Sarah', 'Jake\'s cousin', 'Grandma']
+        [2, 'Mum has just received a text from…', 'Uncle Mike', 'Sarah', 'Jake\'s cousin', 'Grandma'],
+        [1, 'I ___ seen that film.', 'haven\'t', 'hasn\'t', 'didn\'t', 'don\'t'],
+        [1, '___ you ever been to London?', 'Have', 'Has', 'Did', 'Are'],
+        [2, 'Has she finished? — No, she ___.', 'hasn\'t', 'haven\'t', 'didn\'t', 'isn\'t'],
+        [2, 'Have you ___ eaten sushi?', 'ever', 'never', 'yet', 'already'],
+        [2, 'I\'ve ___ been to Japan.', 'never', 'ever', 'yet', 'ago'],
+        [2, 'He hasn\'t ___ his homework.', 'done', 'did', 'do', 'doing'],
+        [2, '___ they ever met a famous person?', 'Have', 'Has', 'Did', 'Are'],
+        [2, 'Have you ever ___ a horse?', 'ridden', 'rode', 'ride', 'rided']
       ]
     },
     {
@@ -1691,7 +2267,15 @@ FB.addSubject({
         [2, '«Please ___ me a glass of water.» (towards the speaker)', 'bring', 'take', 'make', 'do'],
         [2, '«Don\'t forget to ___ your homework to school.» (away from the speaker)', 'take', 'bring', 'make', 'do'],
         [2, '«Can you ___ me into town? I\'ve missed the bus.»', 'take', 'bring', 'make', 'have'],
-        [2, 'In the texts about chores, who helps most with the housework?', 'Harriet', 'Marvin', 'James', 'Max']
+        [2, 'In the texts about chores, who helps most with the housework?', 'Harriet', 'Marvin', 'James', 'Max'],
+        [1, '___ your homework', 'do', 'make', 'take', 'bring'],
+        [1, '___ a cake', 'make', 'do', 'take', 'have'],
+        [2, '___ a decision', 'make', 'do', 'bring', 'have'],
+        [2, '___ breakfast', 'have', 'do', 'make up', 'bring'],
+        [2, 'Please ___ your book to the next lesson.', 'bring', 'take', 'make', 'do'],
+        [2, '___ the bus to school', 'take', 'make', 'do', 'bring'],
+        [2, '___ a party', 'have', 'do', 'take', 'bring'],
+        [2, '___ a mess', 'make', 'take', 'bring', 'go']
       ]
     },
     {
@@ -1714,7 +2298,15 @@ FB.addSubject({
         [2, '«Remote» means…', 'far from other places', 'very crowded', 'modern and new', 'noisy and busy'],
         [2, 'The person who lives in the house next to yours is your…', 'next-door neighbour', 'flatmate', 'landlord', 'close relative'],
         [2, 'Basic things like rice and fuel are…', 'supplies', 'souvenirs', 'luxuries', 'gifts'],
-        [2, 'Reading Strategy: check words in the sentence that ___ things before the gap.', 'refer back to', 'rhyme with', 'are longer than', 'translate']
+        [2, 'Reading Strategy: check words in the sentence that ___ things before the gap.', 'refer back to', 'rhyme with', 'are longer than', 'translate'],
+        [1, '«In the middle of nowhere» means…', 'far from other places', 'in a city centre', 'in a shop', 'near school'],
+        [2, '«Far away» means…', 'a long distance from here', 'very near', 'next door', 'in town'],
+        [2, '«Isolated» means…', 'alone, far from others', 'crowded', 'connected', 'famous'],
+        [2, '«Neighbours» are people who…', 'live near you', 'work with you', 'teach you', 'sell to you'],
+        [2, '«Electricity» gives us…', 'power for lights', 'food', 'water', 'money'],
+        [2, '«Solar panels» get energy from…', 'the sun', 'the wind', 'water', 'coal'],
+        [2, '«Self-sufficient» means…', 'providing everything for yourself', 'very lazy', 'very rich', 'very lonely'],
+        [1, 'A «farm» is a place where people…', 'grow food and keep animals', 'study', 'shop', 'swim']
       ]
     },
     {
@@ -1737,7 +2329,15 @@ FB.addSubject({
         [2, 'Speaking Strategy: in a photo comparison, first point out…', 'similarities and differences', 'your favourite colour', 'the photographer\'s name', 'the price of the furniture'],
         [2, 'Speaking Strategy: also describe the people and say what they are…', 'doing', 'going to buy', 'called', 'thinking'],
         [2, '«I ___ say that this is a living room.»', 'would', 'will be', 'am', 'should to'],
-        [2, '«In the first photo there\'s a sofa, ___ in the second photo there isn\'t.»', 'but', 'so', 'because', 'both']
+        [2, '«In the first photo there\'s a sofa, ___ in the second photo there isn\'t.»', 'but', 'so', 'because', 'both'],
+        [1, 'Both photos ___ houses.', 'show', 'shows', 'showing', 'are show'],
+        [2, 'In the first photo… ___, in the second photo…', 'whereas', 'because', 'so', 'and also'],
+        [2, 'The common theme of both photos is…', 'what they share', 'their differences', 'their prices', 'their size'],
+        [2, 'Which phrase shows similarity?', 'Both photos…', 'I think that…', 'In the end…', 'First of all…'],
+        [2, 'Which phrase contrasts?', 'Unlike the first photo…', 'Similarly…', 'Also…', 'Both…'],
+        [2, 'I\'d prefer to live in the ___ house because it\'s bigger.', 'first', 'firstly', 'one first', 'first of'],
+        [2, 'It ___ like a modern house.', 'looks', 'sees', 'watches', 'views'],
+        [2, 'Which phrase gives a preference?', 'I\'d rather…', 'There is…', 'In the photo…', 'Both…']
       ]
     },
     {
@@ -1760,7 +2360,15 @@ FB.addSubject({
         [2, 'In text A, what does the family often do in the evenings?', 'watch films', 'play board games', 'go swimming', 'read books'],
         [2, 'In text B, the cottage is in a…', 'village', 'city centre', 'big town', 'tower block'],
         [2, 'Why is the cottage cosy in winter?', 'They light the fire.', 'It has a 3D TV.', 'It\'s very small.', 'It\'s in the city.'],
-        [2, 'In text B, the student\'s bedroom has a view of…', 'the countryside', 'the sea', 'the city', 'the street']
+        [2, 'In text B, the student\'s bedroom has a view of…', 'the countryside', 'the sea', 'the city', 'the street'],
+        [1, 'A description of a place tells readers…', 'what it\'s like', 'how to cook', 'a joke', 'the news'],
+        [2, 'Which adjective describes a room?', 'cosy', 'quickly', 'slowly', 'happily'],
+        [2, '«Spacious» means…', 'with lots of space', 'very small', 'very dark', 'very cold'],
+        [2, '«Cosy» means…', 'warm and comfortable', 'cold and empty', 'big and noisy', 'old and dirty'],
+        [2, 'My favourite place is my room ___ it\'s quiet.', 'because', 'but', 'so', 'or'],
+        [2, 'Which word describes a view?', 'breathtaking', 'breathing', 'breath', 'breathe'],
+        [2, '«There\'s a big window ___ the bed.»', 'next to', 'between of', 'on front', 'opposite to of'],
+        [1, 'A description uses many…', 'adjectives', 'numbers', 'questions', 'dates']
       ]
     }
   ]
