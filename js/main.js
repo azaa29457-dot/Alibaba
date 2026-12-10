@@ -27,7 +27,7 @@
     if (location.hash === '#admin' && FB.Admin) { FB.Admin.open(); return; } // админ-панель: только для админов (промокод в «Настройках»)
     FB.UI.home();
     // админы: раз в запуск сверяем список (главный ещё и принимает новых админов); если устройство удалили — права пропадают
-    if (FB.Adm && FB.Adm.isAdmin()) setTimeout(function () { FB.Adm.check().then(function (r) { if (r === 'lost' && UI_home()) FB.UI.home(); }); }, 1500);
+    if (FB.Adm && (FB.Adm.isAdmin() || FB.Adm.isPending())) setTimeout(function () { FB.Adm.check().then(function (r) { if (r === 'lost' && UI_home()) FB.UI.home(); }); }, 1500);
   }
   function UI_home() { return !FB.Player.active() && !(FB.Host && FB.Host.active && FB.Host.active()) && !!document.querySelector('.home'); }
   // кнопка «назад» в браузере во время игры не должна молча ломать экран

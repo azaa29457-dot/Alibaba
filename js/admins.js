@@ -17,7 +17,7 @@
   /* Промокод админов один и не меняется: в файлах только его хеш; текст — зашифрован ключом главного админа (виден только ему) */
   var PROMO = { salt: '36w1u5hoywa9mzte', hash: '2f98cdf2c53de6110cc46da5bff23262ad2e5149ebf65aea50ee2066fb6fa3a1', iv: 'f-L4RmefCJ15uGa4', ct: '-39cuv3mU91VTegxqSndJbF9MkiGyjDUuszdkjhvZoi_6w' };
   var NS = 'alibaba-quiz-v1/adm/', T_REG = NS + 'reg', T_REQ = NS + 'req/';
-  var K_ME = 'alibaba.adm', K_KEY = 'alibaba.adm.key', K_PROMO = 'alibaba.adm.promo', K_REG = 'alibaba.adm.reg', K_SKEY = 'alibaba.adm.skey', K_SCODES = 'alibaba.adm.scodes';
+  var K_ME = 'alibaba.adm', K_KEY = 'alibaba.adm.key', K_PROMO = 'alibaba.adm.promo', K_REG = 'alibaba.adm.reg', K_SKEY = 'alibaba.adm.skey', K_SCODES = 'alibaba.adm.scodes', K_PEND = 'alibaba.adm.pend';
   var subtle = root.crypto && root.crypto.subtle;
   var enc = root.TextEncoder ? new TextEncoder() : null;
 
@@ -38,7 +38,9 @@
   };
   function me() { var m = UI.store.get(K_ME, null); return m && m.role ? m : null; }
   A.role = function () { var m = me(); return m ? m.role : null; };
-  A.isAdmin = function () { return !!me(); };
+  /* Админ — только тот, кто есть в подписанном списке: после промокода устройство ждёт, пока главный примет заявку */
+  A.isAdmin = function () { var r = A.role(); return r === 'admin' || r === 'main' || r === 'super'; };
+  A.isPending = function () { return A.role() === 'pending'; };
   A.isMain = function () { var m = me(); return !!m && m.role === 'main' && !!UI.store.get(K_KEY, ''); };
   /* Ещё главные админы (назначает главный): удаляют и возвращают админов, меняют промокод, «Удача».
      Других главных админов назначать и убирать может только владелец (главный код). */
@@ -54,7 +56,7 @@
       .then(function (k) { return subtle.decrypt({ name: 'AES-GCM', iv: unb64u(PROMO.iv) }, k, unb64u(PROMO.ct)); })
       .then(function (buf) { var t = new TextDecoder().decode(buf); UI.store.set(K_PROMO, t); return t; }, function () { return ''; });
   }
-  A.leave = function () { UI.store.del(K_ME); UI.store.del(K_KEY); UI.store.del(K_PROMO); UI.store.del(K_SKEY); UI.store.del(K_SCODES); };
+  A.leave = function () { UI.store.del(K_ME); UI.store.del(K_KEY); UI.store.del(K_PROMO); UI.store.del(K_SKEY); UI.store.del(K_SCODES); UI.store.del(K_PEND); };
 
   /* ---------- подпись списка ---------- */
   function supersOf(c) {
@@ -204,10 +206,11 @@
           var dev = A.dev();
           if (reg && (reg.banned || []).some(function (b) { return b.id === dev; })) return { ok: false, why: 'banned' };
           var nm = String(name || '').trim().slice(0, 24) || _t("Админ");
-          UI.store.set(K_ME, { role: 'admin', name: nm, promo: PROMO.hash, pe: (reg && reg.pe) | 0, t: Date.now() });
+          var listed = reg && (reg.admins || []).some(function (a) { return a.id === dev; });
           return sha(n + '|' + dev).then(hex).then(function (proof) {
-            publishAll(T_REQ + dev, JSON.stringify({ id: dev, name: nm, t: Date.now(), proof: proof }), true);
-            return { ok: true, role: 'admin' };
+            UI.store.set(K_ME, { role: listed ? 'admin' : 'pending', name: nm, promo: PROMO.hash, proof: proof, t: Date.now() });
+            if (listed) return { ok: true, role: 'admin' };
+            return publishAll(T_REQ + dev, JSON.stringify({ id: dev, name: nm, t: Date.now(), proof: proof }), true).then(function () { return { ok: true, role: 'pending' }; });
           });
         });
       });
@@ -236,11 +239,12 @@
       return p.then(function (done) {
         if (done) return done;
         return aesKey(n, su.salt).then(function (k) { return subtle.decrypt({ name: 'AES-GCM', iv: unb64u(su.iv) }, k, unb64u(su.ek)); })
-          .then(function (buf) { var d = JSON.parse(new TextDecoder().decode(buf)).d; return d ? { su: su, d: d } : null; }, function () { return null; });
+          .then(function (buf) { var o = JSON.parse(new TextDecoder().decode(buf)); return o.d ? { su: su, d: o.d, p: o.p || '' } : null; }, function () { return null; });
       });
     }, Promise.resolve(null)).then(function (hit) {
       if (!hit) return { ok: false, why: 'bad' };
       UI.store.set(K_SKEY, { d: hit.d, x: hit.su.x, y: hit.su.y });
+      if (hit.p) UI.store.set(K_PROMO, hit.p); // чтобы проверять заявки новых админов
       UI.store.set(K_ME, { role: 'super', name: hit.su.name, sid: hit.su.id, t: Date.now() });
       return { ok: true, role: 'super' };
     });
@@ -254,10 +258,14 @@
     if (!nm) return Promise.reject(new Error('name'));
     var code = superCode(), salt = rid(16), iv = new Uint8Array(12), id = rid(10), r = copy(A.reg()), pair;
     root.crypto.getRandomValues(iv);
-    return subtle.generateKey(EC, true, ['sign', 'verify']).then(function (kp) { return subtle.exportKey('jwk', kp.privateKey); }).then(function (jwk) {
+    var pt = '';
+    return (UI.store.get(K_PROMO, '') ? Promise.resolve(UI.store.get(K_PROMO, '')) : promoText()).then(function (t) {
+      pt = t || '';
+      return subtle.generateKey(EC, true, ['sign', 'verify']);
+    }).then(function (kp) { return subtle.exportKey('jwk', kp.privateKey); }).then(function (jwk) {
       pair = jwk;
       return aesKey(code, salt);
-    }).then(function (k) { return subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, enc.encode(JSON.stringify({ d: pair.d }))); }).then(function (ek) {
+    }).then(function (k) { return subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, enc.encode(JSON.stringify({ d: pair.d, p: pt }))); }).then(function (ek) {
       signCore(r);
       r.core.supers.push({ id: id, name: nm, at: Date.now(), x: pair.x, y: pair.y, salt: salt, iv: b64u(iv), ek: b64u(ek) });
       r.csig = '';
@@ -280,19 +288,42 @@
   A.removeAll = function () { // удалить всех админов (владелец — и всех «ещё главных»)
     if (!A.canManage()) return Promise.reject(new Error('rights'));
     return A.sync().then(function () {
-      var r = copy(A.reg()), now = Date.now(), mine = A.dev();
-      (r.admins || []).forEach(function (a) { if (a.id !== mine && !r.banned.some(function (b) { return b.id === a.id; })) r.banned.push({ id: a.id, name: a.name, at: now }); });
+      var r = copy(A.reg()), now = Date.now(), mine = A.dev(), gone = [];
+      (r.admins || []).concat(A.pending()).forEach(function (a) {
+        if (a.id === mine) return;
+        gone.push(a.id);
+        if (!r.banned.some(function (b) { return b.id === a.id; })) r.banned.push({ id: a.id, name: a.name, at: now });
+      });
       r.admins = [];
       r.pe = (r.pe | 0) + 1;
       if (A.isMain() && supersOf(r.core).length) { signCore(r); r.core.supers = []; r.csig = ''; UI.store.del(K_SCODES); }
-      return save(r);
+      return save(r).then(function (res) { UI.store.set(K_PEND, []); return clearReqs(gone).then(function () { return res; }); });
     });
+  };
+  function clearReqs(ids) { // убрать заявки из брокеров
+    if (!ids.length) return Promise.resolve();
+    return withClients(function (cs) { cs.forEach(function (c) { c.on('connect', function () { ids.forEach(function (id) { c.publish(T_REQ + id, '', { qos: 1, retain: true }); }); }); }); }, 2500);
+  }
+  function dropPend(id) { UI.store.set(K_PEND, A.pending().filter(function (q) { return q.id !== id; })); }
+  A.pending = function () { return A.canManage() ? (UI.store.get(K_PEND, []) || []) : []; };
+  A.approve = function (id) { // принять заявку
+    var q = A.pending().filter(function (x) { return x.id === id; })[0];
+    if (!q) return Promise.reject(new Error('gone'));
+    var r = copy(A.reg());
+    r.banned = r.banned.filter(function (b) { return b.id !== id; });
+    if (!r.admins.some(function (a) { return a.id === id; })) r.admins.push({ id: id, name: q.name, at: Date.now() });
+    return save(r).then(function (res) { dropPend(id); return clearReqs([id]).then(function () { return res; }); });
+  };
+  A.reject = function (id) { // отклонить заявку: устройство больше не сможет её подать
+    var q = A.pending().filter(function (x) { return x.id === id; })[0], r = copy(A.reg());
+    if (!r.banned.some(function (b) { return b.id === id; })) r.banned.push({ id: id, name: q ? q.name : id, at: Date.now() });
+    return save(r).then(function (res) { dropPend(id); return clearReqs([id]).then(function () { return res; }); });
   };
   A.remove = function (id) { // удалить админа (и запретить этому устройству входить по промокоду)
     var r = copy(A.reg()), a = null;
     r.admins = r.admins.filter(function (x) { if (x.id === id) { a = x; return false; } return true; });
     if (!r.banned.some(function (b) { return b.id === id; })) r.banned.push({ id: id, name: a ? a.name : id, at: Date.now() });
-    return save(r);
+    return save(r).then(function (res) { dropPend(id); return clearReqs([id]).then(function () { return res; }); });
   };
   A.unban = function (id) {
     var r = copy(A.reg());
@@ -300,9 +331,9 @@
     return save(r);
   };
   /* Заявки новых админов: устройство с верным промокодом попадает в список автоматически */
-  A.sync = function () {
+  A.sync = function () { // главный и «ещё главные»: собрать заявки (с верным промокодом) — их принимают вручную
     if (!A.canManage()) return A.fetch();
-    var promo = A.isMain() ? UI.store.get(K_PROMO, '') : '', reqs = [];
+    var promo = UI.store.get(K_PROMO, ''), reqs = [];
     if (A.isMain() && !promo) return promoText().then(function (t) { return t ? A.sync() : A.fetch(); });
     return withClients(function (cs) {
       cs.forEach(function (c) {
@@ -315,19 +346,17 @@
         if (!promo) return null;
         return sha(norm(promo) + '|' + q.id).then(hex).then(function (h) { return h === q.proof ? q : null; });
       })).then(function (ok) {
+        var pend = {}, stale = [];
         ok.filter(Boolean).forEach(function (q) {
-          if (r.banned.some(function (b) { return b.id === q.id; })) return;
-          var ex = r.admins.filter(function (a) { return a.id === q.id; })[0];
-          if (ex) { if (ex.name !== String(q.name).slice(0, 24)) { ex.name = String(q.name).slice(0, 24); changed = true; } return; }
-          r.admins.push({ id: String(q.id), name: String(q.name || _t("Админ")).slice(0, 24), at: Date.now() });
-          changed = true;
+          var id = String(q.id), nm = String(q.name || _t("Админ")).slice(0, 24);
+          if (r.banned.some(function (b) { return b.id === id; })) { stale.push(id); return; }
+          var ex = r.admins.filter(function (a) { return a.id === id; })[0];
+          if (ex) { if (ex.name !== nm) { ex.name = nm; changed = true; } stale.push(id); return; }
+          pend[id] = { id: id, name: nm, t: Number(q.t) || Date.now() };
         });
-        var done = ok.filter(Boolean).map(function (q) { return q.id; });
-        var p = changed ? save(r) : (reg ? Promise.resolve(reg) : save(r));
-        return p.then(function (res) {
-          if (done.length) withClients(function (cs) { cs.forEach(function (c) { c.on('connect', function () { done.forEach(function (id) { c.publish(T_REQ + id, '', { qos: 1, retain: true }); }); }); }); }, 2500);
-          return res;
-        });
+        UI.store.set(K_PEND, Object.keys(pend).map(function (k) { return pend[k]; }).sort(function (a, b) { return a.t - b.t; }));
+        var p = changed ? save(r) : Promise.resolve(reg);
+        return p.then(function (res) { clearReqs(stale); return res; });
       });
     });
   };
@@ -350,11 +379,19 @@
       var dev = A.dev();
       var banned = (reg.banned || []).some(function (b) { return b.id === dev; });
       var listed = (reg.admins || []).some(function (a) { return a.id === dev; });
-      var promoOk = m.promo === PROMO.hash || (reg.promo && reg.promo.hash === m.promo);
-      if ((reg.pe | 0) > (m.pe | 0)) { banned = true; listed = false; promoOk = false; } // главный удалил всех админов
-      if (banned || (!listed && !promoOk)) {
+      if (banned) {
         A.leave();
-        UI.toast(banned ? _t("Главный админ удалил это устройство из админов") : _t("Промокод админа сменился — введите новый в настройках"));
+        UI.toast(m.role === 'pending' ? _t("Главный админ отклонил заявку") : _t("Главный админ удалил это устройство из админов"));
+        return 'lost';
+      }
+      if (m.role === 'pending') {
+        if (listed) { m.role = 'admin'; UI.store.set(K_ME, m); UI.toast(_t("Главный админ принял заявку — вы админ")); return 'ok'; }
+        if (m.proof) publishAll(T_REQ + dev, JSON.stringify({ id: dev, name: m.name, t: m.t || Date.now(), proof: m.proof }), true); // заявка могла потеряться
+        return null;
+      }
+      if (!listed) { // в списке нет — прав нет (список ведёт главный)
+        A.leave();
+        UI.toast(_t("Главный админ удалил это устройство из админов"));
         return 'lost';
       }
       return null;
@@ -374,6 +411,14 @@
       var role = A.role();
       var head = '<h2>' + _t("Настройки") + '</h2><div class="set-sec"><h3>' + _t("Язык") + '</h3>' + UI.langSwitch('lang-sw-set') + '</div>' +
         (/AlibabaApp\//.test(navigator.userAgent) ? '' : '<div class="set-sec"><h3>' + _t("Приложение для Android") + '</h3><p class="muted">' + _t("В нём Gemini и другие ИИ не видят экран игры.") + '</p><a class="btn btn-ghost" href="app/Alibaba.apk" download>' + _t("Скачать приложение") + '</a></div>');
+      if (role === 'pending') {
+        return head + '<div class="set-sec"><h3>' + _t("Админ") + '</h3><p class="adm-badge">' + _t("⏳ Заявка отправлена: {0}", [UI.esc(A.name())]) + '</p><p class="muted">' +
+          _t("Админом вы станете, когда главный админ примет заявку.") + '</p><button class="btn btn-yellow" type="button" id="admRe">' + _t("Проверить") + '</button>' +
+          '<form class="set-sec adm-up" id="admForm" autocomplete="off"><h3>' + _t("Код главного админа") + '</h3>' +
+          '<input id="admCode" class="adm-input" placeholder="' + _t("Код") + '" aria-label="' + _t("Код главного админа") + '" autocapitalize="characters" spellcheck="false">' +
+          '<input id="admName" type="hidden" value="' + UI.esc(A.name()) + '"><p class="adm-err" id="admErr" role="alert"></p><button class="btn btn-ghost" type="submit" id="admGo">' + _t("Ввести код") + '</button></form>' +
+          '<button class="adm-link danger" type="button" id="admOut">' + _t("Отменить заявку") + '</button></div><button class="btn btn-ghost" type="button" data-close="1">' + _t("Закрыть") + '</button>';
+      }
       if (!role) {
         return head + '<form class="set-sec" id="admForm" autocomplete="off"><h3>' + _t("Админ") + '</h3><p class="muted">' +
           (/AlibabaApp\//.test(navigator.userAgent) ? _t("Чтобы открыть админ-панель в приложении, введите промокод админа здесь ещё раз — у приложения своя память.") + ' ' : '') +
@@ -401,17 +446,19 @@
         btn.disabled = true; err.textContent = _t("Проверяем…");
         A.tryCode(UI.$('#admCode', w).value, UI.$('#admName', w).value).then(function (r) {
           btn.disabled = false;
-          if (r.ok) { UI.toast(r.role === 'admin' ? _t("Готово: вы админ") : _t("Вы главный админ")); draw(); return; }
+          if (r.ok) { UI.toast(r.role === 'pending' ? _t("Заявка отправлена главному админу") : r.role === 'admin' ? _t("Готово: вы админ") : _t("Вы главный админ")); draw(); return; }
           err.textContent = r.why === 'banned' ? _t("Это устройство удалено из админов") : r.why === 'nocrypto' ? _t("Браузер слишком старый") : _t("Неверный промокод");
         }, function () { btn.disabled = false; err.textContent = _t("Нет связи — попробуйте ещё раз"); });
       });
+      var re = UI.$('#admRe', w);
+      if (re) re.addEventListener('click', function () { re.disabled = true; A.check().then(function () { draw(); }); });
       var mo = UI.$('#admMain', w);
       if (mo) mo.addEventListener('click', function () { w.remove(); FB.Admin.open('admins'); });
       var o = UI.$('#admOpen', w);
       if (o) o.addEventListener('click', function () { w.remove(); FB.Admin.open('games'); });
       var out = UI.$('#admOut', w);
       if (out) out.addEventListener('click', function () {
-        UI.confirm(A.isMain() ? _t("Выйти из главных админов? Вернуться можно только главным кодом.") : A.isSuper() ? _t("Выйти из главных админов? Вернуться можно только по вашему коду главного админа.") : _t("Выйти из админов на этом устройстве?"), _t("Выйти")).then(function (ok) { if (ok) { A.leave(); draw(); } });
+        UI.confirm(A.isPending() ? _t("Отменить заявку?") : A.isMain() ? _t("Выйти из главных админов? Вернуться можно только главным кодом.") : A.isSuper() ? _t("Выйти из главных админов? Вернуться можно только по вашему коду главного админа.") : _t("Выйти из админов на этом устройстве?"), _t("Выйти")).then(function (ok) { if (ok) { A.leave(); draw(); } });
       });
       var cd = UI.$('#admCode', w);
       if (cd) setTimeout(function () { cd.focus(); }, 50);

@@ -127,6 +127,12 @@
       return '<li><b>' + esc(a.name) + '</b><span class="muted">' + _t("удалён {0}", [fmtDate(a.at)]) + '</span><button type="button" class="btn btn-ghost btn-small" data-unban="' + esc(a.id) + '">' + _t("Вернуть") + '</button></li>';
     }).join('');
     var isMain = FB.Adm.isMain(), sups = FB.Adm.supers ? FB.Adm.supers() : [];
+    var pl = FB.Adm.pending ? FB.Adm.pending() : [], pendN = pl.length;
+    var pend = pl.map(function (q) {
+      return '<li><b>' + esc(q.name) + '</b><span class="muted">' + _t("заявка {0}", [fmtDate(q.t)]) + '</span>' +
+        '<button type="button" class="btn btn-yellow btn-small" data-ok="' + esc(q.id) + '">' + _t("Принять") + '</button>' +
+        '<button type="button" class="btn btn-danger btn-small" data-no="' + esc(q.id) + '" data-nm="' + esc(q.name) + '">' + _t("Отклонить") + '</button></li>';
+    }).join('');
     var sl = sups.map(function (a) {
       var code = isMain ? FB.Adm.superCode(a.id) : '';
       return '<li><b>👑 ' + esc(a.name) + '</b>' + (FB.Adm.role() === 'super' && UI.store.get('alibaba.adm', {}).sid === a.id ? ' <small>' + _t("(это вы)") + '</small>' : '') + '<span class="muted">' + _t("с {0}", [fmtDate(a.at)]) + '</span>' +
@@ -142,7 +148,8 @@
       '<section class="adm-card"><h3>' + _t("Промокод для админов") + '</h3><p class="muted">' +
       (promo ? _t("Промокод: {0}", ['<b class="adm-code">' + esc(promo) + '</b>']) : _t("Промокод знает владелец сайта.")) +
       '</p><p class="muted small">' + _t("Промокод один и не меняется. Удалённые админы не смогут войти с ним снова.") + '</p></section>' +
-      '<section class="adm-card"><h3>' + _t("Админы") + ' <small>' + (reg.admins || []).length + '</small></h3>' + (list ? '<ul class="adm-list">' + list + '</ul>' : '<p class="muted">' + _t("Пока никого. Новые админы появятся здесь, когда введут промокод.") + '</p>') +
+      (pend ? '<section class="adm-card adm-pend"><h3>' + _t("Заявки") + ' <small>' + pendN + '</small></h3><p class="muted">' + _t("Эти устройства ввели промокод. Админом станет только тот, кого вы примете.") + '</p><ul class="adm-list">' + pend + '</ul></section>' : '') +
+      '<section class="adm-card"><h3>' + _t("Админы") + ' <small>' + (reg.admins || []).length + '</small></h3>' + (list ? '<ul class="adm-list">' + list + '</ul>' : '<p class="muted">' + _t("Пока никого. Кто введёт промокод, сначала появится в «Заявках».") + '</p>') +
       '<div class="adm-row"><button type="button" class="btn btn-ghost btn-small" data-a="sync">' + _t("Обновить список") + '</button>' +
       '<button type="button" class="btn btn-danger btn-small" data-a="rmall">' + _t("Удалить всех админов") + '</button></div></section>' +
       (ban ? '<section class="adm-card"><h3>' + _t("Удалённые устройства") + '</h3><ul class="adm-list">' + ban + '</ul></section>' : '') +
@@ -301,6 +308,18 @@
         var rid = t.getAttribute('data-rm'), rnm = t.getAttribute('data-nm');
         UI.confirm(_t("Удалить админа «{0}»? Его устройство больше не сможет войти по промокоду.", [rnm]), _t("Удалить")).then(function (ok) {
           if (ok) FB.Adm.remove(rid).then(function () { UI.toast(_t("Админ удалён")); render(); }, function () { UI.toast(_t("Нет связи — попробуйте ещё раз")); });
+        });
+        return;
+      }
+      if ((t = e.target.closest('[data-ok]'))) {
+        t.disabled = true;
+        FB.Adm.approve(t.getAttribute('data-ok')).then(function () { UI.toast(_t("Заявка принята")); render(); }, function () { UI.toast(_t("Нет связи — попробуйте ещё раз")); render(); });
+        return;
+      }
+      if ((t = e.target.closest('[data-no]'))) {
+        var nid = t.getAttribute('data-no'), nnm = t.getAttribute('data-nm');
+        UI.confirm(_t("Отклонить заявку «{0}»? Это устройство больше не сможет стать админом.", [nnm]), _t("Отклонить")).then(function (ok) {
+          if (ok) FB.Adm.reject(nid).then(function () { UI.toast(_t("Заявка отклонена")); render(); }, function () { UI.toast(_t("Нет связи — попробуйте ещё раз")); });
         });
         return;
       }
