@@ -252,15 +252,39 @@
     (isTeam(w) ? w.mem : [w.id]).forEach(function (id) { var o = s.players[id]; if (o) { alert(o, text, mood); touched.push(id); } });
   }
   /* Соперники: в командном режиме — другие команды, иначе — другие игроки */
+  function shielded(s, w) { // щит от админа: у игрока или у кого-то в его команде
+    if (!s.shield || !w) return false;
+    return isTeam(w) ? w.mem.some(function (id) { return !!s.shield[id]; }) : !!s.shield[w.id];
+  }
   function rivals(s, p) {
-    if (!SQ.on(s)) return others(s, p);
-    return SQ.list(s).filter(function (t) { return t.id !== p.tid && t.mem.length; });
+    if (!SQ.on(s)) return others(s, p).filter(function (o) { return !shielded(s, o); });
+    return SQ.list(s).filter(function (t) { return t.id !== p.tid && t.mem.length && !shielded(s, t); });
   }
   function rival(s, p, id) {
     var r = SQ.on(s) ? (s.squads || {})[id] : s.players[id];
-    if (!r || r === p || (SQ.on(s) && r.id === p.tid) || (isTeam(r) && !r.mem.length)) return null;
+    if (!r || r === p || (SQ.on(s) && r.id === p.tid) || (isTeam(r) && !r.mem.length) || shielded(s, r)) return null;
     return r;
   }
+  /* Админ (FB.Luck): очки, щит, монстр */
+  B.adminInfo = function (s, pid) {
+    if (!pid) return { fish: s.game === 'fish', unit: s.game === 'fish' ? _t("кг") : s.game === 'hack' ? _t("крипты") : _t("золота") };
+    var p = s.players[pid];
+    return { score: p ? wal(s, p).score : 0 };
+  };
+  B.admin = function (s, pid, a, l, now) {
+    var p = s.players[pid];
+    if (!p || s.phase === 'end') return false;
+    if (a === 'pts') {
+      var w = wal(s, p), d = l === -1 ? -Math.floor(w.score / 2) : l === 0 ? -w.score : (l === 100 || l === 1000 ? l : 0);
+      if (!d) return l === 0 || l === -1;
+      gain(s, p, d);
+      return true;
+    }
+    if (a === 'shield') { s.shield = s.shield || {}; if (l) s.shield[pid] = 1; else delete s.shield[pid]; return true; }
+    if (a === 'monster') { if (s.game !== 'fish') return false; s.monster = s.monster || {}; s.monster[pid] = Math.min(5, (s.monster[pid] | 0) + 1); return true; }
+    return false;
+  };
+
   /* Содержимое сундука сразу (без выбора соперника) */
   function applyBox(s, p, it, now, ev) {
     var d = 0, base = wal(s, p).score;
@@ -517,7 +541,12 @@
         }
         case 'cast': {
           if (!mine('cast')) return false;
-          var f = B.rollFish(p.lure, LK.of(s, p.id));
+          var f;
+          if (s.monster && s.monster[p.id] > 0) { // админ: следующий улов — мифический монстр
+            var mons = B.FISH.filter(function (x) { return x.tier === 6; });
+            f = mons[Math.floor(E.random() * mons.length)];
+            if (--s.monster[p.id] <= 0) delete s.monster[p.id];
+          } else f = B.rollFish(p.lure, LK.of(s, p.id));
           var res = { k: 'fish', id: f.id, delta: 0 };
           if (f.special === 'lure') {
             if (p.lure < B.LURE_MAX) p.lure++;

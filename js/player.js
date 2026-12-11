@@ -227,6 +227,14 @@
       sqPend = 0; sqErr = SQ_ERR[m.why] || ''; render();
       return;
     }
+    if (m.t === 'luckl') { // «Удача»: список игроков и их удача (только для главного админа)
+      if (m.to && m.to !== pid) return;
+      if (!FB.Luck) return;
+      if (m.err === 'lock') UI.toast(_t("Этого игрока настроил владелец сайта — менять нельзя"));
+      if (m.err && m.err !== 'lock') FB.Luck.update(luckErr(m.err === 'sig' ? _t("Компьютер не принял подпись главного админа") : _t("Команда устарела — попробуй ещё раз")));
+      else if (m.list) FB.Luck.update({ list: m.list, fish: !!m.fish, unit: m.unit || '' });
+      return;
+    }
     if (m.t === 'acok') { // организатор нажал «Понятно» — снимаем блокировку
       if (m.to && m.to !== pid) return;
       if (pid && code) acSetFree(m.n);
@@ -701,6 +709,22 @@
     });
   }
 
+  /* ---------- Удача (главный админ): команды подписаны его ключом, компьютер организатора их проверяет ---------- */
+  var luckN = 0;
+  function luckErr(t) { return { err: t }; }
+  function luckCmd(a, id, l) {
+    if (!net || !view || !FB.Adm || !FB.Adm.signMsg) return;
+    luckN = Math.max(Date.now(), luckN + 1);
+    FB.Adm.signMsg({ k: 'luck', c: String(view.id || ''), p: pid, n: luckN, a: a, id: id || '', l: l == null ? null : l })
+      .then(function (o) { o.t = 'luck'; if (net) net.send(o); })
+      .catch(function () { FB.Luck.update(luckErr(_t("На этом телефоне нет ключа главного админа"))); });
+  }
+  function luckOpen() {
+    if (!view || (view.kind !== 'kahoot' && view.kind !== 'blooket')) return;
+    FB.Luck.open({ me: pid, main: !!(FB.Adm && FB.Adm.isMain()), cmd: function (a, id, l) { luckCmd(a, id, a === 'quick' ? null : l); } }, null);
+    luckCmd('get');
+  }
+
   function buildShell() {
     if (shellBuilt && UI.$('.ph-game-shell')) return;
     shellBuilt = true; bodyKey = null;
@@ -709,6 +733,13 @@
     UI.$('#phMenu').addEventListener('click', function () {
       UI.confirm(_t("Выйти из игры? Твоя команда продолжит без тебя."), _t("Выйти")).then(function (ok) { if (ok) leave(); });
     });
+    if (FB.Adm && FB.Adm.canManage() && FB.Luck) { // «Удача» — только на телефоне главного админа
+      var lb = document.createElement('button');
+      lb.type = 'button'; lb.className = 'ph-luck'; lb.id = 'phLuck'; lb.textContent = '🍀'; lb.setAttribute('aria-label', _t("Удача"));
+      lb.hidden = !(view && (view.kind === 'kahoot' || view.kind === 'blooket'));
+      UI.$('#phMenu').parentNode.insertBefore(lb, UI.$('#phMenu'));
+      lb.addEventListener('click', luckOpen);
+    }
     UI.$('#phMain').addEventListener('click', onMainClick);
     if (!raf) raf = setTimeout(timerFrame, 250);
   }
