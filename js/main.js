@@ -24,10 +24,7 @@
     }
     var m = /[?&]code=(\d{6})/.exec(location.search);
     if (m) { FB.Player.start(m[1]); return; }
-    if (location.hash === '#admin' && FB.Admin) { FB.Admin.open(); return; } // админ-панель: только для админов (промокод в «Настройках»)
     FB.UI.home();
-    // админы: раз в запуск сверяем список (главный ещё и принимает новых админов); если устройство удалили — права пропадают
-    if (FB.Adm && (FB.Adm.isAdmin() || FB.Adm.isPending())) setTimeout(function () { FB.Adm.check().then(function (r) { if (r === 'lost' && UI_home()) FB.UI.home(); }); }, 1500);
   }
   function UI_home() { return !FB.Player.active() && !(FB.Host && FB.Host.active && FB.Host.active()) && !!document.querySelector('.home'); }
   // кнопка «назад» в браузере во время игры не должна молча ломать экран
@@ -41,15 +38,6 @@
     if (b && b.getAttribute('data-lang') !== FB.I18N.lang) FB.I18N.set(b.getAttribute('data-lang'));
   });
   if (FB.I18N.lang === 'kk') document.title = _t(document.title);
-  // #admin в адресе — админ-панель; во время игры не мешает, после конца игры открывается
-  root.addEventListener('hashchange', function () {
-    if (location.hash !== '#admin' || !FB.Admin || FB.Player.active()) return;
-    if (FB.Host.active()) {
-      if (FB.Host.savedGame()) { FB.UI.toast(_t("Админ-панель откроется после конца игры")); return; }
-      FB.Host.stop();
-    }
-    FB.Admin.open();
-  });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot);
   else boot();
 })(window);

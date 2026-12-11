@@ -214,20 +214,7 @@
 
   /* ---------- Бонус ---------- */
   /* Соперники игрока: в командном режиме — только игроки других команд */
-  function foes(s, p) { return list(s).filter(function (o) { return o.id !== p.id && !(SQ.on(s) && p.tid && o.tid === p.tid) && !(s.shield && s.shield[o.id]); }); }
-  /* Админ (FB.Luck): очки и щит (монстр — только в рыбалке Blooket) */
-  K.adminInfo = function (s, pid) {
-    if (!pid) return { fish: false, unit: _t("очков") };
-    var p = s.players[pid];
-    return { score: p ? p.score | 0 : 0 };
-  };
-  K.admin = function (s, pid, a, l) {
-    var p = s.players[pid];
-    if (!p || s.phase === 'end') return false;
-    if (a === 'pts') { p.score = Math.max(0, l === -1 ? Math.floor(p.score / 2) : l === 0 ? 0 : p.score + (l === 100 || l === 1000 ? l : 0)); return true; }
-    if (a === 'shield') { s.shield = s.shield || {}; if (l) s.shield[pid] = 1; else delete s.shield[pid]; return true; }
-    return false;
-  };
+  function foes(s, p) { return list(s).filter(function (o) { return o.id !== p.id && !(SQ.on(s) && p.tid && o.tid === p.tid); }); }
   function startBonus(s, now, ev) {
     var bc = s.cfg.bonus, all = list(s);
     if (!bc || !bc.on || all.length < 2 || E.random() >= (K.BONUS_P[bc.freq] || K.BONUS_P.mid)) return false;
