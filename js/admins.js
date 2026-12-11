@@ -160,20 +160,55 @@
       return new Promise(function (res) { setTimeout(function () { cs.forEach(function (c) { try { c.end(true); } catch (e) { } }); res(r); }, ms); });
     });
   }
-  function publishAll(topic, body, retain) {
-    return withClients(function (cs) {
-      cs.forEach(function (c) { c.on('connect', function () { c.publish(topic, body, { qos: 1, retain: !!retain }); }); });
-    }, 2500);
+  function publishAll(topic, body, retain) { // ждём подтверждения брокера; если никто не принял — ошибка
+    var acks = 0;
+    return FB.Net.ready().then(function () {
+      if (!root.mqtt) return Promise.reject(new Error('nomqtt'));
+      return new Promise(function (res, rej) {
+        var cs = [], left = 0, fin = false, tm;
+        function end() {
+          if (fin) return; fin = true; clearTimeout(tm);
+          cs.forEach(function (c) { try { c.end(true); } catch (e) { } });
+          if (acks) res(acks); else rej(new Error('net'));
+        }
+        function one() { left--; if (left <= 0) end(); }
+        brokers().forEach(function (url) {
+          var c; try { c = root.mqtt.connect(url, { clientId: 'fba_' + rid(12), clean: true, connectTimeout: 9000, reconnectPeriod: 0, keepalive: 30 }); } catch (e) { return; }
+          cs.push(c); left++;
+          var done = false;
+          function fin1() { if (!done) { done = true; one(); } }
+          c.on('connect', function () { c.publish(topic, body, { qos: 1, retain: !!retain }, function (err) { if (!err) acks++; fin1(); }); });
+          c.on('error', fin1); c.on('close', fin1);
+        });
+        if (!left) return rej(new Error('net'));
+        tm = setTimeout(end, 12000);
+      });
+    });
+  }
+  function fetchRaw(got) { // ждём, пока каждый брокер отдаст сохранённый список (или умрёт), максимум 9 с
+    return FB.Net.ready().then(function () {
+      if (!root.mqtt) return null;
+      return new Promise(function (res) {
+        var cs = [], left = 0, fin = false, tm;
+        function end() { if (fin) return; fin = true; clearTimeout(tm); cs.forEach(function (c) { try { c.end(true); } catch (e) { } }); res(); }
+        brokers().forEach(function (url) {
+          var c; try { c = root.mqtt.connect(url, { clientId: 'fba_' + rid(12), clean: true, connectTimeout: 8000, reconnectPeriod: 0, keepalive: 30 }); } catch (e) { return; }
+          cs.push(c); left++;
+          var done = false;
+          function fin1() { if (!done) { done = true; left--; if (left <= 0) end(); } }
+          c.on('connect', function () { c.subscribe(T_REG, { qos: 1 }, function (err) { if (err) fin1(); else setTimeout(fin1, 700); }); });
+          c.on('message', function (t, payload) { try { var r = JSON.parse(String(payload)); if (r && r.sig) got.push(r); } catch (e) { } });
+          c.on('error', fin1); c.on('close', fin1);
+        });
+        if (!left) return end();
+        tm = setTimeout(end, 9000);
+      });
+    });
   }
   /* Скачать подписанный список: берём самый новый с верной подписью */
   A.fetch = function () {
     var got = [];
-    return withClients(function (cs) {
-      cs.forEach(function (c) {
-        c.on('connect', function () { c.subscribe(T_REG, { qos: 1 }); });
-        c.on('message', function (t, payload) { try { var r = JSON.parse(String(payload)); if (r && r.sig) got.push(r); } catch (e) { } });
-      });
-    }, 2600).then(function () {
+    return fetchRaw(got).then(function () {
       return Promise.all(got.map(function (r) { return verify(r).then(function (ok) { return ok ? r : null; }); }));
     }).then(function (rs) {
       var best = A.reg();
@@ -183,8 +218,8 @@
       return best;
     });
   };
-  function save(r) { // главный или «ещё главный»: подписать и разослать
-    r.seq = ((A.reg() || {}).seq | 0) + 1; r.t = Date.now();
+  function save(r) { // главный или «ещё главный»: подписать и разослать (ошибка, если ни один брокер не принял)
+    r.seq = Math.max((A.reg() || {}).seq | 0, (r.seq | 0)) + 1; r.t = Date.now();
     return sign(r).then(function (s) { UI.store.set(K_REG, s); return publishAll(T_REG, JSON.stringify(s), true).then(function () { return s; }); });
   }
   function emptyReg() { return { seq: 0, t: 0, promo: null, admins: [], banned: [], core: { sv: 0, supers: [] }, csig: '', by: '' }; }
@@ -210,7 +245,7 @@
           return sha(n + '|' + dev).then(hex).then(function (proof) {
             UI.store.set(K_ME, { role: listed ? 'admin' : 'pending', name: nm, promo: PROMO.hash, proof: proof, t: Date.now() });
             if (listed) return { ok: true, role: 'admin' };
-            return publishAll(T_REQ + dev, JSON.stringify({ id: dev, name: nm, t: Date.now(), proof: proof }), true).then(function () { return { ok: true, role: 'pending' }; });
+            return publishAll(T_REQ + dev, JSON.stringify({ id: dev, name: nm, t: Date.now(), proof: proof }), true).then(function () { return { ok: true, role: 'pending' }; }, function () { return { ok: true, role: 'pending' }; });
           });
         });
       });
@@ -309,26 +344,36 @@
   A.approve = function (id) { // принять заявку
     var q = A.pending().filter(function (x) { return x.id === id; })[0];
     if (!q) return Promise.reject(new Error('gone'));
-    var r = copy(A.reg());
-    r.banned = r.banned.filter(function (b) { return b.id !== id; });
-    if (!r.admins.some(function (a) { return a.id === id; })) r.admins.push({ id: id, name: q.name, at: Date.now() });
-    return save(r).then(function (res) { dropPend(id); return clearReqs([id]).then(function () { return res; }); });
+    return A.fetch().then(function (reg) {
+      var r = copy(reg || A.reg());
+      r.banned = r.banned.filter(function (b) { return b.id !== id; });
+      if (!r.admins.some(function (a) { return a.id === id; })) r.admins.push({ id: id, name: q.name, at: Date.now() });
+      return save(r).then(function (res) { dropPend(id); return clearReqs([id]).then(function () { return res; }); });
+    });
   };
   A.reject = function (id) { // отклонить заявку: устройство больше не сможет её подать
-    var q = A.pending().filter(function (x) { return x.id === id; })[0], r = copy(A.reg());
-    if (!r.banned.some(function (b) { return b.id === id; })) r.banned.push({ id: id, name: q ? q.name : id, at: Date.now() });
-    return save(r).then(function (res) { dropPend(id); return clearReqs([id]).then(function () { return res; }); });
+    var q = A.pending().filter(function (x) { return x.id === id; })[0];
+    return A.fetch().then(function (reg) {
+      var r = copy(reg || A.reg());
+      if (!r.banned.some(function (b) { return b.id === id; })) r.banned.push({ id: id, name: q ? q.name : id, at: Date.now() });
+      return save(r).then(function (res) { dropPend(id); return clearReqs([id]).then(function () { return res; }); });
+    });
   };
   A.remove = function (id) { // удалить админа (и запретить этому устройству входить по промокоду)
-    var r = copy(A.reg()), a = null;
-    r.admins = r.admins.filter(function (x) { if (x.id === id) { a = x; return false; } return true; });
-    if (!r.banned.some(function (b) { return b.id === id; })) r.banned.push({ id: id, name: a ? a.name : id, at: Date.now() });
-    return save(r).then(function (res) { dropPend(id); return clearReqs([id]).then(function () { return res; }); });
+    if (!A.canManage()) return Promise.reject(new Error('rights'));
+    return A.fetch().then(function (reg) {
+      var r = copy(reg || A.reg()), a = null;
+      r.admins = r.admins.filter(function (x) { if (x.id === id) { a = x; return false; } return true; });
+      if (!r.banned.some(function (b) { return b.id === id; })) r.banned.push({ id: id, name: a ? a.name : id, at: Date.now() });
+      return save(r).then(function (res) { dropPend(id); return clearReqs([id]).then(function () { return res; }); });
+    });
   };
   A.unban = function (id) {
-    var r = copy(A.reg());
-    r.banned = r.banned.filter(function (b) { return b.id !== id; });
-    return save(r);
+    return A.fetch().then(function (reg) {
+      var r = copy(reg || A.reg());
+      r.banned = r.banned.filter(function (b) { return b.id !== id; });
+      return save(r);
+    });
   };
   /* Заявки новых админов: устройство с верным промокодом попадает в список автоматически */
   A.sync = function () { // главный и «ещё главные»: собрать заявки (с верным промокодом) — их принимают вручную
@@ -386,8 +431,14 @@
       }
       if (m.role === 'pending') {
         if (listed) { m.role = 'admin'; UI.store.set(K_ME, m); UI.toast(_t("Главный админ принял заявку — вы админ")); return 'ok'; }
-        if (m.proof) publishAll(T_REQ + dev, JSON.stringify({ id: dev, name: m.name, t: m.t || Date.now(), proof: m.proof }), true); // заявка могла потеряться
+        if (m.proof) publishAll(T_REQ + dev, JSON.stringify({ id: dev, name: m.name, t: m.t || Date.now(), proof: m.proof }), true).catch(function () { }); // заявка могла потеряться
         return null;
+      }
+      if (!listed && m.proof) { // старый админ без записи в списке: снова подаёт заявку, главный увидит его в «Заявках» и примет или отклонит
+        m.role = 'pending'; UI.store.set(K_ME, m);
+        publishAll(T_REQ + dev, JSON.stringify({ id: dev, name: m.name, t: m.t || Date.now(), proof: m.proof }), true).catch(function () { });
+        UI.toast(_t("Вас нет в списке админов — заявка отправлена главному админу"));
+        return 'ok';
       }
       if (!listed) { // в списке нет — прав нет (список ведёт главный)
         A.leave();
@@ -467,4 +518,14 @@
     document.body.appendChild(w);
     draw();
   };
+
+  /* Удалённый админ теряет права сам: проверка при возврате на вкладку и раз в полминуты (не главные) */
+  var chk = 0;
+  function watch() {
+    if (chk || document.hidden || !(A.isAdmin() || A.isPending()) || A.canManage()) return;
+    chk = 1;
+    A.check().then(function (r) { chk = 0; if (r === 'lost' && FB.UI && FB.UI.home && !document.querySelector('.game, .host, .ph')) { try { FB.UI.home(); } catch (e) { } } }, function () { chk = 0; });
+  }
+  setInterval(watch, 30000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(watch, 300); });
 })(window);

@@ -307,7 +307,7 @@
       if ((t = e.target.closest('[data-rm]'))) {
         var rid = t.getAttribute('data-rm'), rnm = t.getAttribute('data-nm');
         UI.confirm(_t("Удалить админа «{0}»? Его устройство больше не сможет войти по промокоду.", [rnm]), _t("Удалить")).then(function (ok) {
-          if (ok) FB.Adm.remove(rid).then(function () { UI.toast(_t("Админ удалён")); render(); }, function () { UI.toast(_t("Нет связи — попробуйте ещё раз")); });
+          if (ok) { UI.toast(_t("Удаляю…")); FB.Adm.remove(rid).then(function () { UI.toast(_t("Админ удалён")); render(); }, function () { UI.toast(_t("Нет связи — не удалось удалить, нажмите ещё раз")); render(); }); }
         });
         return;
       }
