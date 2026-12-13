@@ -1,0 +1,64 @@
+.wordmark.tt-brand{filter:drop-shadow(.025em .035em 0 #190955) drop-shadow(0 0 .1em #66bdff) drop-shadow(0 0 .16em #c456ff);line-height:1.13}
+.tt-brand.wordmark-xl{font-size:min(16.6cqi,122px)}
+.tt-brand.wordmark-nav{font-size:clamp(17px,2vw,27px)}
+.tc-nick{display:inline-flex!important;align-items:center;gap:4px;max-width:100%;vertical-align:middle}
+.tc-nick b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tc-nick .tt-inline{filter:drop-shadow(0 1px 1px #362377)}
+.tc-tag{font-size:.68em;opacity:.9;max-width:8em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tc-hammer{height:1.22em;width:1.22em;flex:none;overflow:visible;filter:drop-shadow(0 0 4px #ffb000);animation:tcPulse 1.85s ease-in-out infinite}
+@keyframes tcPulse{50%{filter:drop-shadow(0 0 5px #0ff) drop-shadow(0 0 6px #b458ff);transform:rotate(-13deg)}}
+.tc-face{object-fit:cover;border-radius:50%}
+.tc-links{display:flex;gap:6px;margin-left:auto}
+.tc-links button,.tc-admin{display:flex;align-items:center;gap:6px;font:800 14px Onest,sans-serif;cursor:pointer;color:#321974;background:#f2efff;border:1px solid #d4c9ff;border-radius:14px;padding:9px 12px}
+.tc-links .av{width:25px;height:25px}
+.tc-links button:first-child{background:#351378;color:white}
+.nav .nav-cta{margin-left:0}
+.nav:has(.tc-links){flex-wrap:wrap}
+@media(max-width:1150px){.nav:has(.tc-links) .nav-links{display:none}}
+@media(max-width:850px){.nav .tc-links{order:1;justify-content:flex-end}.nav .nav-cta{margin-left:auto}.tc-links button{padding:6px 10px}}
+@media(max-width:650px){.nav .tc-links{order:0}.nav .nav-cta{width:100%;justify-content:center}.nav:has(.tc-links){gap:7px}.nav .nav-cta .btn{font-size:13px;padding:8px}.tc-links button{font-size:12px;gap:3px}.tc-links .av{width:20px;height:20px}.tt-brand.wordmark-nav{font-size:16px}}
+#turDialog{width:min(460px,94vw);max-height:90dvh;overflow:auto;box-sizing:border-box;border:1px solid #7661c9;border-radius:28px;background:radial-gradient(ellipse at 100% 0,#432284,transparent 52%),#100e2d;color:#fff;padding:22px;font:600 16px/1.4 Onest,system-ui;box-shadow:0 24px 90px #080b425c}
+#turDialog::backdrop{background:#060827af;backdrop-filter:blur(9px)}
+#turDialog :is(nav,header,article,.tc-entry,.tc-switch){display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 15px}
+#turDialog header b{font:900 24px Unbounded,system-ui}
+#turDialog :is(button,input,select,textarea){font:inherit;border-radius:13px;color:white;padding:10px 12px;background:#272449;border:1px solid #625b89;max-width:100%;box-sizing:border-box}
+#turDialog button{cursor:pointer;margin:3px 0;font-size:14px}
+#turDialog :is(button:hover,button:focus-visible,button[data-tc=save],button[data-tc=accept]){background:#764aff;border-color:#ac9dff}
+#turDialog :is(nav button,article div,.tc-switch select,.tc-entry>div:last-child){flex:1;min-width:0}
+#turDialog article div{padding:10px 3px;text-align:center;background:#ffffff10;border-radius:14px;font-size:12px}
+#turDialog article strong{display:block;font-size:21px;color:#95ffde}
+#turDialog :is(input:not([type=checkbox]),select,textarea,button[data-tc=save]){width:100%;margin:5px 0 9px}
+#turDialog label{display:block;color:#d7d2fd;font-size:14px;margin-top:8px}
+#turDialog p{color:#ccc5fa;font-size:14px;margin:9px 0;overflow-wrap:anywhere}
+#turDialog [type=color]{padding:2px;height:38px}
+#turDialog .av{width:66px;height:66px;border-radius:50%}
+#turDialog .tc-entry{justify-content:flex-start;overflow-wrap:anywhere}
+#turDialog .tc-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;max-height:120px;overflow:auto}
+#turDialog .tc-grid button{padding:3px}
+#turDialog .tc-grid .av{width:100%;height:auto;aspect-ratio:1}
+#turDialog section{border-radius:16px;background:#ffffff14;padding:12px;margin-bottom:14px}
+.bgames .bgame img,.bgames .bgame:nth-child(n+4) img{width:100%;max-width:none;height:auto;aspect-ratio:1.56;object-fit:cover;border-radius:14px}
+.bgame .tt-scene,.bk-game .bk-title img,.bk-gname img,.bk-rules img,.bk-pgame img{border-radius:12px;object-fit:cover}
+.bk-main.ar-main{grid-template-columns:minmax(285px,1fr) minmax(0,1.36fr)}
+.tt-pager{display:flex;align-items:center;justify-content:center;gap:12px;margin-bottom:5px;color:#fff;font-weight:800}
+.tt-pager button{color:white;background:#fff2;border:1px solid #fff4;border-radius:10px;font-size:20px;cursor:pointer;min-width:42px}
+#bBoard{overflow:auto;max-height:100%}
+.bk-board:has(.tt-pager){display:grid;grid-template-rows:auto minmax(0,1fr)}
+.tt-action{display:grid;gap:6px}
+.tt-action button{display:flex;justify-content:space-between;align-items:center;text-align:left;white-space:normal;padding:10px 14px}
+.tt-action small{font-size:12px;font-weight:700;max-width:53%;text-align:right}
+.tt-action select{background:#272449;color:white;font:inherit;padding:8px;border-radius:12px;max-width:100%}
+.tt-charge{position:relative;height:13px;border-radius:9px;background:linear-gradient(90deg,#7463d5 0 35%,#47ff91 35% 65%,#7463d5 65%);margin:5px}
+.tt-charge i{position:absolute;top:-4px;left:0;width:6px;height:21px;background:white;box-shadow:0 0 6px #000;border-radius:6px;animation:sprint 1.2s linear alternate infinite}
+@keyframes sprint{to{left:calc(100% - 6px)}}
+#skillScene{max-height:22dvh}
+.ar-skill{gap:7px}
+@media(max-width:850px){.kh.bk-game .bk-main.ar-main{grid-template-columns:1fr}.tt-pager button{font-size:16px}}
+@media(prefers-reduced-motion:reduce){.tc-hammer{animation:none}}
+#turDialog [hidden]{display:none}
+#turDialog .tc-grid button{min-width:0}
+#turDialog input[type=checkbox]{accent-color:#a587ff}
+.ph-team .tc-tag{max-width:24vw;font-size:.73em}
+.ph-team .tc-nick{padding:2px 4px}
+.tc-nick .tc-hammer{min-width:1.2em}
+#bBoard>li{flex-shrink:0}

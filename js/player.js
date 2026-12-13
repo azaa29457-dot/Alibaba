@@ -1,5 +1,5 @@
 /* © 2026 azaa29457-dot. Все права защищены. Копирование без разрешения автора запрещено (см. LICENSE). */
-/* TUR TUR GAMES — экран игрока на телефоне. */
+/* TUR TUR — экран игрока на телефоне. */
 (function (root) {
   'use strict';
   var FB = root.FB, E = FB.Engine, UI = FB.UI, FX = FB.FX;
@@ -13,7 +13,7 @@
   var KCOL = ['#E21B3C', '#1368CE', '#D89E00', '#26890C'], SHAPES = ['▲', '◆', '●', '■'];
   /* Защита текста от Gemini: вопрос и ответы — «бегущим шумом» (js/veil.js), иначе обычным текстом */
   var veilOn = false, appOnly = false;
-  /* Приложение TUR TUR GAMES для Android: экран защищён самой системой, поэтому шум не нужен — обычный текст.
+  /* Приложение TUR TUR для Android: экран защищён самой системой, поэтому шум не нужен — обычный текст.
      Приложение = строка «AlibabaApp/» в User-Agent + мост AlibabaNative (версия 2+). Старое приложение просим обновить. */
   var UA = navigator.userAgent, APP_UA = /AlibabaApp\//.test(UA);
   var APP_VER = (function () { try { return APP_UA && root.AlibabaNative && root.AlibabaNative.ver ? Number(root.AlibabaNative.ver()) || 0 : 0; } catch (e) { return 0; } })();
@@ -98,13 +98,13 @@
   P.start = function (c) {
     if (FB.Veil) FB.Veil.start();
     P.stop(true);
-    code = String(c);
+    FB.Club.reset();code = String(c);
     var sess = P.savedSession();
     var same = sess && sess.code === code;
     pid = same ? sess.pid : 'p' + FB.Net.rid(11);
     prof = {
-      name: same ? sess.name : (UI.store.get('alibaba.lastName', '') || ''),
-      av: same && sess.av ? sess.av : E.AVATARS[Math.floor(Math.random() * E.AVATARS.length)]
+      name: same ? sess.name : FB.Club.current().name || (UI.store.get('alibaba.lastName', '') || ''),
+      av: same && sess.av ? sess.av : FB.Club.current().av || E.AVATARS[Math.floor(Math.random() * E.AVATARS.length)]
     };
     view = null; status = 'connecting'; joinedSent = 0; myVote = null; picking = null;
     acAudioOff(); if (AC.wake) { try { AC.wake.release(); } catch (e) { } AC.wake = null; }
@@ -173,6 +173,10 @@
   }
 
   function onMsg(m) {
+    if(m.t==='tc-list'&&Array.isArray(m.rows)){
+      FB.Club.absorb(m.rows);
+      if(view&&me())render();return
+    }
     if (m.t === 'me') { if (takeMe(m.s) && view) render(); return; }
     if (m.t === 'welcome' || m.t === 'state') {
       var s = m.s;
@@ -184,7 +188,7 @@
       if (!s || (!s.teams && s.kind !== 'kahoot' && s.kind !== 'blooket' && s.kind !== 'traitor')) return;
       if (m.me !== undefined) takeMe(m.me);
       if (view && s.id === view.id && s.v < view.v) { if (m.me) render(); return; }
-      view = s; recvAt = Date.now();
+      view = s; FB.Club.finish(view,pid); recvAt = Date.now();
       if (pid && code) acHold(false);
       if (s.left != null) { var ne = recvAt + s.left; bEnd = (bEnd && Math.abs(ne - bEnd) < 2000) ? Math.min(bEnd, ne) : ne; } else bEnd = 0;
       if (s.cfg && s.cfg.theme) UI.applyTheme(s.cfg.theme);
@@ -381,7 +385,7 @@
           AC.retry = setTimeout(acAudioOn, 2000); // возвращаем звук игры себе
         });
         if ('mediaSession' in navigator && root.MediaMetadata) {
-          navigator.mediaSession.metadata = new MediaMetadata({ title: _t("TUR TUR GAMES — идёт игра"), artist: _t("Не выходи из игры") });
+          navigator.mediaSession.metadata = new MediaMetadata({ title: _t("TUR TUR — идёт игра"), artist: _t("Не выходи из игры") });
         }
       }
       if (AC.audio.paused) AC.audio.play().catch(function () { AC.retry = setTimeout(acAudioOn, 2000); });
@@ -650,27 +654,28 @@
     prof.team = team;
     UI.store.set('alibaba.lastName', prof.name);
     net.send({ t: 'join', name: prof.name, team: team, av: prof.av, dev: DEV.dev, hw: DEV.hw, bat: DEV.bat, priv: DEV.priv, app: IS_APP, android: IS_ANDROID, phone: isPhone(), ios: IS_IOS && !APP_UA });
+    FB.Club.send(net,code,pid,prof.name,prof.av);
     setTimeout(function () { if (view && !me() && joinedSent && Date.now() - joinedSent >= 4900) { joinedSent = 0; render(); } }, 5000);
   }
 
   function appScreen() {
     if (IS_IOS && !APP_UA) {
       simple('needapp', '<div class="app-need"><div class="app-ic" aria-hidden="true">📵</div><h2>' + _t("С телефона — только через приложение") + '</h2><p class="muted">' +
-        _t("Приложение TUR TUR GAMES есть только для Android. С айфона в эту игру не войти — попроси организатора разрешить айфоны в настройках игры или играй с Android.") + '</p></div>', '');
+        _t("Приложение TUR TUR есть только для Android. С айфона в эту игру не войти — попроси организатора разрешить айфоны в настройках игры или играй с Android.") + '</p></div>', '');
       return;
     }
     if (APP_UA) {
-      simple('needapp', '<div class="app-need"><div class="app-ic" aria-hidden="true">🔄</div><h2>' + _t("Обнови приложение TUR TUR GAMES") + '</h2><p class="muted">' +
+      simple('needapp', '<div class="app-need"><div class="app-ic" aria-hidden="true">🔄</div><h2>' + _t("Обнови приложение TUR TUR") + '</h2><p class="muted">' +
         _t("В новой версии античит сильнее. Скачай и установи её поверх старой — ничего удалять не нужно.") + '</p></div>',
         '<div class="ph-actions"><a class="btn btn-yellow btn-lg" href="' + APK + '">' + _t("Скачать приложение") + '</a></div>');
       return;
     }
     var link = 'intent://azaa29457-dot.github.io/Alibaba/?code=' + encodeURIComponent(code) + '#Intent;scheme=https;package=kz.alibaba.quiz;S.browser_fallback_url=' + encodeURIComponent(APK) + ';end';
-    simple('needapp', '<div class="app-need"><div class="app-ic" aria-hidden="true">📱</div><h2>' + _t("Эта игра — только через приложение TUR TUR GAMES") + '</h2><p class="muted">' +
+    simple('needapp', '<div class="app-need"><div class="app-ic" aria-hidden="true">📱</div><h2>' + _t("Эта игра — только через приложение TUR TUR") + '</h2><p class="muted">' +
       _t("В приложении вопросы видны как обычно, а Gemini и другие ИИ видят только чёрный экран. Это бесплатно и весит меньше 1 МБ.") + '</p>',
       '<div class="ph-actions"><a class="btn btn-yellow btn-lg" href="' + link + '">' + _t("Открыть в приложении") + '</a>' +
-      '<a class="btn btn-ghost" href="' + APK + '" download="TUR-TUR-GAMES.apk">' + _t("Скачать приложение") + '</a></div>' +
-      '<ol class="app-steps"><li>' + _t("Нажми «Скачать приложение» и открой файл TUR-TUR-GAMES.apk.") + '</li><li>' + _t("Если телефон спросит — разреши установку из этого источника.") + '</li><li>' + _t("Открой TUR TUR GAMES и введи код {0}.", ['<b>' + esc(code) + '</b>']) + '</li></ol>');
+      '<a class="btn btn-ghost" href="' + APK + '" download="TUR-TUR.apk">' + _t("Скачать приложение") + '</a></div>' +
+      '<ol class="app-steps"><li>' + _t("Нажми «Скачать приложение» и открой файл TUR-TUR.apk.") + '</li><li>' + _t("Если телефон спросит — разреши установку из этого источника.") + '</li><li>' + _t("Открой TUR TUR и введи код {0}.", ['<b>' + esc(code) + '</b>']) + '</li></ol>');
   }
   function profileScreen() {
     if (needApp()) { appScreen(); return; } // с телефона — только из приложения
@@ -685,7 +690,7 @@
     }).join('');
     if (existing) { UI.patch(UI.$('#phTeams'), teamsHtml); return; }
     UI.screen('player',
-      "<div class=\"ph ph-profile\"><div class=\"ph-simple-in\">" + UI.langSwitch('ph-lang') + UI.wordmark('wordmark-sm') + "<p class=\"ph-game\">" + _t("Игра <b>{0}</b>: {1}", [esc(UI.fmtCode(code)), esc(view.title)]) + "</p>" + (started ? '<p class="ph-note">' + (isK ? _t("Игра уже идёт — можно присоединиться.") : _t("Игра уже идёт — можно присоединиться к команде.")) + '</p>' : '') + (view.kind === 'traitor' ? _t("<p class=\"ph-note bk-pgame\"><img src=\"img/tr/traitor.svg\" alt=\"\"><span><b>Предатель</b>Среди вас прячется предатель. Отвечай на вопросы, собирай улики и вычисли его!</span></p>") : '') + (view.kind === 'blooket' ? '<p class="ph-note bk-pgame"><img src="' + FB.Blooket.image(FB.Blooket.GAMES[view.game].img) + '" alt=""><span><b>' + esc(FB.Blooket.GAMES[view.game].name) + '</b>' + esc(FB.Blooket.GAMES[view.game].about) + '</span></p>' : '') + "<label class=\"lbl\" for=\"nameInput\">" + _t("Твой ник") + "</label><div class=\"name-row\">" + _t("<span class=\"av-cur\" id=\"avCur\">{0}</span><input id=\"nameInput\" maxlength=\"20\" autocomplete=\"nickname\" placeholder=\"Придумай ник\" value=\"{1}\">", [UI.avImg(prof.av), esc(prof.name)]) + "</div><p class=\"form-err\" id=\"nameErr\" role=\"alert\"></p><p class=\"lbl\">" + _t("Выбери аватарку") + "</p><div class=\"av-grid\" id=\"avGrid\" role=\"radiogroup\">" + E.AVATARS.map(function (a) {
+      "<div class=\"ph ph-profile\"><div class=\"ph-simple-in\">" + UI.langSwitch('ph-lang') + UI.wordmark('wordmark-sm') + "<p class=\"ph-game\">" + _t("Игра <b>{0}</b>: {1}", [esc(UI.fmtCode(code)), esc(view.title)]) + "</p>" + (started ? '<p class="ph-note">' + (isK ? _t("Игра уже идёт — можно присоединиться.") : _t("Игра уже идёт — можно присоединиться к команде.")) + '</p>' : '') + (view.kind === 'traitor' ? _t("<p class=\"ph-note bk-pgame\"><img src=\"img/tr/traitor.svg\" alt=\"\"><span><b>Предатель</b>Среди вас прячется предатель. Отвечай на вопросы, собирай улики и вычисли его!</span></p>") : '') + (view.kind === 'blooket' ? '<p class="ph-note bk-pgame"><img src="' + FB.Blooket.image(FB.Blooket.GAMES[view.game].img) + '" alt=""><span><b>' + esc(FB.Blooket.GAMES[view.game].name) + '</b>' + esc(FB.Blooket.GAMES[view.game].about) + '</span></p>' : '') + "<label class=\"lbl\" for=\"nameInput\">" + _t("Твой ник") + "</label><div class=\"name-row\">" + _t("<span class=\"av-cur\" id=\"avCur\">{0}</span><input id=\"nameInput\" maxlength=\"20\" autocomplete=\"nickname\" placeholder=\"Придумай ник\" value=\"{1}\">", [FB.Club.avatar({...FB.Club.current(),av:prof.av}), esc(prof.name)]) + "</div><p class=\"form-err\" id=\"nameErr\" role=\"alert\"></p><p class=\"lbl\">" + _t("Выбери аватарку") + "</p><div class=\"av-grid\" id=\"avGrid\" role=\"radiogroup\">" + E.AVATARS.map(function (a) {
           var on = a === prof.av;
           return '<button type="button" role="radio" aria-checked="' + on + '" class="av-opt' + (on ? ' on' : '') + '" data-av="' + a + '" aria-label="' + esc(E.AVATAR_NAMES[a]) + '">' + UI.avImg(a) + '</button>';
         }).join('') + "</div>" + (isK ? '' : _t("<p class=\"lbl\">Выбери команду</p>")) + "<div class=\"ph-teams\" id=\"phTeams\">" + teamsHtml + "</div></div></div>");
@@ -694,7 +699,7 @@
       if (!b) return;
       prof.av = b.getAttribute('data-av');
       UI.$$('#avGrid .av-opt').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
-      UI.$('#avCur').innerHTML = UI.avImg(prof.av);
+      UI.$('#avCur').innerHTML = UI.avImg(prof.av);FB.Club.current().photo='';
       FX.unlock(); FX.play('click');
     });
     UI.$('#phTeams').addEventListener('click', function (e) {
@@ -747,7 +752,7 @@
     var t = view.teams[my.team];
     var shell = UI.$('.ph-game-shell');
     shell.style.setProperty('--tc', t.color);
-    UI.patch(UI.$('#phTeam'), UI.avImg(my.av, 'av ph-av') + '<span><b>' + esc(my.name) + '</b><small>' + esc(t.name) + '</small></span>');
+    UI.patch(UI.$('#phTeam'), FB.Club.avatar(my, 'av ph-av') + '<span><b>' + FB.Club.nick(my) + '</b><small>' + esc(t.name) + '</small></span>');
     FX.countTo(UI.$('#phScore'), t.score);
   }
 
@@ -792,7 +797,7 @@
           return '<button type="button" class="ph-team-btn' + (i === my.team ? ' on' : '') + '" data-switch="' + i + '" style="--tc:' + t.color + '"><span class="dot"></span><b>' + esc(t.name) + '</b><span class="n">' + t.players + '</span></button>';
         }).join('') + "</div><button type=\"button\" class=\"btn btn-ghost\" data-cancel=\"1\">" + _t("Отмена") + "</button>";
       }
-      return "<div class=\"ph-wait\"><div class=\"ph-big-av\">" + UI.avImg(my.av, 'big-av') + "</div><h2 class=\"ph-h\">" + _t("Ты в команде <span style=\"color:{0}\">{1}</span>", [view.teams[my.team].color, esc(view.teams[my.team].name)]) + "</h2><p class=\"muted\">" + _t("Ждём, пока организатор начнёт игру. Смотри на большой экран!") + "</p><div class=\"ph-mates\">" + mates.map(function (p) { return '<span class="chip' + (p.on ? '' : ' off') + '">' + UI.avImg(p.av) + esc(p.name) + '</span>'; }).join('') + "</div><button type=\"button\" class=\"btn btn-ghost\" data-change=\"1\">" + _t("Сменить команду") + "</button></div>";
+      return "<div class=\"ph-wait\"><div class=\"ph-big-av\">" + FB.Club.avatar(my, 'big-av') + "</div><h2 class=\"ph-h\">" + _t("Ты в команде <span style=\"color:{0}\">{1}</span>", [view.teams[my.team].color, esc(view.teams[my.team].name)]) + "</h2><p class=\"muted\">" + _t("Ждём, пока организатор начнёт игру. Смотри на большой экран!") + "</p><div class=\"ph-mates\">" + mates.map(function (p) { return '<span class="chip' + (p.on ? '' : ' off') + '">' + FB.Club.avatar(p) + FB.Club.nick(p) + '</span>'; }).join('') + "</div><button type=\"button\" class=\"btn btn-ghost\" data-change=\"1\">" + _t("Сменить команду") + "</button></div>";
     }
     if (ph === 'board') {
       if (mine) {
@@ -931,7 +936,7 @@
   function squadScreen(my) {
     if (sqPend && Date.now() - sqPend > 7000) { sqPend = 0; sqErr = _t("Нет ответа — попробуй ещё раз"); }
     buildShell();
-    UI.patch(UI.$('#phTeam'), UI.avImg(my.av, 'av ph-av') + '<span><b>' + esc(my.name) + '</b><small>' + _t("выбирает команду") + '</small></span>');
+    UI.patch(UI.$('#phTeam'), FB.Club.avatar(my, 'av ph-av') + '<span><b>' + FB.Club.nick(my) + '</b><small>' + _t("выбирает команду") + '</small></span>');
     var main = UI.$('#phMain');
     if (bodyKey !== 'squad') {
       bodyKey = 'squad'; main.className = 'ph-main sq-pick'; main._html = null;
@@ -943,7 +948,7 @@
     UI.patch(UI.$('#sqList'), view.teams.length ? view.teams.map(function (t) {
       var full = !!(max && t.n >= max);
       return '<button type="button" class="sq-team' + (full ? ' full' : '') + '" data-sqjoin="' + esc(t.id) + '"' + (full || sqPend ? ' disabled' : '') + '><b>' + esc(t.name) + '</b>' +
-        '<span class="tm-avs">' + t.mem.slice(0, 4).map(function (p) { return UI.avImg(p.av); }).join('') + '</span><span class="sq-n">' + (full ? _t("мест нет") : t.n + (max ? '/' + max : '')) + '</span></button>';
+        '<span class="tm-avs">' + t.mem.slice(0, 4).map(function (p) { return FB.Club.avatar(p); }).join('') + '</span><span class="sq-n">' + (full ? _t("мест нет") : t.n + (max ? '/' + max : '')) + '</span></button>';
     }).join('') : '<p class="muted center">' + _t("Команд пока нет — создай первую!") + '</p>');
     var go = UI.$('#sqGo');
     if (go) go.disabled = !!sqPend;
@@ -971,7 +976,7 @@
       sqErr = ''; sqPend = Date.now(); net.send({ t: 'squad', a: 'make', name: name }); render(); setTimeout(render, 7100);
     });
   });
-  function mates(t) { return t ? '<div class="ph-mates">' + t.mem.map(function (p) { return '<span class="chip' + (p.on ? '' : ' off') + '">' + UI.avImg(p.av) + esc(p.name) + '</span>'; }).join('') + '</div>' : ''; }
+  function mates(t) { return t ? '<div class="ph-mates">' + t.mem.map(function (p) { return '<span class="chip' + (p.on ? '' : ' off') + '">' + FB.Club.avatar(p) + FB.Club.nick(p) + '</span>'; }).join('') + '</div>' : ''; }
 
   function renderK() {
     var my = me();
@@ -988,7 +993,7 @@
     var shell = UI.$('.ph-game-shell');
     shell.style.setProperty('--tc', '#FFD23F');
     var tm = myTeam(my.tid);
-    UI.patch(UI.$('#phTeam'), UI.avImg(my.av, 'av ph-av') + '<span><b>' + esc(my.name) + '</b><small>' + (tm ? '«' + esc(tm.name) + '» · ' : '') + (view.phase !== 'lobby' ? _t("{0}-е место", [tm ? tm.place : my.place]) : (tm ? _t("в команде") : _t("в игре"))) + '</small></span>');
+    UI.patch(UI.$('#phTeam'), FB.Club.avatar(my, 'av ph-av') + '<span><b>' + FB.Club.nick(my) + '</b><small>' + (tm ? '«' + esc(tm.name) + '» · ' : '') + (view.phase !== 'lobby' ? _t("{0}-е место", [tm ? tm.place : my.place]) : (tm ? _t("в команде") : _t("в игре"))) + '</small></span>');
     FX.countTo(UI.$('#phScore'), tm ? tm.score : my.score);
     var key = 'k:' + view.phase + ':' + view.qi;
     var main = UI.$('#phMain');
@@ -1013,7 +1018,7 @@
       if (!lucky) rest = '<p class="muted center">' + _t("{0} выбирает игрока…", [esc(b.name)]) + '</p>';
       else if (kbSent === view.qi) rest = '<div class="k-wait"><div class="spinner" aria-hidden="true"></div><p class="muted">' + _t("Выбор отправлен") + '</p></div>';
       else rest = '<p class="ph-h2">' + esc(PICK_Q[b.id] || _t("Выбери игрока")) + '</p><div class="bk-targets">' + view.players.filter(function (p) { return p.id !== my.id && !(view.tm && my.tid && p.tid === my.tid); }).map(function (p) {
-        return '<button type="button" class="bk-target" data-kbt=""' + esc(p.id) + '">' + UI.avImg(p.av) + '<b>' + esc(p.name) + '</b><span>' + p.score + '</span></button>';
+        return '<button type="button" class="bk-target" data-kbt=""' + esc(p.id) + '">' + FB.Club.avatar(p) + '<b>' + FB.Club.nick(p) + '</b><span>' + p.score + '</span></button>';
       }).join('') + '</div>';
     } else {
       var row = (b.rows || []).filter(function (r) { return r.id === my.id; })[0];
@@ -1026,12 +1031,12 @@
   function kBody(my) {
     var ph = view.phase, q = view.q, tm = myTeam(my.tid);
     if (tm && ph === 'lobby') {
-      return "<div class=\"ph-wait\"><div class=\"ph-big-av\">" + UI.avImg(my.av, 'big-av') + "</div><h2 class=\"ph-h\">" + _t("Ты в команде «{0}»!", [esc(tm.name)]) + "</h2><p class=\"muted\">" + _t("Очки команды — сумма очков всех её игроков. Игра скоро начнётся.") + "</p>" + mates(tm) + "</div>";
+      return "<div class=\"ph-wait\"><div class=\"ph-big-av\">" + FB.Club.avatar(my, 'big-av') + "</div><h2 class=\"ph-h\">" + _t("Ты в команде «{0}»!", [esc(tm.name)]) + "</h2><p class=\"muted\">" + _t("Очки команды — сумма очков всех её игроков. Игра скоро начнётся.") + "</p>" + mates(tm) + "</div>";
     }
     if (tm && ph === 'board') {
       var tAbove = null;
       view.teams.forEach(function (t) { if (t.place === tm.place - 1) tAbove = t; });
-      return "<div class=\"k-res plain\"><div class=\"ph-big-av\">" + UI.avImg(my.av, 'big-av') + "</div><h2>" + _t("Команда на {0}-м месте", [tm.place]) + "</h2><p class=\"k-pts\">" + _t("{0} очков", [tm.score]) + "</p>" + (tAbove ? "<p class=\"muted\">" + _t("До команды «{0}» — {1} очков", [esc(tAbove.name), (tAbove.score - tm.score)]) + "</p>" : (tm.place === 1 ? "<p class=\"muted\">" + _t("Ваша команда лидирует!") + "</p>" : '')) + "<p class=\"muted\">" + _t("Твои очки: {0}", [my.score]) + "</p></div>";
+      return "<div class=\"k-res plain\"><div class=\"ph-big-av\">" + FB.Club.avatar(my, 'big-av') + "</div><h2>" + _t("Команда на {0}-м месте", [tm.place]) + "</h2><p class=\"k-pts\">" + _t("{0} очков", [tm.score]) + "</p>" + (tAbove ? "<p class=\"muted\">" + _t("До команды «{0}» — {1} очков", [esc(tAbove.name), (tAbove.score - tm.score)]) + "</p>" : (tm.place === 1 ? "<p class=\"muted\">" + _t("Ваша команда лидирует!") + "</p>" : '')) + "<p class=\"muted\">" + _t("Твои очки: {0}", [my.score]) + "</p></div>";
     }
     if (tm && ph === 'end') {
       var won = tm.place === 1;
@@ -1039,7 +1044,7 @@
         '<div class="ph-win"><img class="ph-trophy" src="img/ui/' + (tm.place <= 3 ? 'medal' + tm.place : 'clap') + '.webp" alt=""></div>') + "<h2 class=\"ph-h\">" + (won ? _t("Твоя команда победила!") : _t("Твоя команда на {0}-м месте", [tm.place])) + "</h2><p class=\"k-pts center\">" + _t("«{0}»: {1} очков", [esc(tm.name), tm.score]) + "</p><p class=\"muted center\">" + _t("Твои очки: {0}", [my.score]) + "</p><p class=\"muted center\">" + _t("Организатор может начать новую игру — не закрывай страницу.") + "</p><button type=\"button\" class=\"btn btn-ghost\" data-leave=\"1\">" + _t("Выйти") + "</button></div>";
     }
     if (ph === 'lobby') {
-      return "<div class=\"ph-wait\"><div class=\"ph-big-av\">" + UI.avImg(my.av, 'big-av') + "</div><h2 class=\"ph-h\">" + _t("Ты в игре!") + "</h2><p class=\"muted\">" + _t("Найди свой ник на большом экране. Игра скоро начнётся.") + "</p></div>";
+      return "<div class=\"ph-wait\"><div class=\"ph-big-av\">" + FB.Club.avatar(my, 'big-av') + "</div><h2 class=\"ph-h\">" + _t("Ты в игре!") + "</h2><p class=\"muted\">" + _t("Найди свой ник на большом экране. Игра скоро начнётся.") + "</p></div>";
     }
     if (ph === 'get') {
       return "<div class=\"k-get\"><p class=\"k-qn\">" + _t("Вопрос {0} из {1}", [(view.qi + 1), view.total]) + "</p><h2 class=\"ph-q\">" + VT(q.text, 'kq', 'veil-q') + "</h2><p class=\"k-ready\">" + _t("Приготовься!") + "</p></div>";
@@ -1061,7 +1066,7 @@
     if (ph === 'board') {
       var above = null;
       view.players.forEach(function (p) { if (p.place === my.place - 1) above = p; });
-      return "<div class=\"k-res plain\"><div class=\"ph-big-av\">" + UI.avImg(my.av, 'big-av') + "</div><h2>" + _t("{0}-е место", [my.place]) + "</h2><p class=\"k-pts\">" + _t("{0} очков", [my.score]) + "</p>" + (above ? "<p class=\"muted\">" + _t("До {0} — {1} очков", [esc(above.name), (above.score - my.score)]) + "</p>" : (my.place === 1 ? _t("<p class=\"muted\">Ты лидер! Так держать!</p>") : '')) + "</div>";
+      return "<div class=\"k-res plain\"><div class=\"ph-big-av\">" + FB.Club.avatar(my, 'big-av') + "</div><h2>" + _t("{0}-е место", [my.place]) + "</h2><p class=\"k-pts\">" + _t("{0} очков", [my.score]) + "</p>" + (above ? "<p class=\"muted\">" + _t("До {0} — {1} очков", [esc(above.name), (above.score - my.score)]) + "</p>" : (my.place === 1 ? _t("<p class=\"muted\">Ты лидер! Так держать!</p>") : '')) + "</div>";
     }
     if (ph === 'end') {
       var top = my.place <= 3;
@@ -1130,7 +1135,7 @@
     var shell = UI.$('.ph-game-shell');
     shell.style.setProperty('--tc', BCOL[view.game] || '#72eeff');
     shell.setAttribute('data-game', view.game);
-    UI.patch(UI.$('#phTeam'), UI.avImg(mine.av, 'av ph-av') + '<span><b>' + esc(mine.name) + '</b><small>' + (mine.tname ? '«' + esc(mine.tname) + '» · ' : '') + (view.phase === 'lobby' || mine.st === 'wait' ? (mine.tname ? _t("в команде") : _t("в игре")) : _t("{0}-е место из {1}", [mine.place, mine.of])) + '</small></span>');
+    UI.patch(UI.$('#phTeam'), FB.Club.avatar(mine, 'av ph-av') + '<span><b>' + FB.Club.nick(mine) + '</b><small>' + (mine.tname ? '«' + esc(mine.tname) + '» · ' : '') + (view.phase === 'lobby' || mine.st === 'wait' ? (mine.tname ? _t("в команде") : _t("в игре")) : _t("{0}-е место из {1}", [mine.place, mine.of])) + '</small></span>');
     var sc = UI.$('#phScore');
     sc.classList.add('bk-score');
     FX.countTo(sc, mine.score);
@@ -1141,8 +1146,16 @@
     shell.classList.toggle('k-bad', view.phase === 'play' && mine.st === 'wrong');
     shell.classList.remove('k-good');
     // пока ход отправлен и ответа ещё нет, экран не перерисовываем: на нём уже видно, что выбрал игрок
-    if (!(same && bkPend && bkPend.step === mine.step)) UI.patch(main, bBody());
-    if(mine.arc) FB.Blooket.animate(UI.$('#skillScene'),view.game,view);
+    if (!(same && bkPend && bkPend.step === mine.step)){
+      const prev=UI.$('#ttTarget')?.value;
+      UI.patch(main,bBody());
+      if(prev&&same&&UI.$('#ttTarget')&&Array.from(UI.$('#ttTarget').options).some(o=>o.value===prev))UI.$('#ttTarget').value=prev;
+    }
+    if(mine.arc){
+      FB.Blooket.animate(UI.$('#skillScene'),view.game,{...view,players:view.players.filter(p=>p.id===pid)});
+      const bar=UI.$('.tt-charge i');
+      if(bar&&!bar.style.animationDelay)bar.style.animationDelay='-'+Math.max(0,(Date.now()-meAt+(mine.arc.elapsed||0)))+'ms';
+    }
     var wv = UI.$('#phWinVideo');
     if (wv && !wv.firstChild) UI.winVideo(wv);
     bFx();
@@ -1160,7 +1173,7 @@
         '<div class="ph-win"><img class="ph-trophy" src="img/ui/' + (mine.place <= 3 ? 'medal' + mine.place : 'clap') + '.webp" alt=""></div>') + "<h2 class=\"ph-h\">" + (bw ? _t("Твоя команда победила!") : _t("Твоя команда на {0}-м месте", [mine.place])) + "</h2><p class=\"k-pts center\">«" + esc(btm.name) + "»: " + mine.score + " " + bUnit() + "</p><p class=\"muted center\">" + _t("Твой вклад: {0} {1}", [mine.mine, bUnit()]) + "</p><p class=\"muted center\">" + _t("Верных ответов: {0} из {1}", [mine.right, (mine.right + mine.wrong)]) + "</p><p class=\"muted center\">" + _t("Организатор может начать новую игру — не закрывай страницу.") + "</p><button type=\"button\" class=\"btn btn-ghost\" data-leave=\"1\">" + _t("Выйти") + "</button></div>";
     }
     if (btm && (view.phase === 'lobby' || st === 'wait')) {
-      return "<div class=\"ph-wait\"><div class=\"ph-big-av\">" + UI.avImg(mine.av, 'big-av') + "</div><h2 class=\"ph-h\">" + _t("Ты в команде «{0}»!", [esc(btm.name)]) + "</h2><div class=\"bk-rules\">" + bImg(G.img) + "<p><b>" + esc(G.name) + "</b>" + esc(G.about) + "</p></div><p class=\"muted\">" + _t("Счёт у команды общий: всё, что ты добудешь, идёт в команду, а потери и кражи бьют по всей команде.") + "</p>" + mates(btm) + "</div>";
+      return "<div class=\"ph-wait\"><div class=\"ph-big-av\">" + FB.Club.avatar(mine, 'big-av') + "</div><h2 class=\"ph-h\">" + _t("Ты в команде «{0}»!", [esc(btm.name)]) + "</h2><div class=\"bk-rules\">" + bImg(G.img) + "<p><b>" + esc(G.name) + "</b>" + esc(G.about) + "</p></div><p class=\"muted\">" + _t("Счёт у команды общий: всё, что ты добудешь, идёт в команду, а потери и кражи бьют по всей команде.") + "</p>" + mates(btm) + "</div>";
     }
     if (view.phase === 'end') {
       var pl = mine.place, top3 = pl <= 3;
@@ -1168,14 +1181,14 @@
         '<div class="ph-win"><img class="ph-trophy" src="img/ui/' + (top3 ? 'medal' + pl : 'clap') + '.webp" alt=""></div>') + "<h2 class=\"ph-h\">" + (pl === 1 ? _t("Первое место!") : _t("Ты на {0}-м месте", [pl])) + "</h2><p class=\"k-pts center\">" + mine.score + " " + bUnit() + "</p><p class=\"muted center\">" + _t("Верных ответов: {0} из {1}", [mine.right, (mine.right + mine.wrong)]) + "</p><p class=\"muted center\">" + _t("Организатор может начать новую игру — не закрывай страницу.") + "</p><button type=\"button\" class=\"btn btn-ghost\" data-leave=\"1\">" + _t("Выйти") + "</button></div>";
     }
     if (view.phase === 'lobby' || st === 'wait') {
-      return "<div class=\"ph-wait\"><div class=\"ph-big-av\">" + UI.avImg(mine.av, 'big-av') + "</div><h2 class=\"ph-h\">" + _t("Ты в игре!") + "</h2><div class=\"bk-rules\">" + bImg(G.img) + "<p><b>" + esc(G.name) + "</b>" + esc(G.about) + "</p></div><p class=\"muted\">" + _t("Найди свой ник на большом экране. Игра скоро начнётся.") + "</p></div>";
+      return "<div class=\"ph-wait\"><div class=\"ph-big-av\">" + FB.Club.avatar(mine, 'big-av') + "</div><h2 class=\"ph-h\">" + _t("Ты в игре!") + "</h2><div class=\"bk-rules\">" + bImg(G.img) + "<p><b>" + esc(G.name) + "</b>" + esc(G.about) + "</p></div><p class=\"muted\">" + _t("Найди свой ник на большом экране. Игра скоро начнётся.") + "</p></div>";
     }
     var top = repassHtml();
     if(mine.arc){
       const ar=mine.arc,freeze=Math.max(0,ar.until-(view.arena?.sec||0));
       top='<div class="ar-info">'+esc((view.arena?.label||'')+' · '+ar.label)+' <b>'+esc(ar.msg)+'</b></div>';
       if(ar.out||freeze)return top+'<h2 class="ph-h">'+(ar.out?'Наблюдение':'Заморозка · '+freeze+' с')+'</h2><canvas id="skillScene" width="440" height="300"></canvas>';
-      if(st==='skill')return '<div class="ar-skill"><canvas id="skillScene" width="440" height="300"></canvas><h2>Верно! Выбери действие</h2>'+top+ar.skills.map((s,i)=>'<button class="btn btn-yellow" data-bpick="'+i+'"'+dis+'>'+esc(s)+'</button>').join('')+'</div>';
+      if(st==='skill')return '<div class="ar-skill"><canvas id="skillScene" width="440" height="300"></canvas><h2>Верно! Выбери действие</h2>'+top+FB.Blooket.skills(view,mine,dis,esc)+'</div>';
     }
     switch (st) {
       case 'pass':
@@ -1345,7 +1358,7 @@
     if (bkPend && bkPend.step === mine.step) return;
     if (t.hasAttribute('data-bopt')) { chosen(t, '[data-bopt]'); bk('answer', { opt: Number(t.getAttribute('data-bopt')) }); }
     else if (t.hasAttribute('data-bpass')) { chosen(t, '[data-bpass]'); bk('setpass', { word: t.getAttribute('data-bpass') }); }
-    else if (t.hasAttribute('data-bpick')) { chosen(t, '[data-bpick]'); FX.play('open'); bk('pick', { i: Number(t.getAttribute('data-bpick')) }); }
+    else if (t.hasAttribute('data-bpick')) { chosen(t, '[data-bpick]'); FX.play('open'); bk('pick', { i: Number(t.getAttribute('data-bpick')),target:UI.$('#ttTarget')?.value||'' }); }
     else if (t.hasAttribute('data-btarget')) { chosen(t, '[data-btarget]'); bk('target', { target: t.getAttribute('data-btarget') }); }
     else if (t.hasAttribute('data-bbt')) { chosen(t, '[data-bbt]'); bk('bt', { target: t.getAttribute('data-bbt') }); }
     else if (t.hasAttribute('data-bword')) { chosen(t, '[data-bword]'); bk('guess', { word: t.getAttribute('data-bword') }); }
@@ -1511,7 +1524,7 @@
     shell.style.setProperty('--tc', '#FFD23F');
     shell.setAttribute('data-tr', ph);
     shell.classList.toggle('tr-dead', !mine.alive && ph !== 'lobby');
-    UI.patch(UI.$('#phTeam'), UI.avImg(mine.av, 'av ph-av') + '<span><b>' + esc(mine.name) + '</b><small>' +
+    UI.patch(UI.$('#phTeam'), FB.Club.avatar(mine, 'av ph-av') + '<span><b>' + FB.Club.nick(mine) + '</b><small>' +
       (ph === 'lobby' ? _t("в игре") : (!mine.alive && ph !== 'end' ? _t("призрак") : (T_LBL[ph] || '') + (mine.day && (ph === 'day' || ph === 'night') ? ' ' + mine.day : ''))) + '</small></span>');
     var sc = UI.$('#phScore');
     sc.classList.add('tr-score');

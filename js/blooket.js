@@ -19,7 +19,7 @@
       about: _t("Верный ответ — открываешь сундук: золото, удвоение, кража у соперника или обмен.") },
     hack: { id: 'hack', name: _t("Кибер-хак"), unit: _t("крипты"), img: 'hack',
       about: _t("Верный ответ — добываешь крипту или взламываешь соперника, угадав его пароль.") },
-    fish: { id: 'fish', name: _t("Рыбалка"), unit: _t("кг"), img: 'rod',
+    fish: { id: 'fish', name: _t("Рыбалка"), unit: _t("кг"), img: 'fish',
       about: _t("Верный ответ — закидываешь удочку. Ловишь рыбу, у кого улов тяжелее — тот и победил.") }
   };
   B.ORDER = ['gold', 'hack', 'fish'];
@@ -353,14 +353,18 @@
     list(s).forEach(p=>p.arc=fresh());
     let a=active(s),n=Math.max(1,a.length);
     s.ar={sec:0,rule:0,hp:n*120,max:n*120,core:100,ward:0,light:0,goal:Math.max(1,n-1)*70,base:40,outcome:''};
-    if(n>1&&['ghost','plague'].includes(s.game))a[rnd(a.length)].arc.dark=true;
+    if(n>1&&['ghost','plague'].includes(s.game)){
+      const count=Math.max(1,Math.round(n/(s.game==='ghost'?8:5)));
+      E.shuffle(a.slice()).slice(0,count).forEach(p=>p.arc.dark=true);
+      s.ar.goal=(n-count)*70;
+    }
   }
   function statusArc(s,p){
     let h=s.ar,g=s.game,x=p&&p.arc;
     if(!h)return '';
     if(h.outcome)return h.outcome;
     let stage=3-Math.ceil(h.hp/h.max*3)+1;
-    let info={orbit:'Гиперразгон за серию из 3',realm:'Доход каждые 5 с',lava:'Лава · уровень '+Math.floor(h.sec/10),ice:'Лёд · волна '+Math.floor(h.sec/12),ghost:'Свет '+h.light+' / '+h.goal,drift:'Гонка на дистанцию',king:'Вершина +5 в секунду',chaos:rules[h.rule]+' · '+(20-h.sec%20)+' с',plague:'Убежище '+h.base+'%',titan:'Фаза '+Math.min(3,stage)+' · Дракон '+h.hp+' · Кристалл '+h.core+'%'}[g];
+    let info={orbit:'Гиперразгон за серию из 3',realm:'Доход каждые 5 с',lava:'Лава · уровень '+Math.floor(h.sec/10),ice:'Лёд · волна '+Math.floor(h.sec/12),ghost:'Свет '+h.light+' / '+h.goal,drift:'Гонка на дистанцию',king:'Вершина +5 в секунду',chaos:rules[h.rule]+' · '+(20-h.sec%20)+' с',plague:'Убежище '+Math.floor(h.base)+'%',titan:'Фаза '+Math.min(3,stage)+' · Дракон '+h.hp+' · Кристалл '+h.core+'%'}[g];
     if(!x)return info;
     if(x.out)return 'Ты выбыл · наблюдай за игрой';
     return info+' · '+({orbit:'Топливо '+x.fuel+' · серия '+x.chain,realm:'Шахты '+x.level,lava:'Высота '+x.life,ice:'Прочность '+x.life,ghost:x.dark?'Призрак':'Охотник',drift:'Мотор '+x.level+' · шины '+x.guard+' · заряд '+x.fuel,king:'Этаж '+x.level,chaos:'Серия '+x.chain,plague:(x.dark?'Зомби':'Выживший')+' · доз '+x.cure,titan:'Барьер '+h.ward}[g])+(x.guard&&g!='drift'?' · защита '+x.guard:'');
@@ -398,21 +402,22 @@
       checkArc(s,s.start+t*1000);
     }
   }
-  function playArc(s,p,i,now){
+  function playArc(s,p,i,now,target){
     let g=s.game,h=s.ar,x=p.arc,a=active(s),pts=10;
-    let others=a.filter(q=>q!==p&&wal(s,q)!==wal(s,p)).sort((a,b)=>g==='king'?b.arc.level-a.arc.level:b.score-a.score);
-    let q=others[0],y=q&&q.arc;
+    let others=a.filter(q=>q!==p&&q.online!==false&&wal(s,q)!==wal(s,p)).sort((a,b)=>g==='king'?b.arc.level-a.arc.level:b.score-a.score);
+    let q=others.find(o=>o.id===target)||others[0],y=q&&q.arc;
+    let hitTime=(now-p.charge)%1200,perfect=hitTime>=420&&hitTime<780;
     function affect(z,fn){if(z){if(z.guard)z.guard--;else fn(z)}}
     switch(g){
       case 'orbit':
         pts=[x.fuel?26:10,13,14][i]+(x.chain%3===0?40:0);
-        if(i===0&&x.fuel)x.fuel--;if(i===1)x.fuel+=3;if(i===2&&y)y.slow=h.sec+3;break;
+        if(i===0&&x.fuel)x.fuel--;if(i===1)x.fuel+=3;if(i===2&&y&&(!y.slow||h.sec>=y.slow+3))y.slow=h.sec+3;break;
       case 'realm':
         if(!i)x.level++;if(i===1)x.guard+=2;if(i===2){pts=16;affect(y,()=>{pts-=gain(s,q,-18)})}break;
       case 'lava':
         x.life+=i===0?2:1;if(i===1)x.guard++;pts=[16,10,32][i];break;
       case 'ice':
-        if(!i)x.life+=2;if(i===1&&y){if(!y.guard)y.slow=h.sec+2;hit(y,1)}if(i===2)x.guard+=2;pts=10+i*4;break;
+        if(!i)x.life+=2;if(i===1&&y&&(!y.safe||y.safe<=h.sec)){y.safe=h.sec+4;if(!y.guard)y.slow=h.sec+2;hit(y,1)}if(i===2)x.guard+=2;pts=10+i*4;break;
       case 'drift':
         pts=15+4*x.level;
         if(!i&&x.fuel){pts+=35;x.fuel--}if(i===1){x.level++;x.fuel++}if(i===2){x.guard+=2;x.fuel+=2}break;
@@ -430,16 +435,18 @@
         }else{
           h.light+=[12,7,6][i];if(i===1)x.guard++;if(i===2)a.forEach(z=>z.arc.slow=0)
         }break;
-      case 'plague':
+      case 'plague': {
+        const size=Math.max(1,Math.ceil(a.length/6)), old=h.base;
         if(i===2){if(++x.cure>=3){x.dark=false;x.cure=0;x.guard++;h.base+=5}}
         else if(x.dark){
           if(!i)h.base-=5;else{let v=a.find(z=>!z.arc.dark);if(v)affect(v.arc,z=>z.dark=true);else h.base-=4}
         }else if(i===0)h.base+=6;else{x.guard++;h.base+=2}
-        h.base=Math.min(100,Math.max(0,h.base));break;
+        h.base=Math.min(100,Math.max(0,old+(h.base-old)/size));break;}
       case 'titan':
         h.hp=Math.max(0,h.hp-[15,6,4][i]);if(i===1)h.ward=Math.min(40,h.ward+9);if(i===2)h.core=Math.min(100,h.core+12);pts=[15,12,12][i];break;
     }
-    gain(s,p,pts);x.msg='+'+pts;
+    if(perfect)pts+=8;
+    gain(s,p,pts);x.msg='+'+pts+(perfect?' • Точно!':'');
     feed(s,now,{k:'big',a:who(p),img:'x2',txt:x.msg+' · '+p.skills[i]});
   }
   B.act = function (s, a, now) {
@@ -505,9 +512,9 @@
           return true;
         case 'tick': {
           if (s.phase !== 'play') return false;
-          if(s.ar)clockArc(s,now);
+          const oldSec=s.ar?.sec;if(s.ar)clockArc(s,now);
           if (now >= s.ends || s.ar?.outcome) { finish(s, ev, touched); return true; }
-          var moved = !!s.ar;
+          var moved = !!s.ar&&oldSec!==s.ar.sec;
           list(s).forEach(function (pl) {
             if (pl.st === 'wrong' && now >= (pl.until || 0)) { nextQ(s, pl); touched.push(pl.id); moved = true; }
           });
@@ -563,7 +570,7 @@
             if(right){
               p.right++;x.chain++;
               let opts=x.dark&&s.game==='ghost'?'Туман|Заморозка|Снять обереги':x.dark&&s.game==='plague'?'Вирус|Заразить|Лекарство':modes[s.game][2];
-              p.skills=opts.split('|');setSt(p,'skill');ev.push({type:'bright'});return true;
+              p.charge=now;p.skills=opts.split('|');setSt(p,'skill');ev.push({type:'bright'});return true;
             }
             x.chain=0;
             if(s.game==='lava'||s.game==='ice')hit(x,1);
@@ -593,7 +600,7 @@
         case 'pick': {
           if(s.ar){
             if(!mine('skill')||a.step==null||!Number.isInteger(a.i)||a.i<0||a.i>2||p.arc.out||now>=s.ends||p.arc.slow>s.ar.sec)return false;
-            playArc(s,p,a.i,now);nextQ(s,p);return true;
+            playArc(s,p,a.i,now,a.target);nextQ(s,p);return true;
           }
           if (!mine('chest')) return false;
           var i = a.i | 0;
@@ -715,7 +722,7 @@
       checkArc(s,now);
       if(s.ar.outcome)finish(s,ev,touched);
       else if(['answer','pick','tick'].includes(a.type)){
-        list(s).forEach(q=>{if(!touched.includes(q.id)&&before?.get(q)!==fingerprint(q)){q.pv++;touched.push(q.id)}});
+        list(s).forEach(q=>{if(before?.get(q)!==fingerprint(q)&&!touched.includes(q.id)){q.pv++;touched.push(q.id)}});
       }
     }
     if (ok) s.v++;
@@ -739,7 +746,7 @@
       title: s.cfg.title, subtitle: s.cfg.subtitle, cfg: { theme: s.cfg.theme, minutes: s.cfg.minutes },
       left: B.left(s, now), total: s.ends && s.start ? s.ends - s.start : s.cfg.minutes * 60000,
       frenzy: s.frenzy && now < s.frenzy ? s.frenzy - now : 0,
-      players: rk.map(function (p) { return { id: p.id, name: p.name, av: p.av, score: p.score, on: !!p.online, place: p._place, tid: p.tid || null }; }),
+      players: rk.map(function (p) { return { id: p.id, name: p.name, av: p.av, score: p.score, out:!!p.arc?.out, on: !!p.online, place: p._place, tid: p.tid || null }; }),
       tm: SQ.on(s) ? { on: true, max: s.cfg.teams.max } : null,
       teams: SQ.on(s) ? SQ.view(s, function (t) { return t.score; }) : null,
       feed: s.feed.slice(-8), arena:s.ar?{label:statusArc(s),ratio:s.ar.hp/s.ar.max,sec:s.ar.sec,result:s.ar.outcome,base:s.ar.base,light:s.ar.light/s.ar.goal}:null
@@ -794,7 +801,7 @@
     }
     if (s.game === 'fish') out.frenzy = s.frenzy && now < s.frenzy ? s.frenzy - now : 0;
     if(s.ar&&p.arc){
-      out.arc={label:statusArc(s,p).split(" · ").slice(statusArc(s).split(" · ").length).join(" · "),msg:p.arc.msg,skills:p.skills,until:p.arc.slow,out:p.arc.out,rule:s.game==='chaos'?s.ar.rule:-1};
+      out.arc={elapsed:p.st==='skill'?Math.max(0,now-p.charge):0,label:statusArc(s,p).split(" · ").slice(statusArc(s).split(" · ").length).join(" · "),msg:p.arc.msg,skills:p.skills,until:p.arc.slow,out:p.arc.out,rule:s.game==='chaos'?s.ar.rule:-1};
       if(out.arc.rule===2&&out.q&&p.st==='q')out.arc.hide=p.q.perm.indexOf(3);
     }
     return out;
