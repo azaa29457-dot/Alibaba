@@ -11,7 +11,7 @@
   UI.SEARCH_ICO = '<span class="search-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21"/></svg></span>';
   UI.app = function () { return document.getElementById('app'); };
   UI.THEMES = [
-    { id: 'violet', name: _t("Фиолетовый") }, { id: 'space', name: _t("Космос") }, { id: 'ocean', name: _t("Океан") },
+    { id: 'newyear', name: _t("Новый год") }, { id: 'violet', name: _t("Фиолетовый") }, { id: 'space', name: _t("Космос") }, { id: 'ocean', name: _t("Океан") },
     { id: 'sunset', name: _t("Закат") }, { id: 'blueprint', name: _t("Тетрадь") }, { id: 'forest', name: _t("Лес") },
     { id: 'candy', name: _t("Конфета") }, { id: 'winter', name: _t("Зима") }, { id: 'lava', name: _t("Лава") },
     { id: 'mint', name: _t("Мята") }, { id: 'night', name: _t("Ночь") }
@@ -34,9 +34,46 @@
     return mobileUA || narrow;
   };
   UI.applyTheme = function (t) {
-    if (!UI.THEMES.some(function (x) { return x.id === t; })) t = 'violet';
+    if (!UI.THEMES.some(function (x) { return x.id === t; })) t = 'newyear';
     document.body.setAttribute('data-theme', t);
+    UI.nyFx(t === 'newyear');
   };
+  /* Новый год: нарисованная сцена на весь экран (под интерфейсом), падающий снег и мерцающая гирлянда сверху */
+  var NYC = ['#FF4D6D', '#FFD23F', '#4DB6FF', '#5CFFA8'];
+  function nyGarland() {
+    var w = Math.max(320, root.innerWidth || 1000), seg = w < 600 ? 110 : 170, n = Math.ceil(w / seg) + 1;
+    var d = 'M-10,4', bulbs = '', k = 0, defs = '';
+    NYC.forEach(function (c, i) { defs += '<radialGradient id="nyg' + i + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".95"/><stop offset=".4" stop-color="' + c + '" stop-opacity=".38"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>'; });
+    for (var i = 0; i < n; i++) {
+      var x0 = i * seg - 10, x1 = x0 + seg, cx = (x0 + x1) / 2, cy = 4 + 46;
+      d += ' Q' + cx + ',' + cy + ' ' + x1 + ',4';
+      [0.18, 0.5, 0.82].forEach(function (t) {
+        var u = 1 - t, bx = u * u * x0 + 2 * u * t * cx + t * t * x1, by = u * u * 4 + 2 * u * t * cy + t * t * 4, ci = k % 4, dl = ((k * 37) % 17) / 10;
+        bulbs += '<g transform="translate(' + bx.toFixed(1) + ' ' + by.toFixed(1) + ')" style="--d:-' + dl + 's">' +
+          '<circle class="gl" cy="12" r="19" fill="url(#nyg' + ci + ')"/><rect class="cap" x="-3" y="-1" width="6" height="6" rx="1.5"/>' +
+          '<ellipse class="bd" cy="12" rx="5.2" ry="7.4" fill="' + NYC[ci] + '"/><ellipse cx="-1.6" cy="9.6" rx="1.4" ry="2.2" fill="#fff" opacity=".75"/></g>';
+        k++;
+      });
+    }
+    return '<svg class="ny-gar" viewBox="0 0 ' + w + ' 78" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><defs>' + defs + '</defs><path class="wire" d="' + d + '"/>' + bulbs + '</svg>';
+  }
+  UI.nyFx = function (on) {
+    var el = document.getElementById('nyFx');
+    if (!on) { if (el) el.remove(); return; }
+    if (el) return;
+    el = document.createElement('div');
+    el.id = 'nyFx'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<div class="ny-bg"></div><div class="ny-snow ny-s1"></div><div class="ny-snow ny-s2"></div><div class="ny-snow ny-s3"></div>' + nyGarland();
+    document.body.insertBefore(el, document.body.firstChild);
+  };
+  var nyT = 0;
+  root.addEventListener('resize', function () {
+    clearTimeout(nyT);
+    nyT = setTimeout(function () {
+      var el = document.getElementById('nyFx'), g = el && el.querySelector('.ny-gar');
+      if (g) { var t = document.createElement('div'); t.innerHTML = nyGarland(); el.replaceChild(t.firstChild, g); }
+    }, 300);
+  });
   /* Ссылка на видео победы: YouTube (любой вид ссылки) или прямой файл .mp4/.webm */
   UI.videoEmbed = function (url) {
     url = String(url || '').trim();
@@ -130,7 +167,15 @@
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && document.querySelector('.win-overlay')) { UI.closeBigVideo(); e.stopPropagation(); }
   }, true);
-  UI.savedTheme = function () { var c = UI.store.get('alibaba.setup', null); return c && c.theme ? c.theme : 'violet'; };
+  UI.savedTheme = function () {
+    var c = UI.store.get('alibaba.setup', null);
+    if (!UI.store.get('alibaba.nyv', 0)) { // один раз: новогодняя тема для всех (потом можно выбрать другую)
+      UI.store.set('alibaba.nyv', 1);
+      if (c) { c.theme = 'newyear'; UI.store.set('alibaba.setup', c); }
+      return 'newyear';
+    }
+    return c && c.theme ? c.theme : 'newyear';
+  };
   UI.esc = function (s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
@@ -375,8 +420,8 @@
 
   var DEFAULT_CFG = {
     mode: 'screen', teamCount: 2, teams: [_t("Команда 1"), _t("Команда 2"), _t("Команда 3"), _t("Команда 4")],
-    count: 16, timer: 30, theme: 'violet', winVideo: '', bgame: 'gold', minutes: 7, squadOn: false, squadMax: 4,
-    powerOn: true, ac: true, veil: false, veilV: 2, appOnly: true, freq: 'mid', powerIds: E.PRESETS.classic.slice(), traitors: 1, perDay: 5
+    count: 16, timer: 30, theme: 'newyear', winVideo: '', bgame: 'gold', minutes: 7, squadOn: false, squadMax: 4,
+    powerOn: true, ac: true, veil: false, veilV: 2, nyv: 1, appOnly: true, freq: 'mid', powerIds: E.PRESETS.classic.slice(), traitors: 1, perDay: 5
   };
   var S = null;
 
@@ -387,6 +432,7 @@
     if (!Array.isArray(out.teams) || out.teams.length < 4) out.teams = DEFAULT_CFG.teams.slice();
     out.powerIds = (out.powerIds || []).filter(function (id) { return E.POWER[id]; });
     if (!out.powerIds.length) out.powerIds = E.PRESETS.classic.slice();
+    if (c.nyv !== 1) { out.theme = 'newyear'; out.nyv = 1; } // новогодняя тема по умолчанию (один раз)
     if (c.veilV !== 2) { out.veil = false; out.veilV = 2; } // «шум от Gemini» теперь по умолчанию выключен
     if ([2, 3, 4].indexOf(out.teamCount) < 0) out.teamCount = 2;
     if (['screen', 'blooket', 'traitor'].indexOf(out.mode) < 0) out.mode = 'kahoot';
