@@ -645,7 +645,7 @@
     var bgames = isB ? BL.ORDER.map(function (id) {
       var g = BL.GAMES[id], on = c.bgame === id;
       return '<button type="button" role="radio" aria-checked="' + on + '" class="bgame' + (on ? ' on' : '') + '" data-bgame="' + id + '">' +
-        '<img src="img/bk/' + g.img + '.webp" alt="" draggable="false"><b>' + UI.esc(g.name) + '</b><small>' + UI.esc(g.about) + '</small></button>';
+        '<img src="' + FB.Blooket.image(g.img) + '" alt="" draggable="false"><b>' + UI.esc(g.name) + '</b><small>' + UI.esc(g.about) + '</small></button>';
     }).join('') : '';
     var timers = isK ? [10, 20, 30, 60] : [0, 20, 30, 45, 60];
     if (timers.indexOf(c.timer) < 0) c.timer = isK ? 20 : 30;

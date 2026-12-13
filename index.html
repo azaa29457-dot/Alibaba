@@ -43,7 +43,20 @@
       .tt-brand b, .tt-inline { -webkit-text-fill-color:currentColor; background:none; }
     }
   </style>
-</head>
+<style>
+.bgames .bgame:nth-child(n+4) img {width:100%;max-width:172px;height:112px;object-fit:cover;border-radius:16px;transition:transform .32s}
+.bgames .bgame:nth-child(n+4):hover img{transform:perspective(400px) rotateY(-12deg) scale(1.06)}
+#arena3,#skillScene{display:block;width:100%;border-radius:18px;object-fit:contain;background:#080c29}
+#arena3{height:60%;flex:0 1 auto;min-height:90px}
+#arStatus,.ar-info{display:block;text-align:center;font-weight:800;padding:10px;border-radius:14px;background:#161a40;color:white}
+.ar-info b{color:#72ffd0}
+.ar-skill{display:grid;gap:10px;text-align:center;width:min(100%,480px);margin:auto}
+.ar-skill h2{font-size:20px;margin:0}
+#skillScene{max-height:26dvh}
+.ar-skill button{min-height:48px}
+@media(max-width:850px){.kh.bk-game .bk-main.ar-main{grid-template-columns:1fr;grid-template-rows: minmax(110px,1fr) minmax(130px,1fr)}
+.ar-main .bk-feed{display:flex!important;grid-row:1;padding:5px}.ar-main #bFeed{display:none}.ar-main #arena3{flex:1;min-height:0}}
+</style></head>
 <body>
   <div id="app"></div>
   <noscript><p style="padding:2rem;color:#fff;font:18px sans-serif">Для игры нужен включённый JavaScript.</p></noscript>
@@ -83,16 +96,17 @@
   <script src="js/squads.js?v=202612132330"></script>
   <script src="js/engine.js?v=202612132330"></script>
   <script src="js/kahoot.js?v=202612132330"></script>
-  <script src="js/blooket.js?v=202612132330"></script>
+  <script src="js/blooket.js?v=arena10"></script>
+  <script src="js/arena.js?v=arena10"></script>
   <script src="js/traitor.js?v=202612132330"></script>
   <script src="js/net.js?v=202612132330"></script>
   <script src="js/fx.js?v=202612132330"></script>
-  <script src="js/ui.js?v=ttg1"></script>
+  <script src="js/ui.js?v=arena10"></script>
   <script src="js/admin.js?v=202612132330"></script>
   <script src="js/admins.js?v=ttg1"></script>
-  <script src="js/host.js?v=202612132330"></script>
+  <script src="js/host.js?v=arena10"></script>
   <script src="js/veil.js?v=202612132330"></script>
-  <script src="js/player.js?v=ttg1"></script>
+  <script src="js/player.js?v=arena10"></script>
   <script src="js/main.js?v=202612132330"></script>
 </body>
 </html>

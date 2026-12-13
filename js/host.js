@@ -438,7 +438,7 @@
         if (nowB >= s.ends) { H.act({ type: 'tick' }); return; }
         // кто ошибся 3 секунды назад — получает следующий вопрос
         var due = Object.keys(s.players).some(function (k) { var pl = s.players[k]; return pl.st === 'wrong' && nowB >= (pl.until || 0); });
-        if (due) H.act({ type: 'tick' });
+        if (due || (s.ar && s.ar.sec < Math.floor((nowB-s.start)/1000))) H.act({ type: 'tick' });
         var sb = Math.ceil((s.ends - nowB) / 1000);
         if (sb <= 10 && sb !== lastTickSec) { lastTickSec = sb; FX.play('tick', sb); }
       }
@@ -1134,7 +1134,7 @@
     var url = UI.joinUrl(v.code);
     var host = url.replace(/^https?:\/\//, '').replace(/\?.*$/, '');
     UI.screen('k-lobby',
-      "<div class=\"kh kh-lobby\">" + tools(v) + "<header class=\"kh-pinbar\"><div class=\"kh-join\">" + _t("<span>Заходи на</span><b>{0}</b>", [esc(host)]) + "</div><div class=\"kh-pin\">" + _t("<span>PIN игры:</span><b>{0}</b>", [esc(UI.fmtCode(v.code))]) + "</div><div class=\"kh-qr\">" + UI.qrSvg(url) + "</div></header><div class=\"kh-bar\"><div class=\"kh-count\">" + _t("<b id=\"kCount\">0</b><span id=\"kCountL\">игроков</span>") + "</div><div class=\"kh-name\">" + UI.wordmark('wordmark-sm') + "<span>" + esc(v.title) + "</span>" + (v.kind === 'blooket' ? '<span class="bk-gname"><img src="img/bk/' + FB.Blooket.GAMES[v.game].img + '.webp" alt="">' + esc(FB.Blooket.GAMES[v.game].name) + '</span>' : '') + (v.kind === 'traitor' ? "<span class=\"bk-gname\"><img src=\"img/tr/traitor.svg\" alt=\"\">" + _t("Предатель: {0} {1}, {2} {3} в день</span>", [v.cfg.traitors, UI.plural(v.cfg.traitors, 'предатель', 'предателя', 'предателей'), v.cfg.perDay, UI.plural(v.cfg.perDay, 'вопрос', 'вопроса', 'вопросов')]) : '') + "</div><button class=\"btn kh-start\" type=\"button\" id=\"kStart\">" + _t("Старт") + "</button></div><div class=\"kh-players\" id=\"kPlayers\"></div><div class=\"net kh-net\" id=\"netStatus\"></div></div>");
+      "<div class=\"kh kh-lobby\">" + tools(v) + "<header class=\"kh-pinbar\"><div class=\"kh-join\">" + _t("<span>Заходи на</span><b>{0}</b>", [esc(host)]) + "</div><div class=\"kh-pin\">" + _t("<span>PIN игры:</span><b>{0}</b>", [esc(UI.fmtCode(v.code))]) + "</div><div class=\"kh-qr\">" + UI.qrSvg(url) + "</div></header><div class=\"kh-bar\"><div class=\"kh-count\">" + _t("<b id=\"kCount\">0</b><span id=\"kCountL\">игроков</span>") + "</div><div class=\"kh-name\">" + UI.wordmark('wordmark-sm') + "<span>" + esc(v.title) + "</span>" + (v.kind === 'blooket' ? '<span class="bk-gname"><img src="' + FB.Blooket.image(FB.Blooket.GAMES[v.game].img) + '" alt="">' + esc(FB.Blooket.GAMES[v.game].name) + '</span>' : '') + (v.kind === 'traitor' ? "<span class=\"bk-gname\"><img src=\"img/tr/traitor.svg\" alt=\"\">" + _t("Предатель: {0} {1}, {2} {3} в день</span>", [v.cfg.traitors, UI.plural(v.cfg.traitors, 'предатель', 'предателя', 'предателей'), v.cfg.perDay, UI.plural(v.cfg.perDay, 'вопрос', 'вопроса', 'вопросов')]) : '') + "</div><button class=\"btn kh-start\" type=\"button\" id=\"kStart\">" + _t("Старт") + "</button></div><div class=\"kh-players\" id=\"kPlayers\"></div><div class=\"net kh-net\" id=\"netStatus\"></div></div>");
     bindTop(UI.$('.kh .bz-tools'));
     UI.$('#kStart').addEventListener('click', function () {
       FX.unlock();
@@ -1330,6 +1330,7 @@
     }).join('');
     UI.screen('k-end',
       "<div class=\"kh kh-end" + (seq ? ' kseq' : '') + "\">" + tools(v) + (seq ? '<p class="kh-drum"' + d(sc.p1) + '>' + _t("Кто же победил?") + '</p>' : '') + "<h1 class=\"kh-end-title\"" + d(sc.p1 + 0.25) + ">" + (P[0] ? (P[0].team ? _t("Победила команда «{0}»!", [esc(P[0].name)]) : _t("Победитель: {0}!", [esc(P[0].name)])) : _t("Игра окончена")) + "</h1><div class=\"kh-end-row\"><div class=\"kh-end-left\"><div class=\"kh-podium\">" + pod + "</div>" + (P.length > 3 ? '<ol class="kh-rest" start="4"' + d(sc.p1 + 0.9) + '>' + P.slice(3, 13).map(function (p) { return '<li>' + (p.team ? teamAvs(p) : UI.avImg(p.av)) + '<span>' + esc(p.name) + '</span><b>' + scoreTxt(p.score) + '</b></li>'; }).join('') + '</ol>' : '') + "</div><div class=\"win-video\" id=\"winVideo\"" + d(sc.p1 + 1.3) + "></div></div><div class=\"win-actions\"><button class=\"btn bz-primary btn-lg\" type=\"button\" id=\"againBtn\">" + _t("Играть ещё раз") + "</button><button class=\"btn bz-secondary\" type=\"button\" id=\"newBtn\">" + _t("Новая игра") + "</button><button class=\"btn bz-secondary\" type=\"button\" id=\"homeBtn\">" + _t("На главную") + "</button></div></div>");
+    if(v.arena?.result) UI.$('.kh-end-title').textContent=v.arena.result;
     bindTop(UI.$('.kh .bz-tools'));
     if (seq) kEndStart(Math.min(3, P.length));
     UI.winVideo(UI.$('#winVideo'), s.cfg.winVideo);
@@ -1340,7 +1341,7 @@
 
   /* ================= Режим Blooket: каждый в своём темпе, на экране — таблица лидеров и лента событий ================= */
   function scoreTxt(n) { return s && s.kind === 'blooket' ? FB.Blooket.fmt(s.game, n) : String(n); }
-  function unitImg(game) { return '<img class="bk-unit u-' + game + '" src="img/bk/' + (game === 'fish' ? 'fish1' : 'gold') + '.webp" alt="">'; }
+  function unitImg(game) { if(FB.Blooket.GAMES[game]?.arcade)return ''; return '<img class="bk-unit u-' + game + '" src="img/bk/' + (game === 'fish' ? 'fish1' : 'gold') + '.webp" alt="">'; }
   function fmtClock(ms) { var t = Math.ceil(Math.max(0, ms || 0) / 1000); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); }
   var bkSc = {};
   function renderB(force) {
@@ -1359,7 +1360,11 @@
     var g = FB.Blooket.GAMES[v.game];
     var url = UI.joinUrl(v.code), host = url.replace(/^https?:\/\//, '').replace(/\?.*$/, '');
     UI.screen('b-game',
-      "<div class=\"kh bk bk-game\" data-game=\"" + v.game + "\">" + tools(v) + "<header class=\"bk-top\"><div class=\"bk-title\"><img src=\"img/bk/" + g.img + ".webp\" alt=\"\"><span><b>" + esc(g.name) + "</b><small>" + esc(v.title) + _t("</small></span></div><div class=\"bk-clock\" id=\"bClock\" role=\"timer\" aria-label=\"Осталось времени\"><img src=\"img/bk/timer.webp\" alt=\"\"><span id=\"bTimer\">") + fmtClock(v.left) + "</span></div><div class=\"bk-join\">" + _t("<span>Можно зайти и сейчас</span><b>{0}</b><span>PIN <b>{1}</b></span>", [esc(host), esc(UI.fmtCode(v.code))]) + "</div></header><div class=\"bk-frenzy\" id=\"bFrenzy\" hidden><img src=\"img/bk/frenzy.webp\" alt=\"\">" + _t("<span><b>Клёв!</b> Все ловят вдвое больше ещё <span id=\"bFz\"></span> с</span>") + _t("</div><main class=\"bk-main\"><section class=\"bk-board\" aria-label=\"Таблица лидеров\"><ol id=\"bBoard\"></ol></section><aside class=\"bk-feed\" aria-label=\"Что происходит\"><h2>") + _t("Что происходит") + "</h2><ol id=\"bFeed\" aria-live=\"polite\"></ol></aside></main><footer class=\"bk-ctl\"><button class=\"btn kh-next\" type=\"button\" data-b=\"addtime\">" + _t("+1 минута") + "</button><button class=\"btn kh-skip\" type=\"button\" data-b=\"end\">" + _t("Завершить игру") + "</button></footer></div>");
+      "<div class=\"kh bk bk-game\" data-game=\"" + v.game + "\">" + tools(v) + "<header class=\"bk-top\"><div class=\"bk-title\"><img src=\"" + FB.Blooket.image(g.img) + "\" alt=\"\"><span><b>" + esc(g.name) + "</b><small>" + esc(v.title) + _t("</small></span></div><div class=\"bk-clock\" id=\"bClock\" role=\"timer\" aria-label=\"Осталось времени\"><img src=\"img/bk/timer.webp\" alt=\"\"><span id=\"bTimer\">") + fmtClock(v.left) + "</span></div><div class=\"bk-join\">" + _t("<span>Можно зайти и сейчас</span><b>{0}</b><span>PIN <b>{1}</b></span>", [esc(host), esc(UI.fmtCode(v.code))]) + "</div></header><div class=\"bk-frenzy\" id=\"bFrenzy\" hidden><img src=\"img/bk/frenzy.webp\" alt=\"\">" + _t("<span><b>Клёв!</b> Все ловят вдвое больше ещё <span id=\"bFz\"></span> с</span>") + _t("</div><main class=\"bk-main\"><section class=\"bk-board\" aria-label=\"Таблица лидеров\"><ol id=\"bBoard\"></ol></section><aside class=\"bk-feed\" aria-label=\"Что происходит\"><h2>") + _t("Что происходит") + "</h2><ol id=\"bFeed\" aria-live=\"polite\"></ol></aside></main><footer class=\"bk-ctl\"><button class=\"btn kh-next\" type=\"button\" data-b=\"addtime\">" + _t("+1 минута") + "</button><button class=\"btn kh-skip\" type=\"button\" data-b=\"end\">" + _t("Завершить игру") + "</button></footer></div>");
+    if(v.arena){
+      let el=UI.$('.bk-main');el.classList.add('ar-main');
+      el.querySelector('.bk-feed').innerHTML='<canvas id="arena3" width="560" height="440"></canvas><strong id="arStatus"></strong><ol id="bFeed"></ol>';
+    }
     bindTop(UI.$('.bk .bz-tools'));
     UI.$('.bk-ctl').addEventListener('click', function (e) {
       var b = e.target.closest('[data-b]');
@@ -1376,6 +1381,10 @@
       return;
     }
     bkNext = now + 250;
+    if(v.arena&&UI.$('#arena3')){
+      FB.Blooket.animate(UI.$('#arena3'),v.game,v);
+      UI.$('#arStatus').textContent=v.arena.label;
+    }
     var R = v.teams || v.players;
     var max = R.length ? Math.max(1, R[0].score) : 1;
     var board = UI.$('#bBoard'), before = {}, prevSc = bkSc;
@@ -1404,7 +1413,7 @@
         (f.pw && E.POWER[f.pw] ? '<img class="bf-ico bf-pw" src="' + UI.pwSrc(f.pw, true) + '" alt="">' : '<img class="bf-ico" src="img/bk/' + esc(f.img) + '.webp" alt="">') +
         (f.b ? UI.avImg(f.b.av) + '<b>' + esc(f.b.name) + '</b>' : '') +
         '<span>' + esc(f.txt) + '</span></li>';
-    }).join('') : '<li class="bk-quiet">' + ({ gold: _t("Здесь появятся кражи, обмены и крупные выигрыши"), hack: _t("Здесь появятся взломы и крупная добыча"), fish: _t("Здесь появятся редкие уловы и клёв") })[v.game] + '</li>');
+    }).join('') : '<li class="bk-quiet">' + (v.arena ? esc(FB.Blooket.GAMES[v.game].about) : ({ gold: _t("Здесь появятся кражи, обмены и крупные выигрыши"), hack: _t("Здесь появятся взломы и крупная добыча"), fish: _t("Здесь появятся редкие уловы и клёв") })[v.game]) + '</li>');
   }
   function bFrame() {
     if (!s || s.phase !== 'play') return;

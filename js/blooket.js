@@ -267,6 +267,7 @@
   }
   /* Админ (FB.Luck): очки, щит, монстр */
   B.adminInfo = function (s, pid) {
+    if(!pid&&B.GAMES[s.game].arcade)return {fish:false,unit:'очк.'};
     if (!pid) return { fish: s.game === 'fish', unit: s.game === 'fish' ? _t("кг") : s.game === 'hack' ? _t("крипты") : _t("золота") };
     var p = s.players[pid];
     return { score: p ? wal(s, p).score : 0 };
@@ -329,9 +330,123 @@
     setSt(p, 'breveal');
   }
 
+  const modes = {
+    orbit:['Космическая гонка','Три верных подряд дают гиперразгон. Копи топливо или ставь помехи лидеру.','Разгон|Топливо|Помеха'],
+    realm:['Империя','Шахты приносят доход. Стены защищают земли от захвата.','Шахта|Стены|Захват'],
+    lava:['Пол — это лава','Лава растёт каждые 10 секунд. Выше прыгай или запасай страховку. Последний на платформе побеждает.','Прыжок|Страховка|Рывок'],
+    ghost:['Охота на призраков','Класс копит свет. Призрак мешает охотникам и побеждает, если продержится до конца.','Свет|Оберег|Снять лёд'],
+    ice:['Ледяная арена','Каждые 12 секунд лёд тает. Восстанавливай его и замораживай соперников. Останься последним.','Ремонт|Заморозка|Щит'],
+    drift:['Турбо-дрифт','Улучшай мотор и сцепление. Нитро тратит заряд, а шины спасают при ошибке.','Нитро|Мотор|Шины'],
+    king:['Король горы','Поднимайся по этажам. Каждая секунда на вершине приносит очки.','Подъём|Толчок|Щит'],
+    chaos:['Хаос','Каждые 20 секунд новое правило. Копи очки, защищайся от обмена или рискуй серией.','Очки|Щит|Комбо'],
+    plague:['Зомби-апокалипсис','Заражённые распространяют вирус, остальные строят убежище. Три дозы лекарства исцеляют.','Строить|Иммунитет|Лекарство'],
+    titan:['Битва с боссом','Три фазы. Вместе одолейте дракона, пока он не разрушил кристалл. Выбирай роль каждый ход.','Маг|Защитник|Лекарь']
+  };
+  Object.keys(modes).forEach(id=>{
+    let [name,about]=modes[id];
+    B.ORDER.push(id); B.GAMES[id]={id,name,about,unit:'очк.',img:id,arcade:true};
+  });
+  const rules=['Двойные очки','Зеркальные кнопки','Минус вариант','Спринт ×3','Лидер заморожен','Обмен местами'];
+  function fresh(){return {level:0,fuel:2,guard:0,chain:0,life:5,slow:0,cure:0,dark:false,out:false,msg:''}}
+  function active(s){return list(s).filter(x=>SQ.ready(s,x)&&x.arc&&!x.arc.out)}
+  function beginArc(s){
+    list(s).forEach(p=>p.arc=fresh());
+    let a=active(s),n=Math.max(1,a.length);
+    s.ar={sec:0,rule:0,hp:n*120,max:n*120,core:100,ward:0,light:0,goal:Math.max(1,n-1)*70,base:40,outcome:''};
+    if(n>1&&['ghost','plague'].includes(s.game))a[rnd(a.length)].arc.dark=true;
+  }
+  function statusArc(s,p){
+    let h=s.ar,g=s.game,x=p&&p.arc;
+    if(!h)return '';
+    if(h.outcome)return h.outcome;
+    let stage=3-Math.ceil(h.hp/h.max*3)+1;
+    let info={orbit:'Гиперразгон за серию из 3',realm:'Доход каждые 5 с',lava:'Лава · уровень '+Math.floor(h.sec/10),ice:'Лёд · волна '+Math.floor(h.sec/12),ghost:'Свет '+h.light+' / '+h.goal,drift:'Гонка на дистанцию',king:'Вершина +5 в секунду',chaos:rules[h.rule]+' · '+(20-h.sec%20)+' с',plague:'Убежище '+h.base+'%',titan:'Фаза '+Math.min(3,stage)+' · Дракон '+h.hp+' · Кристалл '+h.core+'%'}[g];
+    if(!x)return info;
+    if(x.out)return 'Ты выбыл · наблюдай за игрой';
+    return info+' · '+({orbit:'Топливо '+x.fuel+' · серия '+x.chain,realm:'Шахты '+x.level,lava:'Высота '+x.life,ice:'Прочность '+x.life,ghost:x.dark?'Призрак':'Охотник',drift:'Мотор '+x.level+' · шины '+x.guard+' · заряд '+x.fuel,king:'Этаж '+x.level,chaos:'Серия '+x.chain,plague:(x.dark?'Зомби':'Выживший')+' · доз '+x.cure,titan:'Барьер '+h.ward}[g])+(x.guard&&g!='drift'?' · защита '+x.guard:'');
+  }
+  function checkArc(s,now){
+    let h=s.ar,g=s.game,a=active(s),end=now>=s.ends;
+    if(!h||h.outcome)return;
+    if(g==='titan')h.outcome=h.hp<=0?'Класс победил дракона!':h.core<=0||end?'Дракон устоял':'';
+    if(g==='ghost')h.outcome=h.light>=h.goal?'Охотники поймали призрака!':end?'Призрак ускользнул':'';
+    if(g==='plague')h.outcome=h.base>=100?'Убежище построено!':h.base<=0?'Вирус победил':end?(h.base>=50?'Выжившие удержались':'Вирус победил'):'';
+    if(['lava','ice'].includes(g)&&a.length<2&&(list(s).length>1||!a.length)){
+      h.outcome=a.length?'Последний на арене · '+a[0].name:'Арена опустела';
+      if(a.length)gain(s,a[0],1+list(s).reduce((n,p)=>n+Math.abs(p.score),0));
+    }
+  }
+  function hit(x,n){if(x.guard)x.guard--;else x.life-=n;if(x.life<=0)x.out=true}
+  function clockArc(s,now){
+    let h=s.ar,g=s.game;
+    while(h.sec<Math.floor((Math.min(now,s.ends)-s.start)/1000)&&!h.outcome){
+      let t=++h.sec,a=active(s),best=a.slice().sort((a,b)=>b.score-a.score);
+      if(g==='king'){let top=Math.max(0,...a.map(p=>p.arc.level));if(top)a.filter(p=>p.arc.level===top).forEach(p=>gain(s,p,5))}
+      if(g==='realm'&&t%5===0)a.forEach(p=>gain(s,p,2*p.arc.level));
+      if((g==='ice'&&t%12===0)||(g==='lava'&&t%10===0))a.forEach(p=>hit(p.arc,1+Math.floor(t/75)));
+      if(g==='titan'&&t%8===0){let loss=13-2*Math.ceil(3*h.hp/h.max);h.core=Math.max(0,h.core-Math.max(0,loss-h.ward));h.ward=Math.max(0,h.ward-loss)}
+      if(g==='plague'&&t%10===0)h.base=Math.max(0,h.base-3);
+      if(g==='chaos'&&t%20===0){
+        h.rule=(h.rule+1+rnd(5))%6;
+        let lead=best[0],last=best[best.length-1];
+        if(lead&&h.rule===4)lead.arc.slow=t+4;
+        if(lead&&h.rule===5&&lead.arc.guard){lead.arc.guard--;continue}
+        if(lead&&last!==lead&&h.rule===5&&!lead.arc.guard&&wal(s,lead)!==wal(s,last)){
+          let n=Math.max(0,lead.score-last.score);gain(s,last,-gain(s,lead,-n));
+        }
+      }
+      checkArc(s,s.start+t*1000);
+    }
+  }
+  function playArc(s,p,i,now){
+    let g=s.game,h=s.ar,x=p.arc,a=active(s),pts=10;
+    let others=a.filter(q=>q!==p&&wal(s,q)!==wal(s,p)).sort((a,b)=>g==='king'?b.arc.level-a.arc.level:b.score-a.score);
+    let q=others[0],y=q&&q.arc;
+    function affect(z,fn){if(z){if(z.guard)z.guard--;else fn(z)}}
+    switch(g){
+      case 'orbit':
+        pts=[x.fuel?26:10,13,14][i]+(x.chain%3===0?40:0);
+        if(i===0&&x.fuel)x.fuel--;if(i===1)x.fuel+=3;if(i===2&&y)y.slow=h.sec+3;break;
+      case 'realm':
+        if(!i)x.level++;if(i===1)x.guard+=2;if(i===2){pts=16;affect(y,()=>{pts-=gain(s,q,-18)})}break;
+      case 'lava':
+        x.life+=i===0?2:1;if(i===1)x.guard++;pts=[16,10,32][i];break;
+      case 'ice':
+        if(!i)x.life+=2;if(i===1&&y){if(!y.guard)y.slow=h.sec+2;hit(y,1)}if(i===2)x.guard+=2;pts=10+i*4;break;
+      case 'drift':
+        pts=15+4*x.level;
+        if(!i&&x.fuel){pts+=35;x.fuel--}if(i===1){x.level++;x.fuel++}if(i===2){x.guard+=2;x.fuel+=2}break;
+      case 'king':
+        x.level+=i?1:3;if(i===1)affect(y,z=>z.level=Math.max(0,z.level-3));if(i===2)x.guard++;break;
+      case 'chaos':
+        if(i===1)x.guard++;
+        pts=[20,12,Math.min(70,x.chain*8)][i]*[2,1,1,3,1,1][h.rule];break;
+      case 'ghost':
+        if(x.dark){
+          let v=a.filter(z=>!z.arc.dark);
+          if(i===0)h.light=Math.max(0,h.light-6);
+          if(i===1&&v.length)affect(v[rnd(v.length)].arc,z=>z.slow=h.sec+4);
+          if(i===2)v.forEach(z=>z.arc.guard=0);
+        }else{
+          h.light+=[12,7,6][i];if(i===1)x.guard++;if(i===2)a.forEach(z=>z.arc.slow=0)
+        }break;
+      case 'plague':
+        if(i===2){if(++x.cure>=3){x.dark=false;x.cure=0;x.guard++;h.base+=5}}
+        else if(x.dark){
+          if(!i)h.base-=5;else{let v=a.find(z=>!z.arc.dark);if(v)affect(v.arc,z=>z.dark=true);else h.base-=4}
+        }else if(i===0)h.base+=6;else{x.guard++;h.base+=2}
+        h.base=Math.min(100,Math.max(0,h.base));break;
+      case 'titan':
+        h.hp=Math.max(0,h.hp-[15,6,4][i]);if(i===1)h.ward=Math.min(40,h.ward+9);if(i===2)h.core=Math.min(100,h.core+12);pts=[15,12,12][i];break;
+    }
+    gain(s,p,pts);x.msg='+'+pts;
+    feed(s,now,{k:'big',a:who(p),img:'x2',txt:x.msg+' · '+p.skills[i]});
+  }
   B.act = function (s, a, now) {
     now = now || Date.now();
     var ev = [], touched = [];
+    function fingerprint(q){return JSON.stringify([q.arc,q.score,q.st,s.ar?.rule]);}
+    let before=s.ar?new Map(list(s).map(q=>[q,fingerprint(q)])):null;
     var ok = (function () {
       var p = a.pid ? s.players[a.pid] : null;
       // ход игрока принимается, только если он относится к текущему шагу (повторно отправленные сообщения не срабатывают дважды)
@@ -350,6 +465,7 @@
           p.name = name;
           p.av = E.AVATARS.indexOf(a.av) >= 0 ? a.av : E.AVATARS[rnd(E.AVATARS.length)];
           p.online = true; p.last = now; p.pv++;
+          if(isNew && s.ar)p.arc=fresh();
           if (isNew && s.phase === 'play' && SQ.ready(s, p)) enter(s, p);
           if (isNew) ev.push({ type: 'join', name: name });
           touched.push(p.id);
@@ -384,12 +500,14 @@
           if (s.phase !== 'lobby' || !list(s).length) return false;
           s.phase = 'play'; s.start = now; s.ends = now + s.cfg.minutes * 60000;
           list(s).forEach(function (pl) { if (SQ.ready(s, pl)) enter(s, pl); else setSt(pl, 'wait'); touched.push(pl.id); });
+          if(modes[s.game])beginArc(s);
           ev.push({ type: 'bstart' });
           return true;
         case 'tick': {
           if (s.phase !== 'play') return false;
-          if (now >= s.ends) { finish(s, ev, touched); return true; }
-          var moved = false;
+          if(s.ar)clockArc(s,now);
+          if (now >= s.ends || s.ar?.outcome) { finish(s, ev, touched); return true; }
+          var moved = !!s.ar;
           list(s).forEach(function (pl) {
             if (pl.st === 'wrong' && now >= (pl.until || 0)) { nextQ(s, pl); touched.push(pl.id); moved = true; }
           });
@@ -404,6 +522,7 @@
           finish(s, ev, touched);
           return true;
         case 'restart': {
+          delete s.ar;
           s.pool = makePool(s.cfg.topicKeys);
           s.id = Math.random().toString(36).slice(2, 10);
           s.phase = 'lobby'; s.start = null; s.ends = null; s.frenzy = 0; s.feed = [];
@@ -438,6 +557,19 @@
           var o = a.opt | 0;
           if (o < 0 || o > 3) return false;
           var right = p.q.perm[o] === 0;
+          if(s.ar){
+            let x=p.arc;
+            if(x.out||x.slow>s.ar.sec||now>=s.ends||a.step==null||!Number.isInteger(a.opt))return false;
+            if(right){
+              p.right++;x.chain++;
+              let opts=x.dark&&s.game==='ghost'?'Туман|Заморозка|Снять обереги':x.dark&&s.game==='plague'?'Вирус|Заразить|Лекарство':modes[s.game][2];
+              p.skills=opts.split('|');setSt(p,'skill');ev.push({type:'bright'});return true;
+            }
+            x.chain=0;
+            if(s.game==='lava'||s.game==='ice')hit(x,1);
+            if(s.game==='drift') {if(x.guard)x.guard--;else gain(s,p,-15)}
+            if(s.game==='king')x.level=Math.max(0,x.level-2);
+          }
           if (right) {
             p.right++;
             if (rollBonus(s, p, now, ev, touched)) { ev.push({ type: 'bright' }); return true; }
@@ -459,6 +591,10 @@
           nextQ(s, p);
           return true;
         case 'pick': {
+          if(s.ar){
+            if(!mine('skill')||a.step==null||!Number.isInteger(a.i)||a.i<0||a.i>2||p.arc.out||now>=s.ends||p.arc.slow>s.ar.sec)return false;
+            playArc(s,p,a.i,now);nextQ(s,p);return true;
+          }
           if (!mine('chest')) return false;
           var i = a.i | 0;
           if (i < 0 || i > 2) return false;
@@ -575,10 +711,18 @@
       }
       return false;
     })();
+    if(ok && s.ar && s.phase==='play'){
+      checkArc(s,now);
+      if(s.ar.outcome)finish(s,ev,touched);
+      else if(['answer','pick','tick'].includes(a.type)){
+        list(s).forEach(q=>{if(!touched.includes(q.id)&&before?.get(q)!==fingerprint(q)){q.pv++;touched.push(q.id)}});
+      }
+    }
     if (ok) s.v++;
     return { ok: ok, events: ev, touched: touched };
   };
   function finish(s, ev, touched) {
+    if(s.ar&&!s.ar.outcome)checkArc(s,s.ends);
     s.phase = 'end';
     list(s).forEach(function (pl) { pl.pv++; touched.push(pl.id); });
     ev.push({ type: 'end' });
@@ -598,7 +742,7 @@
       players: rk.map(function (p) { return { id: p.id, name: p.name, av: p.av, score: p.score, on: !!p.online, place: p._place, tid: p.tid || null }; }),
       tm: SQ.on(s) ? { on: true, max: s.cfg.teams.max } : null,
       teams: SQ.on(s) ? SQ.view(s, function (t) { return t.score; }) : null,
-      feed: s.feed.slice(-8)
+      feed: s.feed.slice(-8), arena:s.ar?{label:statusArc(s),ratio:s.ar.hp/s.ar.max,sec:s.ar.sec,result:s.ar.outcome,base:s.ar.base,light:s.ar.light/s.ar.goal}:null
     };
   };
 
@@ -649,6 +793,10 @@
       if (p.st === 'btarget') out.targets = rk.filter(function (o) { return o.id !== p.id; }).map(function (o) { return { id: o.id, name: o.name, av: o.av, score: o.score }; });
     }
     if (s.game === 'fish') out.frenzy = s.frenzy && now < s.frenzy ? s.frenzy - now : 0;
+    if(s.ar&&p.arc){
+      out.arc={label:statusArc(s,p).split(" · ").slice(statusArc(s).split(" · ").length).join(" · "),msg:p.arc.msg,skills:p.skills,until:p.arc.slow,out:p.arc.out,rule:s.game==='chaos'?s.ar.rule:-1};
+      if(out.arc.rule===2&&out.q&&p.st==='q')out.arc.hide=p.q.perm.indexOf(3);
+    }
     return out;
   };
 
