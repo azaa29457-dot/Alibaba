@@ -238,9 +238,10 @@
   };
   UI.wordmark = function (cls) {
     var letters = 'Alibaba'.split('');
-    return '<h1 class="wordmark ' + (cls || '') + '" aria-label="Alibaba">' + letters.map(function (l, i) {
+    var collab = cls === 'wordmark-xl drop';
+    return '<h1 class="wordmark ' + (cls || '') + '" aria-label="Alibaba' + (collab ? ' X TurTur' : '') + '">' + letters.map(function (l, i) {
       return '<span aria-hidden="true" style="--i:' + i + '">' + l + '</span>';
-    }).join('') + '</h1>';
+    }).join('') + (collab ? '<strong class="turtur-line" aria-hidden="true"><small>X</small> <b>TurTur</b></strong>' : '') + '</h1>';
   };
   /* Поиск без учёта регистра; казахские буквы приравниваются к похожим русским (ә = а, қ = к…), чтобы искать с любой клавиатуры. */
   var KK_FOLD = { 'ё': 'е', 'ә': 'а', 'ғ': 'г', 'қ': 'к', 'ң': 'н', 'ө': 'о', 'ұ': 'у', 'ү': 'у', 'һ': 'х', 'і': 'и' };
