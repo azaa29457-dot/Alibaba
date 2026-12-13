@@ -1,5 +1,5 @@
 /* © 2026 azaa29457-dot. Все права защищены. Копирование без разрешения автора запрещено (см. LICENSE). */
-/* Alibaba — экран игрока на телефоне. */
+/* TUR TUR GAMES — экран игрока на телефоне. */
 (function (root) {
   'use strict';
   var FB = root.FB, E = FB.Engine, UI = FB.UI, FX = FB.FX;
@@ -13,7 +13,7 @@
   var KCOL = ['#E21B3C', '#1368CE', '#D89E00', '#26890C'], SHAPES = ['▲', '◆', '●', '■'];
   /* Защита текста от Gemini: вопрос и ответы — «бегущим шумом» (js/veil.js), иначе обычным текстом */
   var veilOn = false, appOnly = false;
-  /* Приложение Alibaba для Android: экран защищён самой системой, поэтому шум не нужен — обычный текст.
+  /* Приложение TUR TUR GAMES для Android: экран защищён самой системой, поэтому шум не нужен — обычный текст.
      Приложение = строка «AlibabaApp/» в User-Agent + мост AlibabaNative (версия 2+). Старое приложение просим обновить. */
   var UA = navigator.userAgent, APP_UA = /AlibabaApp\//.test(UA);
   var APP_VER = (function () { try { return APP_UA && root.AlibabaNative && root.AlibabaNative.ver ? Number(root.AlibabaNative.ver()) || 0 : 0; } catch (e) { return 0; } })();
@@ -381,7 +381,7 @@
           AC.retry = setTimeout(acAudioOn, 2000); // возвращаем звук игры себе
         });
         if ('mediaSession' in navigator && root.MediaMetadata) {
-          navigator.mediaSession.metadata = new MediaMetadata({ title: _t("Alibaba — идёт игра"), artist: _t("Не выходи из игры") });
+          navigator.mediaSession.metadata = new MediaMetadata({ title: _t("TUR TUR GAMES — идёт игра"), artist: _t("Не выходи из игры") });
         }
       }
       if (AC.audio.paused) AC.audio.play().catch(function () { AC.retry = setTimeout(acAudioOn, 2000); });
@@ -656,21 +656,21 @@
   function appScreen() {
     if (IS_IOS && !APP_UA) {
       simple('needapp', '<div class="app-need"><div class="app-ic" aria-hidden="true">📵</div><h2>' + _t("С телефона — только через приложение") + '</h2><p class="muted">' +
-        _t("Приложение Alibaba есть только для Android. С айфона в эту игру не войти — попроси организатора разрешить айфоны в настройках игры или играй с Android.") + '</p></div>', '');
+        _t("Приложение TUR TUR GAMES есть только для Android. С айфона в эту игру не войти — попроси организатора разрешить айфоны в настройках игры или играй с Android.") + '</p></div>', '');
       return;
     }
     if (APP_UA) {
-      simple('needapp', '<div class="app-need"><div class="app-ic" aria-hidden="true">🔄</div><h2>' + _t("Обнови приложение Alibaba") + '</h2><p class="muted">' +
+      simple('needapp', '<div class="app-need"><div class="app-ic" aria-hidden="true">🔄</div><h2>' + _t("Обнови приложение TUR TUR GAMES") + '</h2><p class="muted">' +
         _t("В новой версии античит сильнее. Скачай и установи её поверх старой — ничего удалять не нужно.") + '</p></div>',
         '<div class="ph-actions"><a class="btn btn-yellow btn-lg" href="' + APK + '">' + _t("Скачать приложение") + '</a></div>');
       return;
     }
     var link = 'intent://azaa29457-dot.github.io/Alibaba/?code=' + encodeURIComponent(code) + '#Intent;scheme=https;package=kz.alibaba.quiz;S.browser_fallback_url=' + encodeURIComponent(APK) + ';end';
-    simple('needapp', '<div class="app-need"><div class="app-ic" aria-hidden="true">📱</div><h2>' + _t("Эта игра — только через приложение Alibaba") + '</h2><p class="muted">' +
+    simple('needapp', '<div class="app-need"><div class="app-ic" aria-hidden="true">📱</div><h2>' + _t("Эта игра — только через приложение TUR TUR GAMES") + '</h2><p class="muted">' +
       _t("В приложении вопросы видны как обычно, а Gemini и другие ИИ видят только чёрный экран. Это бесплатно и весит меньше 1 МБ.") + '</p>',
       '<div class="ph-actions"><a class="btn btn-yellow btn-lg" href="' + link + '">' + _t("Открыть в приложении") + '</a>' +
-      '<a class="btn btn-ghost" href="' + APK + '" download>' + _t("Скачать приложение") + '</a></div>' +
-      '<ol class="app-steps"><li>' + _t("Нажми «Скачать приложение» и открой файл Alibaba.apk.") + '</li><li>' + _t("Если телефон спросит — разреши установку из этого источника.") + '</li><li>' + _t("Открой Alibaba и введи код {0}.", ['<b>' + esc(code) + '</b>']) + '</li></ol>');
+      '<a class="btn btn-ghost" href="' + APK + '" download="TUR-TUR-GAMES.apk">' + _t("Скачать приложение") + '</a></div>' +
+      '<ol class="app-steps"><li>' + _t("Нажми «Скачать приложение» и открой файл TUR-TUR-GAMES.apk.") + '</li><li>' + _t("Если телефон спросит — разреши установку из этого источника.") + '</li><li>' + _t("Открой TUR TUR GAMES и введи код {0}.", ['<b>' + esc(code) + '</b>']) + '</li></ol>');
   }
   function profileScreen() {
     if (needApp()) { appScreen(); return; } // с телефона — только из приложения

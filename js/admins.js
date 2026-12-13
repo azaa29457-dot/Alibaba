@@ -1,5 +1,5 @@
 /* © 2026 azaa29457-dot. Все права защищены. Копирование без разрешения автора запрещено (см. LICENSE). */
-/* Alibaba — админы сайта (FB.Adm).
+/* TUR TUR GAMES — админы сайта (FB.Adm).
    • Главный админ: вводит в «Настройках» главный код. Код проверяется по хешу, сам код в файлах сайта не хранится.
      Из кода получается ключ подписи; список админов подписывает только он (ECDSA P-256),
      а проверить подпись может любое устройство по открытому ключу ниже.
@@ -461,7 +461,7 @@
     function body() {
       var role = A.role();
       var head = '<h2>' + _t("Настройки") + '</h2><div class="set-sec"><h3>' + _t("Язык") + '</h3>' + UI.langSwitch('lang-sw-set') + '</div>' +
-        (/AlibabaApp\//.test(navigator.userAgent) ? '' : '<div class="set-sec"><h3>' + _t("Приложение для Android") + '</h3><p class="muted">' + _t("В нём Gemini и другие ИИ не видят экран игры.") + '</p><a class="btn btn-ghost" href="app/Alibaba.apk" download>' + _t("Скачать приложение") + '</a></div>');
+        (/AlibabaApp\//.test(navigator.userAgent) ? '' : '<div class="set-sec"><h3>' + _t("Приложение для Android") + '</h3><p class="muted">' + _t("В нём Gemini и другие ИИ не видят экран игры.") + '</p><a class="btn btn-ghost" href="app/Alibaba.apk" download="TUR-TUR-GAMES.apk">' + _t("Скачать приложение") + '</a></div>');
       if (role === 'pending') {
         return head + '<div class="set-sec"><h3>' + _t("Админ") + '</h3><p class="adm-badge">' + _t("⏳ Заявка отправлена: {0}", [UI.esc(A.name())]) + '</p><p class="muted">' +
           _t("Админом вы станете, когда главный админ примет заявку.") + '</p><button class="btn btn-yellow" type="button" id="admRe">' + _t("Проверить") + '</button>' +

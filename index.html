@@ -5,39 +5,51 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="alibaba-build" content="202612132330">
-  <title>Alibaba — командная викторина для урока</title>
+  <title>TUR TUR GAMES — командная викторина для урока</title>
   <meta name="description" content="Командная викторина в стиле игрового шоу: плитки, очки за сложность, бонусы. Играйте на большом экране или с телефонов по коду.">
   <meta name="theme-color" content="#1538D8">
-  <meta property="og:title" content="Alibaba — командная викторина">
+  <meta property="og:title" content="TUR TUR GAMES — командная викторина">
   <meta property="og:description" content="Разделитесь на команды, открывайте плитки, отвечайте и ловите бонусы.">
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231538D8'/%3E%3Crect x='10' y='12' width='44' height='40' rx='10' fill='%23FFD23F'/%3E%3Ctext x='32' y='43' font-family='Arial Black,Arial' font-weight='900' font-size='28' text-anchor='middle' fill='%230E1A4F'%3EA%3C/text%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%231538D8'/%3E%3Crect x='10' y='12' width='44' height='40' rx='10' fill='%23FFD23F'/%3E%3Ctext x='32' y='43' font-family='Arial Black,Arial' font-weight='900' font-size='28' text-anchor='middle' fill='%230E1A4F'%3ETT%3C/text%3E%3C/svg%3E">
   <link rel="preload" href="fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css?v=202612132330">
   <style>
-    .hero .wordmark-xl { display: inline-flex; flex-wrap: wrap; width: 100%; }
-    .hero-text { min-width: 0; container-type: inline-size; }
-    .hero-text .wordmark-xl { font-size: min(23cqi, 140px); }
-    @media (max-width: 740px) { .hero-text .wordmark-xl { justify-content: center; } }
-    .turtur-line { flex: 0 0 100%; font: inherit; font-size: .86em; margin-top: .09em; }
-    .turtur-line small { font-size: .55em; vertical-align: middle; color: white; }
-    .turtur-line b {
-      font-weight: inherit; vertical-align: middle; color: #66ffed;
-      background: linear-gradient(105deg,#65ffef,#97ff83,#ffe269,#ff94b9,#ddabff,#65ffef) 0 50% / 200% 100%;
-      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
-      text-shadow: none; filter: drop-shadow(.035em .055em 0 var(--deep-2));
-      animation: turtur-flow 3s linear infinite;
+    .hero-text { min-width:0; container-type:inline-size }
+    .wordmark.tt-brand {
+      display:inline-flex; flex-direction:column; align-items:center; flex-shrink:0;
+      font-weight:900; line-height:1; letter-spacing:-.035em; text-shadow:none;
+      filter:drop-shadow(.025em .045em 0 #101341) drop-shadow(0 0 .025em #101341);
     }
-    @keyframes turtur-flow { to { background-position: -200% 50%; } }
-    @media (prefers-reduced-motion: reduce) { .turtur-line b { animation: none; } }
+    .tt-brand b { font-weight:inherit; display:block; }
+    .tt-brand b, .tt-inline {
+      color:#ffcf49;
+      background:linear-gradient(105deg,#ff759e,#ffcc40,#7bff80,#39efff,#ac96ff,#ff759e) 0 50% / 200% 100%;
+      -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+      animation:tt-flow 3s linear infinite;
+    }
+    .tt-inline { font-weight:900; }
+    .tt-brand b + b { font-size:1.25em; }
+    .tt-brand.wordmark-xl { font-size:clamp(28px,8vw,114px); font-size:min(16.2cqi,114px); }
+    .tt-brand.wordmark-nav { font-size:clamp(15px,2vw,21px); }
+    .tt-brand.wordmark-sm { font-size:16px; }
+    .ph-simple-in .tt-brand { font-size:26px; }
+    .wordmark.tt-brand.drop { animation:drop .85s both; }
+    @keyframes tt-flow { to { background-position:-200% 50%; } }
+    @media (prefers-reduced-motion:reduce) {
+      .tt-brand b, .tt-inline, .wordmark.tt-brand.drop { animation:none; }
+    }
+    @media (forced-colors:active) {
+      .tt-brand b, .tt-inline { -webkit-text-fill-color:currentColor; background:none; }
+    }
   </style>
 </head>
 <body>
   <div id="app"></div>
   <noscript><p style="padding:2rem;color:#fff;font:18px sans-serif">Для игры нужен включённый JavaScript.</p></noscript>
 
-  <script src="js/core.js?v=202612132330"></script>
-  <script src="js/i18n-kk.js?v=202612132330"></script>
+  <script src="js/core.js?v=ttg1"></script>
+  <script src="js/i18n-kk.js?v=ttg1"></script>
 
   <!-- ===== ПРЕДМЕТЫ =====
        Каждый предмет — отдельный файл в папке data.
@@ -75,12 +87,12 @@
   <script src="js/traitor.js?v=202612132330"></script>
   <script src="js/net.js?v=202612132330"></script>
   <script src="js/fx.js?v=202612132330"></script>
-  <script src="js/ui.js?v=202612132330-turtur"></script>
+  <script src="js/ui.js?v=ttg1"></script>
   <script src="js/admin.js?v=202612132330"></script>
-  <script src="js/admins.js?v=202612132330"></script>
+  <script src="js/admins.js?v=ttg1"></script>
   <script src="js/host.js?v=202612132330"></script>
   <script src="js/veil.js?v=202612132330"></script>
-  <script src="js/player.js?v=202612132330"></script>
+  <script src="js/player.js?v=ttg1"></script>
   <script src="js/main.js?v=202612132330"></script>
 </body>
 </html>
