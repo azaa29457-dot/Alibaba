@@ -14,6 +14,23 @@
   <link rel="preload" href="fonts/unbounded-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="fonts/onest-cyrillic-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="css/style.css?v=202612132330">
+  <style>
+    .hero .wordmark-xl { display: inline-flex; flex-wrap: wrap; width: 100%; }
+    .hero-text { min-width: 0; container-type: inline-size; }
+    .hero-text .wordmark-xl { font-size: min(23cqi, 140px); }
+    @media (max-width: 740px) { .hero-text .wordmark-xl { justify-content: center; } }
+    .turtur-line { flex: 0 0 100%; font: inherit; font-size: .86em; margin-top: .09em; }
+    .turtur-line small { font-size: .55em; vertical-align: middle; color: white; }
+    .turtur-line b {
+      font-weight: inherit; vertical-align: middle; color: #66ffed;
+      background: linear-gradient(105deg,#65ffef,#97ff83,#ffe269,#ff94b9,#ddabff,#65ffef) 0 50% / 200% 100%;
+      -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+      text-shadow: none; filter: drop-shadow(.035em .055em 0 var(--deep-2));
+      animation: turtur-flow 3s linear infinite;
+    }
+    @keyframes turtur-flow { to { background-position: -200% 50%; } }
+    @media (prefers-reduced-motion: reduce) { .turtur-line b { animation: none; } }
+  </style>
 </head>
 <body>
   <div id="app"></div>
@@ -58,7 +75,7 @@
   <script src="js/traitor.js?v=202612132330"></script>
   <script src="js/net.js?v=202612132330"></script>
   <script src="js/fx.js?v=202612132330"></script>
-  <script src="js/ui.js?v=202612132330"></script>
+  <script src="js/ui.js?v=202612132330-turtur"></script>
   <script src="js/admin.js?v=202612132330"></script>
   <script src="js/admins.js?v=202612132330"></script>
   <script src="js/host.js?v=202612132330"></script>
