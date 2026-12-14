@@ -608,8 +608,7 @@
     function body() {
       var role = A.role();
       var head = '<h2>' + _t("Настройки") + '</h2><div class="set-sec"><h3>' + _t("Язык") + '</h3>' + UI.langSwitch('lang-sw-set') + '</div>' +
-        '<div class="set-sec"><h3>' + _t("Снег и гирлянды на экране") + '</h3><button class="btn btn-ghost" type="button" id="snowTog">' + (UI.snowOn() ? _t("❄ Снег и гирлянды включены") : _t("Снег и гирлянды выключены")) + '</button></div>' +
-        (/AlibabaApp\//.test(navigator.userAgent) ? '' : '<div class="set-sec"><h3>' + _t("Приложение для Android") + '</h3><p class="muted">' + _t("В нём Gemini и другие ИИ не видят экран игры.") + '</p><a class="btn btn-ghost" href="app/Alibaba.apk" download="TUR-TUR.apk">' + _t("Скачать приложение") + '</a></div>');
+        '<div class="set-sec"><h3>' + _t("Снег и гирлянды на экране") + '</h3><button class="btn btn-ghost" type="button" id="snowTog">' + (UI.snowOn() ? _t("❄ Снег и гирлянды включены") : _t("Снег и гирлянды выключены")) + '</button></div>';
       if (role === 'pending') {
         return head + '<div class="set-sec"><h3>' + _t("Админ") + '</h3><p class="adm-badge">' + _t("⏳ Заявка отправлена: {0}", [UI.esc(A.name())]) + '</p><p class="muted">' +
           _t("Админом вы станете, когда главный админ примет заявку.") + '</p><button class="btn btn-yellow" type="button" id="admRe">' + _t("Проверить") + '</button>' +
@@ -620,7 +619,6 @@
       }
       if (!role) {
         return head + '<form class="set-sec" id="admForm" autocomplete="off"><h3>' + _t("Админ") + '</h3><p class="muted">' +
-          (/AlibabaApp\//.test(navigator.userAgent) ? _t("Чтобы открыть админ-панель в приложении, введите промокод админа здесь ещё раз — у приложения своя память.") + ' ' : '') +
           _t("Введите промокод админа один раз — это устройство запомнится.") + '</p>' +
           '<input id="admCode" class="adm-input" placeholder="' + _t("Промокод") + '" aria-label="' + _t("Промокод") + '" autocapitalize="characters" spellcheck="false">' +
           '<input id="admName" class="adm-input" maxlength="24" placeholder="' + _t("Ваше имя (для списка админов)") + '" aria-label="' + _t("Ваше имя") + '">' +
@@ -677,6 +675,7 @@
     chk = 1;
     A.check().then(function (r) { chk = 0; if (r === 'lost' && FB.UI && FB.UI.home && !document.querySelector('.game, .host, .ph')) { try { FB.UI.home(); } catch (e) { } } }, function () { chk = 0; });
   }
+  if (document.documentElement.hasAttribute('data-retired-app')) return;
   setInterval(watch, 30000);
   document.addEventListener('visibilitychange', function () { if (!document.hidden) setTimeout(watch, 300); });
 })(window);

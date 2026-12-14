@@ -16,6 +16,8 @@
 /* Alibaba — запуск. */
 (function (root) {
   'use strict';
+  // Не запускать игру, даже если страница с уведомлением пока не загрузилась.
+  if (document.documentElement.hasAttribute('data-retired-app')) return;
   var FB = root.FB;
   function boot() {
     if (!FB.subjects.length) {

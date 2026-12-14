@@ -112,7 +112,7 @@
         (cfg.mode === 'traitor' ? FB.Traitor.create(cfg, Date.now()) : E.createGame(cfg, Date.now())));
     s.ac = cfg.ac !== false; // античит на телефонах
     s.veil = !!cfg.veil;      // текст вопросов на телефонах — «бегущим шумом» (от Gemini)
-    s.app = cfg.appOnly !== false; // с телефонов — только через приложение Alibaba (защищённый экран)
+    s.app = false; // Совместимость с предыдущей версией сайта на телефонах.
     save();
     begin(false);
   };
@@ -122,6 +122,8 @@
     if (UI.isPhone() && !phoneOk(g.s.kind)) { UI.home(); return; }
     H.stop();
     s = g.s;
+    s.app = false;
+    delete s.cfg.appOnly;
     Object.keys(s.players || {}).forEach(function (k) { s.players[k].online = false; });
     if (s.kind === 'kahoot') { if (s.phase === 'q' || s.phase === 'get') { s.phase = 'get'; s.until = Date.now() + FB.Kahoot.GET_READY; s.cur.ans = {}; } }
     else if (s.kind === 'blooket') {
@@ -260,6 +262,11 @@
 
   function onMsg(pid, m, via) {
     if (!s) return;
+    // В старом открытом окне приложения ещё может работать прежняя страница.
+    if (m.t === 'join' && m.app) {
+      net.sendTo(pid, { t: 'nojoin', to: pid, why: 'retired' });
+      return;
+    }
     var p = s.players[pid];
     if (m.t === 'hello') {
       var hi = { t: 'welcome', s: G().view(s), ac: s.ac !== false, veil: !!s.veil, app: !!s.app, ack: 1, okm: okMap() };
@@ -281,7 +288,6 @@
           if (taken) { net.sendTo(pid, { t: 'nametaken', to: pid, name: E.cleanName(m.name, 20) }); break; } // одинаковые ники нельзя
           // одно устройство — один игрок
           if (s.ac !== false && m.priv) { net.sendTo(pid, { t: 'nojoin', to: pid, why: 'private' }); break; }
-          if (s.app && !m.app && (m.phone || m.android) && !m.ios) { net.sendTo(pid, { t: 'nojoin', to: pid, why: 'app' }); break; } // Android — только из приложения, айфоны — всегда через сайт
           var dv = String(m.dev || ''), bt = String(m.bat || ''), same = null, sameBat = null;
           Object.keys(s.players).forEach(function (id) {
             var q = s.players[id];

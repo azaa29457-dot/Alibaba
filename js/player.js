@@ -12,12 +12,8 @@
   var shellBuilt = false, bodyKey = null, raf = 0, recvAt = 0, lastFxKey = null, changingTeam = false, kSent = null, kbSent = null;
   var KCOL = ['#E21B3C', '#1368CE', '#D89E00', '#26890C'], SHAPES = ['▲', '◆', '●', '■'];
   /* Защита текста от Gemini: вопрос и ответы — «бегущим шумом» (js/veil.js), иначе обычным текстом */
-  var veilOn = false, appOnly = false;
-  /* Приложение TUR TUR для Android: экран защищён самой системой, поэтому шум не нужен — обычный текст.
-     Приложение = строка «AlibabaApp/» в User-Agent + мост AlibabaNative (версия 2+). Старое приложение просим обновить. */
-  var UA = navigator.userAgent, APP_UA = /AlibabaApp\//.test(UA);
-  var APP_VER = (function () { try { return APP_UA && root.AlibabaNative && root.AlibabaNative.ver ? Number(root.AlibabaNative.ver()) || 0 : 0; } catch (e) { return 0; } })();
-  var IS_APP = APP_UA && APP_VER >= 2;
+  var veilOn = false;
+  var UA = navigator.userAgent;
   var IS_ANDROID = /Android/i.test(UA) || !!(navigator.userAgentData && /android/i.test(navigator.userAgentData.platform || ''));
   var IS_IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
   /* Телефон или планшет — даже если в браузере включена «Версия для ПК»: только сенсор и нет мыши */
@@ -25,11 +21,9 @@
     var t; try { t = JSON.parse(localStorage.getItem('alibaba.devnet') || 'null'); } catch (e) { }
     if (t && !t.realphone) return false; // автотесты на компьютере
     var touchOnly = navigator.maxTouchPoints > 0 && !!root.matchMedia && !root.matchMedia('(any-pointer: fine)').matches;
-    return IS_ANDROID || IS_IOS || APP_UA || touchOnly || /Mobile|Tablet/i.test(UA);
+    return IS_ANDROID || IS_IOS || touchOnly || /Mobile|Tablet/i.test(UA);
   }
-  function needApp() { return appOnly && !IS_APP && isPhone() && !(IS_IOS && !APP_UA); } // айфоны всегда играют через сайт
-  var APK = 'https://azaa29457-dot.github.io/Alibaba/app/Alibaba.apk';
-  function VT(text, key, cls) { return veilOn && !IS_APP && FB.Veil ? FB.Veil.html(key, text, cls) : esc(text); }
+  function VT(text, key, cls) { return veilOn && FB.Veil ? FB.Veil.html(key, text, cls) : esc(text); }
   // Blooket: mine — личная часть (свой вопрос, свой ход), view — общая (таймер, лидеры)
   var mine = null, meAt = 0, wEnd = 0, wStep = null, bEnd = 0, bkPend = null, lastAlert = null, castT = null, lastStKey = null, lastBSt = null;
 
@@ -182,7 +176,6 @@
       var s = m.s;
       if (m.ac !== undefined) AC.on = m.ac !== false;
       if (m.veil !== undefined) veilOn = !!m.veil;
-      if (m.app !== undefined) appOnly = !!m.app;
       if (m.ack) AC.ack = true; // организатор умеет снимать блокировку «Понятно»
       if (m.okm && pid && code && m.okm[pid]) acSetFree(m.okm[pid]);
       if (!s || (!s.teams && s.kind !== 'kahoot' && s.kind !== 'blooket' && s.kind !== 'traitor')) return;
@@ -208,8 +201,9 @@
           FX.unlock(); P.start(kc2);
         });
       } else {
-        if (m.why === 'app' || m.why === 'ios') { appOnly = true; appScreen(); return; }
-        var why = m.why === 'private' ? _t("Из приватной (инкогнито) вкладки входить нельзя. Открой игру в обычной вкладке.") :
+        var why = m.why === 'app' || m.why === 'ios' || m.why === 'retired' ?
+          _t("Попросите ведущего обновить страницу игры и войдите через браузер.") :
+          m.why === 'private' ? _t("Из приватной (инкогнито) вкладки входить нельзя. Открой игру в обычной вкладке.") :
           _t("С этого телефона уже кто-то играет в другой вкладке или другом браузере. Одно устройство — один игрок.");
         simple('nojoin', '<h2>' + _t("Войти нельзя") + '</h2><p class="muted">' + why + '</p>',
           '<div class="ph-actions"><button class="btn btn-ghost" id="homeBtn" type="button">' + _t("На главную") + '</button></div>');
@@ -369,7 +363,7 @@
     return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
   }
   function acAudioOn() {
-    if (!acLive() || IS_APP) return; // в приложении звук сторожит само приложение (аудиофокус)
+    if (!acLive()) return;
     try {
       if (!AC.audio) {
         var a = AC.audio = document.createElement('audio');
@@ -408,40 +402,7 @@
       if (AC.away) { clearTimeout(AC.wait); AC.away = 0; AC.sent = 0; }
     }
   }
-  /* В приложении античит жёстче: поверх игры — 1,5 с, выход — 1 с, чужая запись микрофона (Gemini Live, голосовые ИИ) — 1 с */
-  if (IS_APP) { AC_MIN.over = 1500; AC_MIN.hide = 1000; }
-  AC_MIN.rec = 1000; AC_MIN.speak = 250; AC_MIN.again = 0;
-  var REC = { n: 0, game: null, speak: false };
-  function speakCheck() {
-    if (REC.speak && acLive()) {
-      if (!AC.away) acStart('speak');
-      else if (AC.kind !== 'speak') { // ИИ заговорил, пока уже шло другое нарушение — сообщаем отдельно и сразу
-        if (!AC.sent) { AC.kind = 'speak'; acArm(); }
-        else if (!REC.told) { REC.told = true; acReport('speak', 0); acShow(); }
-      }
-    } else {
-      if (!REC.speak) REC.told = false;
-      if (!REC.speak && AC.kind === 'speak' && AC.away) acEnd();
-    }
-  }
-  function recCheck(n) {
-    if (typeof n === 'number') REC.n = n;
-    var others = REC.n - (micLive() ? 1 : 0);
-    if (others > 0 && acLive()) { if (!AC.away) acStart('rec'); }
-    else if (AC.kind === 'rec' && AC.away) acEnd();
-  }
-  root.AlibabaApp = {
-    focus: function (has) { if (has) { if (!document.hidden && AC.kind !== 'audio' && AC.kind !== 'split' && AC.kind !== 'mic' && AC.kind !== 'rec' && AC.kind !== 'speak') acEnd(); } else acStart('over'); },
-    visible: function (v) { if (v) { acEnd(); recCheck(); } else acStart('hide'); },
-    rec: function (n) { if (n >= 0) recCheck(n); },
-    aud: function (lost, assist) { REC.speak = !!(lost || assist); speakCheck(); } // другое приложение забрало звук или говорит ассистент
-  };
-  if (IS_APP) setInterval(function () {
-    var live = acLive();
-    if (live !== REC.game) { REC.game = live; try { root.AlibabaNative.game(live); } catch (e) { } } // во время игры — весь экран, без шторки
-    try { var n = root.AlibabaNative.rec(); if (n >= 0) recCheck(n); } catch (e) { }
-    try { if (root.AlibabaNative.aud) { var a = String(root.AlibabaNative.aud()).split(','); REC.speak = a[0] === 'true' || a[1] === 'true'; speakCheck(); } } catch (e) { }
-  }, 1000);
+  AC_MIN.again = 0;
   document.addEventListener('pointerdown', function () {
     if (acLive() && (!AC.audio || AC.audio.paused)) acAudioOn();
     if (MIC.ctx && MIC.ctx.state !== 'running' && MIC.ctx.resume) MIC.ctx.resume().catch(function () { });
@@ -653,32 +614,12 @@
     joinedSent = Date.now();
     prof.team = team;
     UI.store.set('alibaba.lastName', prof.name);
-    net.send({ t: 'join', name: prof.name, team: team, av: prof.av, dev: DEV.dev, hw: DEV.hw, bat: DEV.bat, priv: DEV.priv, app: IS_APP, android: IS_ANDROID, phone: isPhone(), ios: IS_IOS && !APP_UA });
+    net.send({ t: 'join', name: prof.name, team: team, av: prof.av, dev: DEV.dev, hw: DEV.hw, bat: DEV.bat, priv: DEV.priv, app: false, android: IS_ANDROID, phone: isPhone(), ios: IS_IOS });
     FB.Club.send(net,code,pid,prof.name,prof.av);
     setTimeout(function () { if (view && !me() && joinedSent && Date.now() - joinedSent >= 4900) { joinedSent = 0; render(); } }, 5000);
   }
 
-  function appScreen() {
-    if (IS_IOS && !APP_UA) {
-      simple('needapp', '<div class="app-need"><div class="app-ic" aria-hidden="true">📵</div><h2>' + _t("С телефона — только через приложение") + '</h2><p class="muted">' +
-        _t("Приложение TUR TUR есть только для Android. С айфона в эту игру не войти — попроси организатора разрешить айфоны в настройках игры или играй с Android.") + '</p></div>', '');
-      return;
-    }
-    if (APP_UA) {
-      simple('needapp', '<div class="app-need"><div class="app-ic" aria-hidden="true">🔄</div><h2>' + _t("Обнови приложение TUR TUR") + '</h2><p class="muted">' +
-        _t("В новой версии античит сильнее. Скачай и установи её поверх старой — ничего удалять не нужно.") + '</p></div>',
-        '<div class="ph-actions"><a class="btn btn-yellow btn-lg" href="' + APK + '">' + _t("Скачать приложение") + '</a></div>');
-      return;
-    }
-    var link = 'intent://azaa29457-dot.github.io/Alibaba/?code=' + encodeURIComponent(code) + '#Intent;scheme=https;package=kz.alibaba.quiz;S.browser_fallback_url=' + encodeURIComponent(APK) + ';end';
-    simple('needapp', '<div class="app-need"><div class="app-ic" aria-hidden="true">📱</div><h2>' + _t("Эта игра — только через приложение TUR TUR") + '</h2><p class="muted">' +
-      _t("В приложении вопросы видны как обычно, а Gemini и другие ИИ видят только чёрный экран. Это бесплатно и весит меньше 1 МБ.") + '</p>',
-      '<div class="ph-actions"><a class="btn btn-yellow btn-lg" href="' + link + '">' + _t("Открыть в приложении") + '</a>' +
-      '<a class="btn btn-ghost" href="' + APK + '" download="TUR-TUR.apk">' + _t("Скачать приложение") + '</a></div>' +
-      '<ol class="app-steps"><li>' + _t("Нажми «Скачать приложение» и открой файл TUR-TUR.apk.") + '</li><li>' + _t("Если телефон спросит — разреши установку из этого источника.") + '</li><li>' + _t("Открой TUR TUR и введи код {0}.", ['<b>' + esc(code) + '</b>']) + '</li></ol>');
-  }
   function profileScreen() {
-    if (needApp()) { appScreen(); return; } // с телефона — только из приложения
     shellBuilt = false; bodyKey = null;
     var started = view.phase !== 'lobby';
     var existing = UI.$('.ph-profile');

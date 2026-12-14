@@ -36,95 +36,14 @@
   UI.applyTheme = function (t) {
     if (!UI.THEMES.some(function (x) { return x.id === t; })) t = 'newyear';
     document.body.setAttribute('data-theme', t);
-    UI.nyFx(t === 'newyear');
     UI.nySnow();
   };
   /* Снег поверх экрана: на всех страницах и во всех играх (это не фон). Выключается в «Настройках». */
   UI.snowOn = function () { return UI.store.get('alibaba.snow', 1) !== 0; };
   UI.setSnow = function (on) { UI.store.set('alibaba.snow', on ? 1 : 0); UI.nySnow(); };
   UI.nySnow = function () {
-    var el = document.getElementById('nySnow'), cn = document.getElementById('nyCorner');
-    if (!UI.snowOn()) { if (el) el.remove(); if (cn) cn.remove(); return; }
-    if (el) return;
-    el = document.createElement('div');
-    el.id = 'nySnow'; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<div class="ny-snow ny-s1"></div><div class="ny-snow ny-s2"></div><div class="ny-snow ny-s3"></div>';
-    document.body.appendChild(el);
-    if (!cn) { cn = document.createElement('div'); cn.id = 'nyCorner'; cn.setAttribute('aria-hidden', 'true'); cn.innerHTML = nyCornerSvg('l') + nyCornerSvg('r'); document.body.appendChild(cn); }
+    if (FB.Winter) FB.Winter.setEnabled(UI.snowOn());
   };
-  /* Новый год: нарисованная сцена на весь экран (под интерфейсом), падающий снег и мерцающая гирлянда сверху */
-  var NYC = ['#FFD84A', '#FFC93C', '#FFE680', '#FFBE2E']; // гирлянда жёлтая (тёплые оттенки)
-  var NYD = ['#E2A400', '#D99600', '#E8B422', '#D48600']; // тёмный край стекла лампочки
-  /* общие детали настоящей гирлянды: провод, патрон, стеклянная лампочка, тёплое свечение */
-  function nyDefs(px) {
-    var d = '<linearGradient id="' + px + 'sk" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#0B1A12"/><stop offset=".32" stop-color="#3C6B52"/><stop offset=".62" stop-color="#1A3527"/><stop offset="1" stop-color="#08130D"/></linearGradient>' +
-      '<linearGradient id="' + px + 'rm" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#07110B"/><stop offset=".4" stop-color="#2A4D39"/><stop offset="1" stop-color="#050C08"/></linearGradient>';
-    NYC.forEach(function (c, i) {
-      d += '<radialGradient id="' + px + 'b' + i + '" cx=".4" cy=".36" r=".78"><stop offset="0" stop-color="#FFFDEE"/><stop offset=".3" stop-color="#FFF3B0"/><stop offset=".62" stop-color="' + c + '"/><stop offset="1" stop-color="' + NYD[i] + '"/></radialGradient>' +
-        '<radialGradient id="' + px + 'h' + i + '"><stop offset="0" stop-color="#FFF6C2" stop-opacity=".95"/><stop offset=".22" stop-color="' + c + '" stop-opacity=".6"/><stop offset=".55" stop-color="' + c + '" stop-opacity=".16"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
-    });
-    return d;
-  }
-  function nyWire(path, w) {
-    return '<path d="' + path + '" fill="none" stroke="#050E09" stroke-width="' + (w + 1.2) + '" stroke-linecap="round" opacity=".5" transform="translate(.6 1.4)"/>' +
-      '<path d="' + path + '" fill="none" stroke="#12281C" stroke-width="' + w + '" stroke-linecap="round"/>' +
-      '<path d="' + path + '" fill="none" stroke="#4E8466" stroke-width="' + (w * 0.32).toFixed(2) + '" stroke-linecap="round" stroke-dasharray="5 3" opacity=".55" transform="translate(0 -.7)"/>';
-  }
-  function nyBulb(px, x, y, ci, dl, sc) {
-    return '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + sc + ')" style="--d:-' + dl + 's">' +
-      '<circle class="gl" cy="18" r="30" fill="url(#' + px + 'h' + ci + ')"/>' +
-      '<rect x="-3.3" y="-1" width="6.6" height="9.6" rx="1.6" fill="url(#' + px + 'sk)"/>' +
-      '<rect x="-3.3" y="2" width="6.6" height=".9" fill="#000" opacity=".35"/><rect x="-3.3" y="4.6" width="6.6" height=".9" fill="#000" opacity=".35"/>' +
-      '<rect x="-4.6" y="7.6" width="9.2" height="3.4" rx="1.4" fill="url(#' + px + 'rm)"/><rect x="-3.8" y="8" width="3" height=".8" rx=".4" fill="#7FB394" opacity=".45"/>' +
-      '<path d="M-4.7,10.6 C-7.2,16 -6.6,23 -1.3,26.4 Q0,27.3 1.3,26.4 C6.6,23 7.2,16 4.7,10.6 Z" fill="url(#' + px + 'b' + ci + ')" stroke="' + NYD[ci] + '" stroke-width=".5" stroke-opacity=".7"/>' +
-      '<g class="hot"><path d="M-4.7,10.6 C-7.2,16 -6.6,23 -1.3,26.4 Q0,27.3 1.3,26.4 C6.6,23 7.2,16 4.7,10.6 Z" fill="#FFF8CC" opacity=".5"/><ellipse cx="0" cy="18.6" rx="2.7" ry="4.6" fill="#fff" opacity=".85"/></g>' +
-      '<path d="M-2.6,12.6 C-4,15.6 -3.9,19.6 -2.4,22" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".85"/>' +
-      '<circle cx="2.9" cy="22.6" r=".9" fill="#fff" opacity=".6"/></g>';
-  }
-  function nyGarland() {
-    var w = Math.max(320, root.innerWidth || 1000), seg = w < 600 ? 112 : 176, n = Math.ceil(w / seg) + 1, per = w < 600 ? 4 : 5;
-    var d = 'M-10,3', bulbs = '', k = 0, hooks = '', defs = nyDefs('nyg');
-    for (var i = 0; i < n; i++) {
-      var x0 = i * seg - 10, x1 = x0 + seg, cx = (x0 + x1) / 2, cy = 3 + 50;
-      d += ' Q' + cx + ',' + cy + ' ' + x1 + ',3';
-      hooks += '<rect x="' + (x1 - 3.4).toFixed(1) + '" y="-4" width="6.8" height="9" rx="2.4" fill="#0B1A12"/><rect x="' + (x1 - 1.6).toFixed(1) + '" y="-4" width="1.4" height="9" fill="#5F9A7A" opacity=".5"/>';
-      for (var j = 1; j <= per; j++) {
-        var t = j / (per + 1), u = 1 - t, bx = u * u * x0 + 2 * u * t * cx + t * t * x1, by = u * u * 3 + 2 * u * t * cy + t * t * 3, ci = k % 4, dl = ((k * 37) % 23) / 10;
-        bulbs += nyBulb('nyg', bx, by - 0.5, ci, dl, 0.92); k++;
-      }
-    }
-    return '<svg class="ny-gar" viewBox="0 0 ' + w + ' 84" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><defs>' + defs + '</defs>' + nyWire(d, 3) + hooks + bulbs + '</svg>';
-  }
-  /* Гирлянды в верхних углах экрана (поверх интерфейса, не мешают нажимать) */
-  function nyCornerSvg(cls) {
-    var out = '', k = 0, px = 'nyc' + cls;
-    [{ p0: [196, 3], c: [64, 128], p1: [3, 176], n: 5 }, { p0: [116, 3], c: [32, 78], p1: [3, 96], n: 3 }].forEach(function (sw) {
-      out += nyWire('M' + sw.p0[0] + ',' + sw.p0[1] + ' Q' + sw.c[0] + ',' + sw.c[1] + ' ' + sw.p1[0] + ',' + sw.p1[1], 2.6);
-      out += '<rect x="' + (sw.p0[0] - 3) + '" y="-4" width="6" height="8" rx="2.2" fill="#0B1A12"/>';
-      for (var i = 0; i < sw.n; i++) {
-        var t = (i + 0.5) / sw.n, u = 1 - t, bx = u * u * sw.p0[0] + 2 * u * t * sw.c[0] + t * t * sw.p1[0], by = u * u * sw.p0[1] + 2 * u * t * sw.c[1] + t * t * sw.p1[1], ci = k % 4, dl = ((k * 29) % 23) / 10;
-        out += nyBulb(px, bx, by - 0.5, ci, dl, 0.78); k++;
-      }
-    });
-    return '<svg class="ny-corner ' + cls + '" viewBox="0 0 200 200" aria-hidden="true"><defs>' + nyDefs(px) + '</defs>' + out + '</svg>';
-  }
-  UI.nyFx = function (on) {
-    var el = document.getElementById('nyFx');
-    if (!on) { if (el) el.remove(); return; }
-    if (el) return;
-    el = document.createElement('div');
-    el.id = 'nyFx'; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<div class="ny-bg"></div>' + nyGarland();
-    document.body.insertBefore(el, document.body.firstChild);
-  };
-  var nyT = 0;
-  root.addEventListener('resize', function () {
-    clearTimeout(nyT);
-    nyT = setTimeout(function () {
-      var el = document.getElementById('nyFx'), g = el && el.querySelector('.ny-gar');
-      if (g) { var t = document.createElement('div'); t.innerHTML = nyGarland(); el.replaceChild(t.firstChild, g); }
-    }, 300);
-  });
   /* Ссылка на видео победы: YouTube (любой вид ссылки) или прямой файл .mp4/.webm */
   UI.videoEmbed = function (url) {
     url = String(url || '').trim();
@@ -254,6 +173,7 @@
     app.innerHTML = html;
     root.scrollTo(0, 0);
     document.body.setAttribute('data-screen', name);
+    if (FB.Winter) FB.Winter.screen(name);
   };
   UI.patch = function (el, html) {
     if (!el) return;
@@ -472,7 +392,7 @@
   var DEFAULT_CFG = {
     mode: 'screen', teamCount: 2, teams: [_t("Команда 1"), _t("Команда 2"), _t("Команда 3"), _t("Команда 4")],
     count: 16, timer: 30, theme: 'newyear', winVideo: '', bgame: 'gold', minutes: 7, squadOn: false, squadMax: 4,
-    powerOn: true, ac: true, veil: false, veilV: 2, nyv: 1, appOnly: true, freq: 'mid', powerIds: E.PRESETS.classic.slice(), traitors: 1, perDay: 5
+    powerOn: true, ac: true, veil: false, veilV: 2, nyv: 1, freq: 'mid', powerIds: E.PRESETS.classic.slice(), traitors: 1, perDay: 5
   };
   var S = null;
 
@@ -734,7 +654,6 @@
             (!isK && !c.powerOn && avail < 24 ? "<p class=\"set-note\">" + _t("Поле из 24 плиток без бонусов: нужно хотя бы 24 вопроса, а в выбранных темах {0}.", [avail]) + "</p>" : ''))) +
           row(_t("Таймер"), seg('timer', timers.map(function (n) { return { v: n, t: n ? _t("{0} с", [n]) : _t("Нет") }; }), c.timer))) +
         row(_t("Фон"), '<div class="themes" role="radiogroup">' + themes + '</div>') +
-        row(_t("Мощный античит (приложение)"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"appOnly\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Мощный античит (приложение)</span>", [c.appOnly !== false ? ' checked' : '']) + "</label><p class=\"set-note\">" + _t("Включено: с Android войти можно только в приложении TUR TUR — Gemini и другие ИИ видят чёрный экран, голос ИИ ловится сразу. Выключено: все входят по коду с сайта. Айфоны всегда играют через сайт.") + "</p>") +
 (isK || isB || isT ? row(_t("Скрыть вопросы от Gemini"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"veilOn\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Скрыть вопросы от Gemini</span>", [c.veil === true ? ' checked' : '']) + "</label><p class=\"set-note\">" + _t("Вопрос и ответы на телефонах рисуются «бегущим шумом»: глазами читается, а на скриншоте, демонстрации экрана и для Gemini — только шум.") + "</p>") : '') +
         (c.mode === 'screen' ? '' : row(_t("Античит"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"acOn\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Античит</span>", [c.ac !== false ? ' checked' : '']) + "</label><p class=\"set-note\">" + _t("Во время игры выходить нельзя: если игрок уйдёт из игры, будет держать что-то поверх неё дольше 3 секунд (Gemini, «Обвести и найти», шторка), разделит экран или звук игры перебьёт голосовой помощник — организатор сразу видит окошко с его ником, а ответы игрока блокируются на 10 секунд. Случайный миг не считается. С одного телефона можно войти только одним игроком. Для входа нужен микрофон: игра проверяет, не забрал ли его голосовой помощник (звук не записывается); кто запретит микрофон во время игры — удаляется.") + "</p>")) +
         (isT || isB ? '' : row(_t("Бонусы"), "<label class=\"switch\">" + _t("<input type=\"checkbox\" id=\"powerOn\"{0}><span class=\"sw\" aria-hidden=\"true\"></span><span class=\"sr-only\">Бонусы</span>", [(c.powerOn ? ' checked' : '')]) + "</label>" +
@@ -829,7 +748,6 @@
     body.addEventListener('change', function (e) {
       if (e.target.id === 'acOn') { S.cfg.ac = e.target.checked; saveCfg(); }
       if (e.target.id === 'veilOn') { S.cfg.veil = e.target.checked; saveCfg(); }
-      if (e.target.id === 'appOnly') { S.cfg.appOnly = e.target.checked; saveCfg(); }
       if (e.target.id === 'squadOn') { S.cfg.squadOn = e.target.checked; saveCfg(); rerenderSettings(); }
       if (e.target.id === 'powerOn') { S.cfg.powerOn = e.target.checked; saveCfg(); rerenderSettings(); }
       if (e.target.id === 'pwFile' && e.target.files && e.target.files[0] && pwPending) {
@@ -893,7 +811,7 @@
       squads: { on: !!c.squadOn && (c.mode === 'kahoot' || c.mode === 'blooket'), max: c.squadMax == null ? 4 : c.squadMax },
       ac: c.ac !== false,
       veil: ['kahoot', 'blooket', 'traitor'].indexOf(c.mode) >= 0 && c.veil === true,
-      appOnly: c.appOnly !== false, title: title, subtitle: subtitle
+      title: title, subtitle: subtitle
     });
   }
 })(window);
