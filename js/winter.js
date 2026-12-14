@@ -12,8 +12,8 @@
     var sets = ['', '', '', ''], wire = '';
     function bulb(x, y, i, size) {
       sets[(i + phase) % 4] += '<g transform="translate(' + Math.round(x) + ' ' +
-        Math.round(y) + ') scale(' + size + ')"><circle r="82" fill="url(#light-' + side +
-        ')"/><circle r="12" fill="#ffd263"/><circle r="8" fill="#fffde1"/></g>';
+        Math.round(y) + ') scale(' + size + ')"><circle r="62" fill="url(#light-' + side +
+        ')"/><circle r="13" fill="#ffd263"/><circle r="9" fill="#fffde1"/></g>';
     }
     [[69,146],[253,16],[427,85],[500,52],[650,49],[760,84],[838,65],[1037,49],
       [1151,45],[1367,53],[1564,41],[1703,46],[70,288],[34,371],[36,486],[40,571],[35,639]]
@@ -29,11 +29,15 @@
     return '<svg class="fir fir-' + side + '" viewBox="0 0 2022 778" focusable="false">' +
       '<defs><radialGradient id="light-' + side + '"><stop stop-color="#fffcd1"/>' +
       '<stop offset=".18" stop-color="#ffda70" stop-opacity=".94"/>' +
-      '<stop offset=".47" stop-color="#ffac29" stop-opacity=".34"/>' +
+      '<stop offset=".47" stop-color="#ffac29" stop-opacity=".27"/>' +
       '<stop offset="1" stop-color="#ff880a" stop-opacity="0"/></radialGradient></defs>' +
       '<path d="' + wire + '" fill="none" stroke="#101e28" stroke-width="10"/>' +
       '<path d="' + wire + '" fill="none" stroke="#cca564" stroke-width="4"/>' +
       sets.map(function (s, i) { return '<g class="fairy" style="--delay:-' + (i*1.1 + phase*.7) + 's">' + s + '</g>'; }).join('') +
+      [[69,146],[427,85],[760,84],[1151,45],[1564,41]].map(function (p,i) {
+        return '<path class="fir-glint" style="--delay:-' + (i*1.56+phase) + 's" transform="translate(' + p.join(' ') +
+          ')" fill="#fffff0" d="M0-52 Q3-3 42 0 Q3 3 0 52 Q-3 3-42 0 Q-3-3 0-52"/>';
+      }).join('') +
       '</svg>';
   }
 
@@ -43,12 +47,10 @@
       lights = document.createElement('div');
       lights.id = 'nyCorner';
       lights.setAttribute('aria-hidden', 'true');
-      lights.innerHTML = corner('left') + corner('right');
+      lights.innerHTML = '<i class="pendant"></i><i class="pendant"></i>' + corner('left') + corner('right');
     }
-    var nav = home && document.querySelector('.home .nav');
-    // Ветки уходят вверх вместе с заставкой. При прокрутке они не закрывают темы.
-    if (nav) nav.insertAdjacentElement('afterend', lights);
-    else document.body.appendChild(lights);
+    // Закрепляем у краёв окна независимо от прокрутки и высоты меню.
+    document.body.appendChild(lights);
   }
 
   // Три расфокусировки заготавливаем один раз, без фильтров в цикле отрисовки.
@@ -138,6 +140,7 @@
     setEnabled: function (on) {
       if (on === enabled) return;
       enabled = on;
+      document.body.classList.toggle('ny-on', on);
       if (on) placeLights();
       else if (lights) lights.remove();
       sync();
@@ -145,7 +148,6 @@
     screen: function (name) {
       var wasHome = home;
       home = name === 'home';
-      placeLights();
       if (home !== wasHome) resize();
     }
   };
