@@ -65,12 +65,25 @@
     c.fillRect(0,0,48,48);
     return img;
   }
+  function crystal() {
+    var img = document.createElement('canvas');
+    img.width = img.height = 48;
+    var c = img.getContext('2d');
+    c.strokeStyle = '#f8fdff'; c.lineWidth = 3; c.lineCap = 'round';
+    c.translate(24,24);
+    for (var i = 0; i < 6; i++) {
+      c.rotate(Math.PI / 3);
+      c.beginPath(); c.moveTo(0,0); c.lineTo(0,21);
+      c.moveTo(-6,16); c.lineTo(0,11); c.lineTo(6,16); c.stroke();
+    }
+    return img;
+  }
   function spawn(initial) {
     var z = Math.pow(random(), 1.65), close = z > .91;
     var r = (.95 + z * 3.35) * (.76 + random() * .49) * (close ? 1.85 : 1);
     return {
       x: random() * (width+40) - 20, y: initial ? random()*height : -r,
-      z: z, r: r, img: sprites[close ? 2 : z < .25 ? 0 : 1],
+      z: z, r: r, img: sprites[close ? 2 : z < .25 ? 0 : 1], crystal: z > .78 && z < .91,
       speed: (24 + 67*z) * (.72 + .54*random()), drift: random()*14 - 7,
       rate: .56 + random()*1.1, phase: random()*Math.PI*2,
       alpha: (.44 + .55*random()) * (close ? .58 : z < .18 ? .78 : 1)
@@ -106,7 +119,11 @@
       if (f.x > width+20) f.x -= width+40;
       else if (f.x < -20) f.x += width+40;
       ctx.globalAlpha = f.alpha * (.87 + .13*Math.sin(phase*1.7));
-      ctx.drawImage(f.img, f.x-f.r, f.y-f.r, f.r*2, f.r*2);
+      if (home && f.crystal) {
+        ctx.save(); ctx.translate(f.x,f.y); ctx.rotate(phase*.47);
+        ctx.drawImage(sprites[3], -2*f.r, -2*f.r, f.r*4, f.r*4);
+        ctx.restore();
+      } else ctx.drawImage(f.img, f.x-f.r, f.y-f.r, f.r*2, f.r*2);
     }
   }
   function sync() {
@@ -125,7 +142,7 @@
       canvas.setAttribute('aria-hidden','true');
       ctx = canvas.getContext('2d');
       if (!ctx) { canvas = null; return; }
-      if (!sprites) sprites = [sprite(.4,.88), sprite(.48,.97), sprite(.28,.65)];
+      if (!sprites) sprites = [sprite(.4,.88), sprite(.48,.97), sprite(.28,.65), crystal()];
       document.body.appendChild(canvas);
     }
     resize();

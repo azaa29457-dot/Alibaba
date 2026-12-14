@@ -1,0 +1,72 @@
+/* Главная. Холст выше карточек и шапки, события указателя проходят сквозь него. */
+body[data-screen="home"] #nySnow { z-index: 29; pointer-events: none; opacity: 1; }
+.subjects-lib .gc-art { overflow: hidden; height: auto; aspect-ratio: 1.66; }
+.subjects-lib .subject-cover { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: none; transition: transform .45s; }
+.subjects-lib .game-card:hover .subject-cover { transform: scale(1.06); }
+.subjects-lib .gc-n { background: #061731dc; border: 1px solid #fff6; }
+.h-logo.subject-cover { width: clamp(78px,13vw,142px); height: auto; aspect-ratio: 1.58; object-fit: cover; border-radius: 14px; box-shadow: 0 5px 14px #06133842; }
+.bgames .bgame { overflow: hidden; padding: 7px 7px 16px; gap: 6px; position: relative; justify-content: flex-start; }
+.bgames .bgame small { padding: 0 6px; }
+.bgames .bgame.on::after { content: "✓"; position: absolute; right: 14px; top: 14px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #ffd95a; color: #201036; font-size: 22px; font-weight: 900; box-shadow: 0 2px 9px #091b5199; }
+.bgames .bgame img { aspect-ratio: 1.55; }
+.pws-foot { flex-wrap: wrap; }
+#turDialog .tc-grid { max-height: min(32vh,228px); padding: 4px; }
+#turDialog .tc-grid button:hover, #turDialog .tc-grid button:focus-visible { outline: 2px solid #8852f5; }
+.ph-profile .av-grid { max-height: 35svh; overflow-y: auto; padding: 8px; }
+.pws-foot button[data-preset="winter"] { background: #113479; color: white; }
+.pws-foot button[data-preset="winter"]::before { content: ''; display: inline-block; width: 32px; height: 26px; vertical-align: middle; border-radius: 6px; margin-right: 6px; background: url(../img/festival/bonus.webp) center/cover; }
+.pwc.pw-star .pwc-box, .pwc.pw-parcel .pwc-box { background: radial-gradient(#b1f6ff, #5286fc); }
+[data-game="fish"] { --scene: url(../img/festival/lake.webp); --edge: #8beaff; --shade: #052d56; }
+[data-game="hack"] { --scene: url(../img/festival/hack.webp); --edge: #68ffed; --shade: #091344; }
+[data-game="gold"] { --scene: url(../img/festival/gold.webp); --edge: #ffdf80; --shade: #351438; }
+.ph-game-shell[data-game]:not(.k-bad):not(.k-good), .kh.bk-game[data-game] {
+  background: linear-gradient(#081233bd, #070b2bbd 45%, var(--shade)), var(--scene) center center/cover, var(--shade);
+}
+.ph-game-shell[data-game] .ph-top { background: #080f2ee8; border-bottom: 1px solid #c6f2ff45; }
+.ph-game-shell[data-game="fish"] .ph-score::before { background-image: url(../img/festival/blue.webp); }
+.ph-game-shell[data-game="hack"] .ph-score::before { background-image: url(../img/festival/lock.webp); filter: none; }
+.ph-game-shell[data-game] .ph-team small:has(.holiday-luck) { white-space: normal; font-size: .79rem; }
+.holiday-luck { display: inline-block; border-radius: 10px; background: #cbffce; color: #164d34; padding: 2px 6px; font-size: .75rem; white-space: nowrap; }
+.bk-ph .ph-q { border-top: 4px solid var(--edge); box-shadow: 0 5px 18px #05062033; }
+.bk-ph .bk-chest { background: linear-gradient(#ffffff30,#041437bf); border: 1px solid var(--edge); box-shadow: 0 6px 0 #04092677, inset 0 0 20px #ffffff15; padding: 12px 5px; }
+.winter-box { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; margin: 0 auto 6px; filter: drop-shadow(0 5px 3px #03071e77); animation: iceLift 2.45s ease-in-out calc(var(--i) * -.47s) infinite; }
+.winter-number { display: inline-grid; place-items: center; border-radius: 20px; min-width: 34px; height: 26px; background: var(--edge); color: #0d173c; font-size: 17px; font-weight: 900; }
+.bk-ph .bk-chest.chosen .winter-box { animation: iceLift .46s ease-in-out infinite; }
+.winter-prize { display: block; height: clamp(74px,17svh,148px); margin: 0 auto; filter: drop-shadow(0 0 22px #ffeb9177); animation: pop .55s ease-out both; }
+.bk-ph .bk-prize.on { box-shadow: inset 0 0 0 3px var(--edge),0 0 16px #ffe8a65c; }
+.bk-ph .bk-result { background: #070f32bb; border-radius: 19px; padding: 14px 10px; }
+[data-game="hack"] .bk-opt { border: 1px solid #75fff2; border-radius: 12px; background: linear-gradient(120deg,#10205a,#18214e); color: #dbfffc; box-shadow: 0 4px 0 #027886; }
+[data-game="hack"] .bk-opt:active { background: #105369; }
+.bk-rules img.bk-img { width: 30%; height: auto; aspect-ratio: 1.25; }
+.ice-lake { width: min(100%, 62svh); aspect-ratio: 1.6; position: relative; isolation: isolate; overflow: hidden; border-radius: 24px; background: #10488d url(../img/festival/lake.webp) center/cover; box-shadow: 0 0 0 3px #96f1ff,0 6px 0 #147ab0,0 18px 32px #010a2f66; margin: 4px 0 8px; }
+.ice-lake svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ice-dust { pointer-events: none; position: absolute; inset: -80px 0 0; background: radial-gradient(circle at 12px 12px,#fff 1px,transparent 2px) 0 0/67px 80px,radial-gradient(circle at 24px 28px,#fffd 1px,transparent 2px) 0 0/109px 40px; animation: iceFall 3.4s linear infinite; }
+.ice-guide { position: absolute; bottom: 4%; left: 26%; width: 24%; transform: rotate(-9deg); filter: drop-shadow(0 6px 4px #02336788); animation: iceLift 2.1s ease-in-out infinite; }
+.is-cast .ice-guide { animation: iceDive 1.85s ease-in-out both; }
+.ice-ring { transform-box: fill-box; transform-origin: center; animation: iceRipple .86s ease-out .7s infinite both; }
+.ice-ring.late { animation-delay: 1s; }
+.is-cast .ice-float { animation: iceBite .65s .75s infinite; }
+.bk-ph .bkc { width: min(100%,400px); background: linear-gradient(#08103288 0%,transparent 29%,#08204e80 54%,#07183cf7 80%),url(../img/festival/lake.webp) center/cover; border: 3px solid var(--c1); box-shadow: 0 6px 0 var(--c2),0 12px 34px #02072073; }
+.bk-ph .bkc .bkc-rays { opacity: .5; }
+.bk-ph .bkc .bkc-rar { color: #07132f; background: var(--c1); text-shadow: none; }
+.bk-ph .bkc.t6 { --c1: #ffe79d; --c2: #8449eb; background-image: linear-gradient(#33048370,#5b2ccb61,#150845 83%),url(../img/festival/lake.webp); }
+.bk-ph .bkc.t6 .bkc-fish { filter: drop-shadow(0 0 14px #d8a0ff); }
+.bk-ph .bkc .bkc-stage { width: min(76%,29svh,244px); height: auto; aspect-ratio: 1; }
+.bk-ph .bkc-name { overflow-wrap: anywhere; font-size: clamp(22px,6.4vw,32px); }
+.bk-ph .bkc-kg span { color: var(--c1); }
+@keyframes iceLift { 50% { transform: translateY(-6px) rotate(4deg); } }
+@keyframes iceDive { 0% { transform: translate(-90%,5%) rotate(-4deg); opacity: .65; } 72% { transform: translate(97%,3%) rotate(-12deg); opacity: .96; } 86% { transform: translate(125%,-35%) rotate(-33deg); } 100% { transform: translate(165%,50%) rotate(18deg); opacity: 0; } }
+@keyframes iceBite { 40% { transform: translateY(2px); } 70% { transform: translateY(10px); } }
+@keyframes iceRipple { from { opacity: 0; transform: scale(.15); } 15% { opacity: .9; } to { opacity: 0; transform: scale(1.5); } }
+@keyframes iceFall { to { transform: translateY(80px); } }
+@media (max-width: 760px) {
+  .bgames .bgame { display: grid; grid-template-columns: 38% minmax(0,1fr); grid-template-rows: auto 1fr; padding: 7px; gap: 4px 10px; text-align: left; }
+  .bgames .bgame img { grid-row: span 2; height: 100%; max-height: 140px; margin: 0; }
+  .bgames .bgame small { padding: 0; font-size: .81rem; }
+  .bgames .bgame.on::after { left: 12px; right: auto; top: 12px; }
+  .bgames .bgame b { font-size: .94rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ice-lake *, .winter-prize, .bk-ph .bk-chest .winter-box, .bk-cast .bk-castbtn { animation: none !important; }
+  .subjects-lib .game-card:hover .subject-cover { transform: none; }
+}

@@ -33,7 +33,7 @@
       return { phoneOk: true, title: g.s.cfg.title, left: kl, text: _t("осталось {0} {1}", [kl, UI.plural(kl, 'вопрос', 'вопроса', 'вопросов')]) };
     }
     if (g.s.kind === 'blooket') {
-      if (!g.s.pool) return null;
+      if (!g.s.pool || !FB.Blooket.ORDER.includes(g.s.game)) return null;
       var bm = g.s.phase === 'play' ? Math.max(1, Math.ceil((g.s.ends - (g.t || 0)) / 60000)) : 0;
       return { phoneOk: true, title: g.s.cfg.title, left: bm, text: bm ? _t("осталось около {0} мин", [bm]) : _t("игра ещё не началась") };
     }
@@ -118,7 +118,7 @@
   };
   H.resume = function () {
     var g = UI.store.get('alibaba.host', null);
-    if (!g || !g.s) { UI.home(); return; }
+    if (!g || !g.s || (g.s.kind === 'blooket' && !FB.Blooket.ORDER.includes(g.s.game))) { UI.home(); return; }
     if (UI.isPhone() && !phoneOk(g.s.kind)) { UI.home(); return; }
     H.stop();
     s = g.s;
@@ -298,7 +298,7 @@
           if (same) { var o = s.players[same]; net.sendTo(pid, { t: 'samedev', to: pid, other: { pid: same, name: o.name, av: o.av } }); break; }
           if (sameBat && s.ac !== false) { net.sendTo(pid, { t: 'nojoin', to: pid, why: 'device' }); break; }
         }
-        H.act({ type: 'join', pid: pid, name: m.name, team: Number(m.team), av: m.av });
+        H.act({ type: 'join', pid: pid, name: m.name, team: Number(m.team), av: m.av, iphone: m.iphone === true });
         if (s.players[pid] && !p) {
           var np = s.players[pid];
           FB.Club.sync(s,msg=>net.sendTo(pid,msg));
@@ -532,8 +532,8 @@
     ov.className = 'mon-ov';
     ov.setAttribute('role', 'alert');
     ov.innerHTML = '<div class="mon-rays" aria-hidden="true"></div><div class="mon-flash" aria-hidden="true"></div>' +
-      '<div class="mon-card"><p class="mon-kicker">' + _t("⚡ МИФИЧЕСКИЙ МОНСТР ⚡") + '</p>' +
-      '<div class="mon-stage"><img class="mon-img" src="img/bk/' + esc(e.id) + '.webp" alt=""></div>' +
+      '<div class="mon-card"><p class="mon-kicker">' + _t("⚡ МИФИЧЕСКИЙ УЛОВ ⚡") + '</p>' +
+      '<div class="mon-stage"><img class="mon-img" src="' + esc(FB.Blooket.image(e.id)) + '" alt=""></div>' +
       '<h2 class="mon-name">' + esc(e.name) + '</h2>' +
       '<p class="mon-kg"><b class="mon-n" data-val="0">0</b> ' + _t("кг") + '</p>' +
       '<p class="mon-who">' + UI.avImg(e.a && e.a.av) + '<span>' + _t("Поймал(а): {0}", ['<b>' + esc(e.a ? e.a.name : '') + '</b>']) + '</span></p></div>';
@@ -585,7 +585,7 @@
         case 'bstart': FX.play('open'); break;
         case 'bsteal': case 'bswap': FX.play('bad'); break;
         case 'bmonster': monsterShow(e); break;
-        case 'bbig': if (e.id) bkBanner({ img: 'img/bk/' + e.id + '.webp', cls: 't' + (e.tier | 0), title: e.name, sub: _t("{0} поймал(а) · {1} кг", [e.a ? e.a.name : '', e.kg | 0]), av: e.a && e.a.av }); FX.play('good'); FX.confetti({ count: 60, x: innerWidth * 0.8, y: innerHeight * 0.4, power: 8 }); break;
+        case 'bbig': if (e.id) bkBanner({ img: FB.Blooket.image(e.id), cls: 't' + (e.tier | 0), title: e.name, sub: _t("{0} поймал(а) · {1} кг", [e.a ? e.a.name : '', e.kg | 0]), av: e.a && e.a.av }); FX.play('good'); FX.confetti({ count: 60, x: innerWidth * 0.8, y: innerHeight * 0.4, power: 8 }); break;
         case 'bfrenzy': FX.play('bonus'); FX.confetti({ count: 120, rain: true }); bkShout(_t("⚡ КЛЁВ! ⚡"), _t("20 секунд все ловят вдвое больше"), 'fz'); break;
         case 'bbonus': FX.play('pw_' + e.id); break;
         case 'bfail': FX.play('neutral'); break;
@@ -998,6 +998,8 @@
   var PT = { pop: 260, ready: 750 };
   var pst = null, pendSnd = null;
   var PW_FX = {
+    star: { img: 'img/festival/star.webp', n: 12, size: 32 },
+    parcel: { confetti: true },
     double: { img: 'img/fx/star.webp', n: 16 },
     jackpot: { img: 'img/fx/coin.webp', n: 28, rain: true },
     gift: { confetti: true },
@@ -1434,7 +1436,7 @@
     });
     UI.patch(UI.$('#bFeed'), v.feed.length ? v.feed.slice().reverse().map(function (f) {
       return '<li class="bf-' + f.k + '">' + UI.avImg(f.a.av) + '<b>' + esc(f.a.name) + '</b>' +
-        (f.pw && E.POWER[f.pw] ? '<img class="bf-ico bf-pw" src="' + UI.pwSrc(f.pw, true) + '" alt="">' : '<img class="bf-ico" src="img/bk/' + esc(f.img) + '.webp" alt="">') +
+        (f.pw && E.POWER[f.pw] ? '<img class="bf-ico bf-pw" src="' + UI.pwSrc(f.pw, true) + '" alt="">' : '<img class="bf-ico" src="' + esc(FB.Blooket.image(f.img)) + '" alt="">') +
         (f.b ? UI.avImg(f.b.av) + '<b>' + esc(f.b.name) + '</b>' : '') +
         '<span>' + esc(f.txt) + '</span></li>';
     }).join('') : '<li class="bk-quiet">' + (v.arena ? esc(FB.Blooket.GAMES[v.game].about) : ({ gold: _t("Здесь появятся кражи, обмены и крупные выигрыши"), hack: _t("Здесь появятся взломы и крупная добыча"), fish: _t("Здесь появятся редкие уловы и клёв") })[v.game]) + '</li>');

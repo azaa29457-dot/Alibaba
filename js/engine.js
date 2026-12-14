@@ -17,13 +17,23 @@
     elephant: _t("Слон"), owl: _t("Сова"), shark: _t("Акула"), octopus: _t("Осьминог"), turtle: _t("Черепаха"), hamster: _t("Хомяк"), zebra: _t("Зебра"), wolf: _t("Волк"), dino: _t("Динозавр"),
     chick: _t("Цыплёнок"), pig: _t("Поросёнок"), cow: _t("Корова"), horse: _t("Лошадь"), butterfly: _t("Бабочка"), bee: _t("Пчела"), ladybug: _t("Божья коровка"), crab: _t("Краб"),
     whale: _t("Кит"), dolphin: _t("Дельфин"), flamingo: _t("Фламинго"), peacock: _t("Павлин") };
+  E.FEST_AVATARS = {};
+  var winterFaces = {"star":"Полярная звезда","clown":"Рыба-клоун","blue":"Ледяная рыбка","orange":"Золотая рыбка","crab":"Новогодний краб","whale":"Звёздный кит","ammonite":"Гигантский аммонит","dunkle":"Дунклеостей","plesio":"Плезиозавр","megalodon":"Мегалодон","mosasaur":"Мозазавр","serpent":"Морской змей","hydra":"Гидра","akraken":"Мифический кракен","leviathan":"Левиафан","jormun":"Ёрмунганд — мировой змей"};
+  Object.keys(winterFaces).forEach(function (key) {
+    var id = 'ny_' + key;
+    E.FEST_AVATARS[id] = 'img/festival/' + key + '.webp';
+    E.AVATAR_NAMES[id] = _t(winterFaces[key]);
+  });
+  E.AVATARS = Object.keys(E.FEST_AVATARS).concat(E.AVATARS);
   E.FREQ = { low: 0.15, mid: 0.25, high: 0.35 };
   E.TILE_COLORS = 8;
   E.THEMES = ['violet', 'space', 'ocean', 'sunset', 'blueprint', 'forest', 'candy', 'winter', 'lava', 'mint', 'night'];
 
-  /* 15 бонусов. Бонусы спрятаны за отдельными плитками поля: открыл плитку — бонус срабатывает сразу.
+  /* Бонусы. Бонусы спрятаны за отдельными плитками поля: открыл плитку — бонус срабатывает сразу.
      rnd — случайное количество очков 5…25, target — команда выбирает соперника (если команд больше двух). */
   E.POWERUPS = [
+    { id: 'star', icon: '🌟', name: _t('Звезда · ×2 и ещё +10'), fmt: _t('Звезда · ×2 и ещё +{n}'), fixed: 10 },
+    { id: 'parcel', icon: '🎁', name: _t('Вам +30, остальным +10'), fmt: _t('Вам +{n}, остальным +{share}'), fixed: 30 },
     { id: 'double', icon: '⭐', name: _t('Double points') },
     { id: 'jackpot', icon: '💰', name: _t('Win 50 points'), fmt: _t('Win {n} points') },
     { id: 'gift', icon: '🎁', name: _t('Win 5–25 points'), fmt: _t('Win {n} points'), rnd: true },
@@ -42,19 +52,22 @@
   ];
   E.POWERUPS.forEach(function (p) { p.img = 'img/power/' + p.id + '.webp'; p.sticker = 'img/power/s-' + p.id + '.webp'; });
   /* Хорошо или плохо для того, кому выпал бонус: от этого цвет полосы на карточке (зелёная, красная, синяя) */
-  E.POWER_TONE = { double: 'good', jackpot: 'good', gift: 'good', rocket: 'good', magnet: 'good', zap: 'good',
+  E.POWER_TONE = { star: 'good', parcel: 'good', double: 'good', jackpot: 'good', gift: 'good', rocket: 'good', magnet: 'good', zap: 'good',
     swap: 'mid', trap: 'mid', heart: 'bad', ghost: 'bad', boom: 'bad', croc: 'bad', banana: 'bad', eraser: 'bad', virus: 'bad' };
   /* Название бонуса с конкретным числом очков: «Take 15 points» */
   E.powerLabel = function (id, amt) {
     var p = E.POWER[id];
-    return p.fmt && amt ? p.fmt.replace('{n}', amt) : p.name;
+    return p.fmt && amt ? p.fmt.replace('{n}', amt).replace('{share}', amt / 3) : p.name;
   };
   E.POWER = {};
   E.POWERUPS.forEach(function (p) { E.POWER[p.id] = p; });
+  E.POWER.star.img = E.POWER.star.sticker = 'img/festival/star.webp';
+  E.POWER.parcel.img = E.POWER.parcel.sticker = 'img/festival/gift.webp';
   E.PRESETS = {
     all: E.POWERUPS.map(function (p) { return p.id; }),
-    kind: ['double', 'jackpot', 'gift', 'rocket', 'magnet', 'zap', 'swap'],
-    classic: ['double', 'jackpot', 'gift', 'rocket', 'magnet', 'zap', 'swap', 'heart', 'ghost', 'trap', 'boom', 'croc', 'banana']
+    winter: ['star', 'parcel', 'gift', 'double', 'rocket', 'jackpot'],
+    kind: ['star', 'parcel', 'double', 'jackpot', 'gift', 'rocket', 'magnet', 'zap', 'swap'],
+    classic: ['star', 'parcel', 'double', 'jackpot', 'gift', 'rocket', 'magnet', 'zap', 'swap', 'heart', 'ghost', 'trap', 'boom', 'croc', 'banana']
   };
 
   E.random = Math.random;
@@ -201,7 +214,7 @@
     });
     if (powersOn && tiles.length) {
       E.pickPowers(p.ids, k).forEach(function (id) {
-        tiles.push({ kind: 'p', power: { id: id, amt: E.POWER[id].rnd ? 5 * (1 + rnd(5)) : 0 } });
+        tiles.push({ kind: 'p', power: { id: id, amt: E.POWER[id].rnd ? 5 * (1 + rnd(5)) : (E.POWER[id].fixed || 0) } });
       });
     }
     shuffle(tiles);
@@ -317,7 +330,7 @@
     var ok = (ids || []).filter(function (id) { return E.POWER[id]; });
     if (!ok.length) return null;
     var id = ok[rnd(ok.length)], k = scale || 1, p = E.POWER[id];
-    return { id: id, amt: p.rnd ? 5 * (1 + rnd(5)) * k : (id === 'jackpot' || id === 'boom' ? 50 * k : 0) };
+    return { id: id, amt: p.fixed ? p.fixed * k : p.rnd ? 5 * (1 + rnd(5)) * k : (id === 'jackpot' || id === 'boom' ? 50 * k : 0) };
   };
   /* Только те бонусы, которые сейчас что-то изменят: забирать у тех, у кого 0, или удваивать 0 — скучно.
      Если таких нет — все разрешённые. */
@@ -346,6 +359,8 @@
     function clamp(x) { return Math.max(0, x); }
     var mv;
     switch (id) {
+      case 'star': t.score = t.score * 2 + 10 * k; break;
+      case 'parcel': T.forEach(function (x,i) { x.score += (i === me ? 30 : 10) * k; }); break;
       case 'double': t.score *= 2; break;
       case 'jackpot': case 'gift': t.score += amt; break;
       case 'rocket': if (others.length) t.score = Math.max(t.score + 5 * k, Math.max.apply(null, others) + 5 * k); break;
@@ -391,6 +406,10 @@
     var amt = box.amt, text = '', id = box.id;
     var others = T.filter(function (_, i) { return i !== me; }).map(function (x) { return x.score; });
     switch (id) {
+      case 'star': case 'parcel':
+        amt = E.POWER[id].fixed;
+        E.powerOn(T, me, box, null, 1);
+        text = E.powerLabel(id, amt) + '!'; break;
       case 'double': t.score *= 2; text = 'Double points!'; break;
       case 'jackpot': t.score += 50; text = 'Win 50 points!'; break;
       case 'gift': t.score += amt; text = 'Win ' + amt + ' points!'; break;

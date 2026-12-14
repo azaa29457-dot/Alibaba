@@ -15,14 +15,14 @@
   var B = {};
 
   B.GAMES = {
-    gold: { id: 'gold', name: _t("Золотая лихорадка"), unit: _t("золота"), img: 'gold',
+    gold: { id: 'gold', name: _t("Золотая лихорадка"), unit: _t("золота"), img: 'cover-gold',
       about: _t("Верный ответ — открываешь сундук: золото, удвоение, кража у соперника или обмен.") },
-    hack: { id: 'hack', name: _t("Кибер-хак"), unit: _t("крипты"), img: 'hack',
+    hack: { id: 'hack', name: _t("Кибер-хак"), unit: _t("крипты"), img: 'cover-hack',
       about: _t("Верный ответ — добываешь крипту или взламываешь соперника, угадав его пароль.") },
-    fish: { id: 'fish', name: _t("Рыбалка"), unit: _t("кг"), img: 'fish',
+    fish: { id: 'fish', name: _t("Рыбалка"), unit: _t("кг"), img: 'cover-fish',
       about: _t("Верный ответ — закидываешь удочку. Ловишь рыбу, у кого улов тяжелее — тот и победил.") }
   };
-  B.ORDER = ['gold', 'hack', 'fish'];
+  B.ORDER = ['fish', 'hack', 'gold'];
   B.MINUTES = [3, 5, 7, 10];
   B.POOL_MAX = 60;          // вопросов в одной игре (каждый игрок проходит их в своём порядке)
   B.FRENZY_MS = 20000;      // «Клёв!»: 20 секунд все ловят вдвое больше
@@ -165,7 +165,7 @@
   ];
   B.FISH_BY = {};
   B.FISH.forEach(function (f) { B.FISH_BY[f.id] = f; });
-  B.TIERS = [_t("мусор"), _t("обычная"), _t("необычная"), _t("редкая"), _t("эпическая"), _t("легендарная"), _t("мифический монстр")];
+  B.TIERS = [_t("мусор"), _t("обычная"), _t("необычная"), _t("редкая"), _t("эпическая"), _t("легендарная"), _t("мифическая")];
   B.rollFish = function (lure, luck) {
     var L = Math.max(0, Math.min(B.LURE_MAX, lure | 0));
     return LK.pick(B.FISH, function (f) { return f.w[L]; }, LK.fishG, luck);
@@ -180,7 +180,7 @@
   }
   B.create = function (cfg, now) {
     now = now || Date.now();
-    var game = B.GAMES[cfg.game] ? cfg.game : 'gold';
+    var game = B.ORDER.includes(cfg.game) ? cfg.game : 'gold';
     var minutes = B.MINUTES.indexOf(cfg.minutes | 0) >= 0 ? cfg.minutes | 0 : 7;
     return {
       kind: 'blooket', mode: 'blooket', game: game, id: Math.random().toString(36).slice(2, 10), v: 1, created: now,
@@ -342,10 +342,6 @@
     plague:['Зомби-апокалипсис','Заражённые распространяют вирус, остальные строят убежище. Три дозы лекарства исцеляют.','Строить|Иммунитет|Лекарство'],
     titan:['Битва с боссом','Три фазы. Вместе одолейте дракона, пока он не разрушил кристалл. Выбирай роль каждый ход.','Маг|Защитник|Лекарь']
   };
-  Object.keys(modes).forEach(id=>{
-    let [name,about]=modes[id];
-    B.ORDER.push(id); B.GAMES[id]={id,name,about,unit:'очк.',img:id,arcade:true};
-  });
   const rules=['Двойные очки','Зеркальные кнопки','Минус вариант','Спринт ×3','Лидер заморожен','Обмен местами'];
   function fresh(){return {level:0,fuel:2,guard:0,chain:0,life:5,slow:0,cure:0,dark:false,out:false,msg:''}}
   function active(s){return list(s).filter(x=>SQ.ready(s,x)&&x.arc&&!x.arc.out)}
@@ -469,6 +465,7 @@
           if (!a.pid || !name) return false;
           var isNew = !p;
           if (!p) p = s.players[a.pid] = { id: a.pid, joined: now, score: 0, right: 0, wrong: 0, step: 0, pv: 0, st: 'wait', lure: 0, alerts: [], an: 0 };
+          if (isNew && a.iphone === true) { p.iphone = true; LK.set(s, p.id, 2); }
           p.name = name;
           p.av = E.AVATARS.indexOf(a.av) >= 0 ? a.av : E.AVATARS[rnd(E.AVATARS.length)];
           p.online = true; p.last = now; p.pv++;
@@ -704,7 +701,7 @@
             res.kg = kg; res.x2 = x2;
             gain(s, p, kg);
             if (f.tier >= 6) { // мифический монстр — большое событие на экране организатора
-              feed(s, now, { k: 'monster', a: who(p), img: f.id, txt: _t("Мифический монстр! {0}, {1} кг", [f.name, kg]) });
+              feed(s, now, { k: 'monster', a: who(p), img: f.id, txt: _t("Мифический улов! {0}, {1} кг", [f.name, kg]) });
               ev.push({ type: 'bmonster', a: who(p), id: f.id, name: f.name, kg: kg });
             } else if (f.tier >= 4) {
               feed(s, now, { k: 'big', a: who(p), img: f.id, txt: _t("{0}, {1} кг", [f.name, kg]) });
@@ -760,7 +757,7 @@
     now = now || Date.now();
     var rk = B.ranking(s);
     var out = {
-      id: p.id, sid: s.id, jn: p.joined, pv: p.pv, step: p.step, st: p.st, score: p.score, place: p._place, of: rk.length,
+      id: p.id, sid: s.id, holidayLuck: !!p.iphone && LK.of(s, pid) === 2, jn: p.joined, pv: p.pv, step: p.step, st: p.st, score: p.score, place: p._place, of: rk.length,
       right: p.right, wrong: p.wrong, lure: p.lure, pass: p.pass || null, repass: p.repass || null,
       alerts: p.alerts || [], name: p.name, av: p.av
     };

@@ -614,7 +614,7 @@
     joinedSent = Date.now();
     prof.team = team;
     UI.store.set('alibaba.lastName', prof.name);
-    net.send({ t: 'join', name: prof.name, team: team, av: prof.av, dev: DEV.dev, hw: DEV.hw, bat: DEV.bat, priv: DEV.priv, app: false, android: IS_ANDROID, phone: isPhone(), ios: IS_IOS });
+    net.send({ t: 'join', name: prof.name, team: team, av: prof.av, dev: DEV.dev, hw: DEV.hw, bat: DEV.bat, priv: DEV.priv, app: false, android: IS_ANDROID, phone: isPhone(), ios: IS_IOS, iphone: /iPhone/i.test(UA) });
     FB.Club.send(net,code,pid,prof.name,prof.av);
     setTimeout(function () { if (view && !me() && joinedSent && Date.now() - joinedSent >= 4900) { joinedSent = 0; render(); } }, 5000);
   }
@@ -1045,20 +1045,6 @@
   var castStep = null;
   function bImg(name, cls) { return '<img class="' + (cls || 'bk-img') + '" src="' + FB.Blooket.image(name) + '" alt="" draggable="false">'; }
   function bUnit() { if(FB.Blooket.GAMES[view.game]?.arcade)return 'очк.'; return view.game === 'hack' ? _t("крипты") : (view.game === 'fish' ? _t("кг") : _t("золота")); }
-  function chestSvg(i) {
-    var id = 'chc' + i;
-    return '<svg viewBox="0 0 120 100" aria-hidden="true"><defs><clipPath id="' + id + '"><path d="M8 94V34Q8 8 60 8Q112 8 112 34V94Z"/></clipPath></defs>' +
-      '<g clip-path="url(#' + id + ')"><rect x="0" y="0" width="120" height="100" fill="#A9611F"/><path d="M8 46V34Q8 8 60 8Q112 8 112 34V46Z" fill="#C4782F"/>' +
-      '<rect x="0" y="44" width="120" height="7" fill="#7A4317"/><rect x="22" y="0" width="12" height="100" fill="#F2B632"/><rect x="86" y="0" width="12" height="100" fill="#F2B632"/>' +
-      '<rect x="0" y="88" width="120" height="6" fill="#7A4317"/></g>' +
-      '<rect x="47" y="36" width="26" height="28" rx="6" fill="#FFD23F" stroke="#B88600" stroke-width="3"/><circle cx="60" cy="47" r="4" fill="#7A4317"/><rect x="58" y="49" width="4" height="8" fill="#7A4317"/></svg>';
-  }
-  function serverSvg() {
-    return '<svg viewBox="0 0 120 100" aria-hidden="true"><rect x="14" y="6" width="92" height="88" rx="10" fill="#14213D"/><rect x="22" y="14" width="76" height="22" rx="4" fill="#0B1427"/>' +
-      '<rect x="22" y="42" width="76" height="22" rx="4" fill="#0B1427"/><rect x="22" y="70" width="76" height="16" rx="4" fill="#0B1427"/>' +
-      '<circle cx="32" cy="25" r="4" fill="#2BE27A"/><circle cx="32" cy="53" r="4" fill="#2BE27A"/><circle cx="32" cy="78" r="3.5" fill="#FFC83D"/>' +
-      '<text x="68" y="62" text-anchor="middle" font-family="Unbounded, sans-serif" font-weight="900" font-size="44" fill="#2BE27A">?</text></svg>';
-  }
   function renderB() {
     // организатор удалил игрока, а сообщение об этом не дошло: игрока нет в общем списке — показываем вход заново
     if (mine && !(joinedSent && Date.now() - joinedSent < 5000) &&
@@ -1076,7 +1062,7 @@
     var shell = UI.$('.ph-game-shell');
     shell.style.setProperty('--tc', BCOL[view.game] || '#72eeff');
     shell.setAttribute('data-game', view.game);
-    UI.patch(UI.$('#phTeam'), FB.Club.avatar(mine, 'av ph-av') + '<span><b>' + FB.Club.nick(mine) + '</b><small>' + (mine.tname ? '«' + esc(mine.tname) + '» · ' : '') + (view.phase === 'lobby' || mine.st === 'wait' ? (mine.tname ? _t("в команде") : _t("в игре")) : _t("{0}-е место из {1}", [mine.place, mine.of])) + '</small></span>');
+    UI.patch(UI.$('#phTeam'), FB.Club.avatar(mine, 'av ph-av') + '<span><b>' + FB.Club.nick(mine) + '</b><small>' + (mine.tname ? '«' + esc(mine.tname) + '» · ' : '') + (view.phase === 'lobby' || mine.st === 'wait' ? (mine.tname ? _t("в команде") : _t("в игре")) : _t("{0}-е место из {1}", [mine.place, mine.of])) + (mine.holidayLuck ? ' <span class="holiday-luck">🍀 ' + _t('Удача ×2') + '</span>' : '') + '</small></span>');
     var sc = UI.$('#phScore');
     sc.classList.add('bk-score');
     FX.countTo(sc, mine.score);
@@ -1150,7 +1136,7 @@
         return top + '<div class="bk-center"><div class="k-res-ico bk-ok">✓</div><h2 class="ph-h">' + (view.game === 'hack' ? _t("Верно! Выбери сервер") : _t("Верно! Выбери сундук")) + '</h2></div>' +
           '<div class="bk-chests">' + [0, 1, 2].map(function (i) {
             return '<button type="button" class="bk-chest" data-bpick="' + i + '" style="--i:' + i + '"' + dis + ' aria-label="' + (view.game === 'hack' ? _t("Сервер ") : _t("Сундук ")) + (i + 1) + '">' +
-              (view.game === 'hack' ? serverSvg() : chestSvg(i)) + '</button>';
+              '<img class="winter-box" src="img/festival/' + (view.game === 'hack' ? 'server' : 'chest') + '.webp" alt=""><span class="winter-number">' + (i+1) + '</span>' + '</button>';
           }).join('') + '</div>';
       case 'reveal': return top + revealHtml() + nextBtn(dis);
       case 'target': {
@@ -1212,6 +1198,7 @@
   function revealHtml() {
     var r = mine.res || {}, b = mine.box, out = '', unit = bUnit(), nm = r.who ? r.who.name : '';
     if (b && r.k !== 'hackok' && r.k !== 'hackfail') {
+      out += '<img class="winter-prize" alt="" src="img/festival/' + (view.game === 'hack' ? 'lock' : r.delta > 0 ? 'open' : 'chest') + '.webp">';
       out += '<div class="bk-open">' + b.items.map(function (it, i) {
         return '<div class="bk-prize' + (i === b.pick ? ' on' : '') + '">' + bImg(it.img) + '<b>' + esc(it.t) + '</b><small>' + esc(it.s) + '</small></div>';
       }).join('') + '</div>';
@@ -1238,26 +1225,26 @@
     }
     return out + '<div class="bk-result ' + mood + '"><h2>' + esc(head) + '</h2>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + '</div>';
   }
-  /* Озеро для рыбалки: удочка, леска, поплавок, волны. Двигаются только отдельные слои через transform —
-     браузер не перерисовывает картинку каждый кадр, поэтому слабые телефоны не тормозят */
-  var LK_WAVE = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="16" viewBox="0 0 80 16"><path d="M0 8 Q20 0 40 8 T80 8" fill="none" stroke="#B8ECFF" stroke-width="3" stroke-linecap="round"/></svg>');
+  // Координаты лески, поплавка и кругов заданы в одной системе 400 × 250.
   function lakeHtml(cls) {
-    return '<div class="bk-lake ' + cls + '" aria-hidden="true">' +
-      '<svg class="lk-bg" viewBox="0 0 320 200" width="320" height="200"><defs><linearGradient id="lkSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7FD3FF"/><stop offset="1" stop-color="#CDEFFF"/></linearGradient>' +
-      '<linearGradient id="lkWater" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2FA6F0"/><stop offset="1" stop-color="#0B4F9C"/></linearGradient></defs>' +
-      '<rect width="320" height="200" fill="url(#lkSky)"/><circle cx="262" cy="34" r="18" fill="#FFE27A"/><circle cx="262" cy="34" r="26" fill="#FFE27A" opacity=".25"/>' +
-      '<g fill="#fff" opacity=".9"><ellipse cx="70" cy="30" rx="26" ry="9"/><ellipse cx="88" cy="24" rx="16" ry="9"/><ellipse cx="190" cy="44" rx="20" ry="7"/></g>' +
-      '<path d="M0 84 L40 62 L78 80 L120 56 L170 82 L214 64 L262 84 L320 70 L320 96 L0 96Z" fill="#4CB87A"/><path d="M0 92 L320 92 L320 96 L0 96Z" fill="#3A9A64"/>' +
-      '<rect y="94" width="320" height="106" fill="url(#lkWater)"/>' +
-      '<g fill="#0A3F7E" opacity=".3"><path d="M60 176 q10 -7 20 0 q-10 7 -20 0 l-6 -5 v10z"/><path d="M246 156 q10 -6 18 0 q-8 6 -18 0 l-5 -4 v8z"/></g>' +
-      '<g fill="#2E8B57"><path d="M296 200 q4 -40 2 -70 q4 30 6 70z"/><path d="M306 200 q2 -30 8 -52 q-2 26 -2 52z"/><path d="M286 200 q-2 -26 -10 -44 q8 20 14 44z"/></g></svg>' +
-      '<i class="lk-wave w1" style="background-image:url(\'' + LK_WAVE + '\')"></i><i class="lk-wave w2" style="background-image:url(\'' + LK_WAVE + '\')"></i>' +
-      '<i class="lk-r r1"></i><i class="lk-r r2"></i>' +
-      '<svg class="lk-line" viewBox="0 0 320 200" width="320" height="200"><path d="M98 32 Q170 64 214 120" fill="none" stroke="#fff" stroke-width="1.6"/></svg>' +
-      '<i class="lk-bob"><svg viewBox="0 0 16 24" width="16" height="24"><rect x="7" y="0" width="2" height="9" fill="#333"/><path d="M1 14 a7 7 0 0 1 14 0z" fill="#E21B3C"/><path d="M1 14 a7 7 0 0 0 14 0z" fill="#fff"/></svg></i>' +
-      '<svg class="lk-rod" viewBox="0 0 320 200" width="320" height="200"><path d="M-4 200 L98 30" stroke="#6B3E1B" stroke-width="7" stroke-linecap="round"/><path d="M-4 200 L40 128" stroke="#3B2210" stroke-width="10" stroke-linecap="round"/><circle cx="30" cy="146" r="9" fill="#9AA4B2" stroke="#3B4252" stroke-width="3"/></svg>' +
-      '<span class="lk-splash"><i></i><i></i><i></i><i></i><i></i></span></div>';
+    var casting = cls === 'is-cast';
+    var line = casting ? 'M166 43 Q227 70 262 146' : 'M166 43 Q164 64 174 90';
+    var motion = casting && !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return '<div class="ice-lake ' + cls + '" aria-hidden="true">' +
+      '<img class="ice-guide" src="img/festival/' + (casting ? 'blue' : 'orange') + '.webp" alt="">' +
+      '<svg viewBox="0 0 400 250" fill="none" stroke-linecap="round">' +
+        '<g stroke="#091a34" stroke-width="10"><path d="M-7 216 Q101 33 166 43"/><path stroke="#ffb33a" stroke-width="5" d="M-7 216 Q101 33 166 43"/>' +
+        '<path stroke="#582b24" stroke-width="17" d="M-7 216 L28 160"/><circle cx="42" cy="165" r="13" fill="#e43137" stroke-width="5"/><circle cx="42" cy="165" r="5" fill="#ffee9c" stroke-width="2"/></g>' +
+        '<path stroke="#ffffff" stroke-width="1.6" d="' + line + '">' +
+          (motion ? '<animate attributeName="d" values="M166 43 Q164 64 174 90;M166 43 Q207 10 222 35;M166 43 Q225 37 254 89;M166 43 Q227 70 262 146" dur=".72s" fill="freeze"/>' : '') + '</path>' +
+        (casting ? '<g transform="translate(262 159)" stroke="#d4ffff" stroke-width="2"><ellipse class="ice-ring" rx="32" ry="7"/><ellipse class="ice-ring late" rx="39" ry="10"/></g>' : '') +
+        '<g transform="translate(' + (casting ? '262 146' : '174 90') + ')">' +
+          (motion ? '<animateTransform attributeName="transform" type="translate" values="174 90;222 35;254 89;262 146" dur=".72s" fill="freeze"/>' : '') +
+          '<g class="ice-float"><path d="M0 0 V21" stroke="#182b41" stroke-width="4"/><circle cy="8" r="8.5" fill="white" stroke="#05345b" stroke-width="2"/><path d="M-8 8a8 8 0 0 1 16 0" fill="#ff383d"/><circle cx="-3" cy="4" r="1.6" fill="white"/></g>' +
+        '</g>' +
+      '</svg><i class="ice-dust"></i></div>';
   }
+
   /* Улов: карточка редкости — свечение, лучи, искры, рыба выпрыгивает, килограммы считаются */
   function catchHtml() {
     var r = mine.res || {}, f = FB.Blooket.FISH_BY[r.id] || FB.Blooket.FISH_BY.boot;
@@ -1310,7 +1297,7 @@
       FX.unlock(); FX.play('click'); FX.vibrate(20);
       renderB();
       clearTimeout(castT);
-      castT = setTimeout(function () { if (mine && mine.st === 'cast' && mine.step === stepNow) bk('cast', {}); }, 1500);
+      castT = setTimeout(function () { if (mine && mine.st === 'cast' && mine.step === stepNow) bk('cast', {}); }, 1850);
     }
   }
   /* Полоска времени игры сверху и повторная отправка хода, если ответ от организатора не пришёл */
