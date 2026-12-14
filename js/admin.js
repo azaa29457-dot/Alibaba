@@ -144,7 +144,17 @@
       (sl ? '<ul class="adm-list">' + sl + '</ul>' : '') +
       (isMain ? '<form id="superForm" class="adm-row" autocomplete="off"><input id="superName" class="adm-input" maxlength="24" placeholder="' + _t("Имя нового главного админа") + '" aria-label="' + _t("Имя нового главного админа") + '">' +
         '<button class="btn btn-yellow btn-small" type="submit">' + _t("Назначить") + '</button></form><p class="muted small">' + _t("Он получит свой код — его вводят в «Настройках». Ваш главный код он не узнает.") + '</p>' : '') + '</section>';
-    return '<div class="adm-admins">' + supSec +
+    var mainCard = '';
+    if (FB.Adm.canManage()) {
+      var mn = FB.Adm.mainName(), xc = FB.Adm.transferCode(), xp = FB.Adm.transferPending();
+      mainCard = '<section class="adm-card"><h3>' + _t("Главный админ") + '</h3><p class="adm-mainrow">👑 <b>' + esc(mn) + '</b></p>' +
+        (isMain ? '<form id="mnameForm" class="adm-row" autocomplete="off"><input id="mnameIn" class="adm-input" maxlength="24" value="' + esc(mn) + '" aria-label="' + _t("Ник главного админа") + '">' +
+          '<button class="btn btn-yellow btn-small" type="submit">' + _t("Сменить ник") + '</button></form>' +
+          '<h4 class="adm-sub">' + _t("Передать должность") + '</h4><p class="muted">' + _t("Новый главный админ получит код и введёт его в «Настройках». С этого момента главным станет он, а вы — обычным админом. Пока код не введён, главным остаётесь вы.") + '</p>' +
+          (xp ? '<p class="muted">' + (xc ? _t("Код передачи: {0}", ['<b class="adm-code">' + esc(xc) + '</b>']) : _t("Передача ждёт ввода кода.")) + '</p><button type="button" class="btn btn-danger btn-small" data-a="xcancel">' + _t("Отменить передачу") + '</button>'
+            : '<button type="button" class="btn btn-ghost btn-small" data-a="xstart">' + _t("Передать должность") + '</button>') : '') + '</section>';
+    }
+    return '<div class="adm-admins">' + mainCard + supSec +
       '<section class="adm-card"><h3>' + _t("Промокод для админов") + '</h3><p class="muted">' +
       (promo ? _t("Промокод: {0}", ['<b class="adm-code">' + esc(promo) + '</b>']) : _t("Промокод знает владелец сайта.")) +
       '</p><p class="muted small">' + _t("Промокод один и не меняется. Удалённые админы не смогут войти с ним снова.") + '</p></section>' +
@@ -336,6 +346,21 @@
       switch (t.getAttribute('data-a')) {
         case 'home': leave(); break;
         case 'csv': csv(); break;
+        case 'xstart':
+          UI.confirm(_t("Передать должность главного админа? Вы получите код для нового главного админа. Пока он не введёт код, главным остаётесь вы."), _t("Передать")).then(function (ok) {
+            if (!ok) return;
+            t.disabled = true;
+            FB.Adm.transferStart().then(function (code) {
+              render();
+              UI.confirm(_t("Код передачи: {0}. Отдайте его только новому главному админу — он вводит его в «Настройках». Код всегда виден в этой вкладке, пока передача не завершена.", [code]), _t("Понятно"));
+            }, function () { t.disabled = false; UI.toast(_t("Нет связи — попробуйте ещё раз")); });
+          });
+          break;
+        case 'xcancel':
+          UI.confirm(_t("Отменить передачу? Код перестанет работать."), _t("Отменить")).then(function (ok) {
+            if (ok) FB.Adm.transferCancel().then(function () { UI.toast(_t("Передача отменена")); render(); }, function () { UI.toast(_t("Нет связи — попробуйте ещё раз")); });
+          });
+          break;
         case 'sync': t.disabled = true; FB.Adm.sync().then(function () { render(); }, function () { render(); }); break;
         case 'rmall':
           UI.confirm(FB.Adm.isMain() ? _t("Удалить всех админов и всех главных админов? Их устройства потеряют права, а удалённые не смогут войти по промокоду снова.") : _t("Удалить всех админов? Их устройства потеряют права, а удалённые не смогут войти по промокоду снова."), _t("Удалить всех")).then(function (ok) {
@@ -346,6 +371,14 @@
           UI.confirm(_t("Удалить всю историю игр? Это нельзя отменить."), _t("Удалить")).then(function (ok) { if (ok) { L.clear(); render(); } });
           break;
       }
+    });
+    var nf = UI.$('#mnameForm');
+    if (nf) nf.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var v = UI.$('#mnameIn').value.trim();
+      if (!v) { UI.$('#mnameIn').focus(); return; }
+      nf.querySelector('button').disabled = true;
+      FB.Adm.setMainName(v).then(function () { UI.toast(_t("Ник изменён")); render(); }, function () { nf.querySelector('button').disabled = false; UI.toast(_t("Нет связи — попробуйте ещё раз")); });
     });
     var sf = UI.$('#superForm');
     if (sf) sf.addEventListener('submit', function (e) {

@@ -17,7 +17,7 @@
   /* Промокод админов один и не меняется: в файлах только его хеш; текст — зашифрован ключом главного админа (виден только ему) */
   var PROMO = { salt: '36w1u5hoywa9mzte', hash: '2f98cdf2c53de6110cc46da5bff23262ad2e5149ebf65aea50ee2066fb6fa3a1', iv: 'f-L4RmefCJ15uGa4', ct: '-39cuv3mU91VTegxqSndJbF9MkiGyjDUuszdkjhvZoi_6w' };
   var NS = 'alibaba-quiz-v1/adm/', T_REG = NS + 'reg', T_REQ = NS + 'req/';
-  var K_ME = 'alibaba.adm', K_KEY = 'alibaba.adm.key', K_PROMO = 'alibaba.adm.promo', K_REG = 'alibaba.adm.reg', K_SKEY = 'alibaba.adm.skey', K_SCODES = 'alibaba.adm.scodes', K_PEND = 'alibaba.adm.pend';
+  var K_ME = 'alibaba.adm', K_KEY = 'alibaba.adm.key', K_PROMO = 'alibaba.adm.promo', K_REG = 'alibaba.adm.reg', K_SKEY = 'alibaba.adm.skey', K_PUB = 'alibaba.adm.pub', K_XCODE = 'alibaba.adm.xcode', K_SCODES = 'alibaba.adm.scodes', K_PEND = 'alibaba.adm.pend';
   var subtle = root.crypto && root.crypto.subtle;
   var enc = root.TextEncoder ? new TextEncoder() : null;
 
@@ -56,13 +56,27 @@
       .then(function (k) { return subtle.decrypt({ name: 'AES-GCM', iv: unb64u(PROMO.iv) }, k, unb64u(PROMO.ct)); })
       .then(function (buf) { var t = new TextDecoder().decode(buf); UI.store.set(K_PROMO, t); return t; }, function () { return ''; });
   }
-  A.leave = function () { UI.store.del(K_ME); UI.store.del(K_KEY); UI.store.del(K_PROMO); UI.store.del(K_SKEY); UI.store.del(K_SCODES); UI.store.del(K_PEND); };
+  A.leave = function () { UI.store.del(K_ME); UI.store.del(K_KEY); UI.store.del(K_PUB); UI.store.del(K_XCODE); UI.store.del(K_PROMO); UI.store.del(K_SKEY); UI.store.del(K_SCODES); UI.store.del(K_PEND); };
 
   /* ---------- подпись списка ---------- */
   function supersOf(c) {
     return ((c && c.supers) || []).map(function (x) { return { id: String(x.id), name: String(x.name), at: x.at | 0, x: String(x.x), y: String(x.y), salt: String(x.salt), iv: String(x.iv), ek: String(x.ek) }; });
   }
-  function canonCore(c) { return JSON.stringify({ v: 'core1', sv: (c && c.sv) | 0, supers: supersOf(c) }); }
+  /* Цепочка владельцев: корень — главный код из файлов сайта; каждое звено подписано предыдущим владельцем.
+     Так главный админ может передать должность: новый владелец получает свой ключ, старый перестаёт быть главным. */
+  function chainOf(c) { return ((c && c.chain) || []).map(function (l) { return { x: String(l.x), y: String(l.y), at: l.at | 0, sig: String(l.sig) }; }); }
+  function xferOf(c) {
+    var x = c && c.xfer; if (!x || !x.link) return null;
+    return { x: String(x.x), y: String(x.y), salt: String(x.salt), iv: String(x.iv), ek: String(x.ek), at: x.at | 0, name: String(x.name || ''), link: { x: String(x.link.x), y: String(x.link.y), at: x.link.at | 0, sig: String(x.link.sig) } };
+  }
+  function canonCore(c) {
+    var o = { v: 'core1', sv: (c && c.sv) | 0, supers: supersOf(c) };
+    var ch = chainOf(c); if (ch.length) o.chain = ch;
+    var xf = xferOf(c); if (xf) o.xfer = xf;
+    var mn = c && c.mname ? String(c.mname).slice(0, 24) : ''; if (mn) o.mname = mn;
+    return JSON.stringify(o);
+  }
+  function ownCanon(i, px, l) { return JSON.stringify(['alibaba-own-v1', i, String(px), String(l.x), String(l.y), l.at | 0]); }
   function canon(r) {
     if (r.core || r.by || r.pe) return JSON.stringify(v2(r));
     return JSON.stringify({
@@ -88,18 +102,34 @@
   function pubOf(x, y) { return subtle.importKey('jwk', { kty: 'EC', crv: 'P-256', x: x, y: y }, EC, false, ['verify']); }
   function vText(kp, sig, text) { return kp.then(function (k) { return subtle.verify(SH, k, unb64u(sig), enc.encode(text)); }).catch(function () { return false; }); }
   function superIn(r, id) { return id ? supersOf(r && r.core).filter(function (x) { return x.id === id; })[0] || null : null; }
+  function chainHead(core) { // текущий владелец: проходим цепочку от корня; null — цепочка неверная
+    var ch = chainOf(core), cur = { x: PUB.x, y: PUB.y }, p = Promise.resolve(true);
+    ch.forEach(function (l, i) {
+      p = p.then(function (ok) {
+        if (!ok) return false;
+        var prev = cur;
+        return vText(pubOf(prev.x, prev.y), l.sig, ownCanon(i, prev.x, l)).then(function (g) { if (g) cur = { x: l.x, y: l.y }; return g; });
+      });
+    });
+    return p.then(function (ok) { return ok ? cur : null; });
+  }
+  function myPub() { var k = UI.store.get(K_PUB, null); return k && k.x ? { x: k.x, y: k.y } : { x: PUB.x, y: PUB.y }; }
   function verify(r) {
     if (!subtle || !r || !r.sig) return Promise.resolve(false);
     if (!r.core) return r.by ? Promise.resolve(false) : vText(mainPub(), r.sig, canon(r));
-    return vText(mainPub(), String(r.csig || ''), canonCore(r.core)).then(function (ok) {
-      if (!ok) return false;
-      if (!r.by) return vText(mainPub(), r.sig, canon(r));
-      var su = superIn(r, r.by);
-      return su ? vText(pubOf(su.x, su.y), r.sig, canon(r)) : false;
+    return chainHead(r.core).then(function (head) {
+      if (!head) return false;
+      var hp = pubOf(head.x, head.y);
+      return vText(hp, String(r.csig || ''), canonCore(r.core)).then(function (ok) {
+        if (!ok) return false;
+        if (!r.by) return vText(hp, r.sig, canon(r));
+        var su = superIn(r, r.by);
+        return su ? vText(pubOf(su.x, su.y), r.sig, canon(r)) : false;
+      });
     });
   }
   function myKey() { // ключ подписи этого устройства: главный — из главного кода, «ещё главный» — свой
-    if (A.isMain()) return { kty: 'EC', crv: 'P-256', d: UI.store.get(K_KEY, ''), x: PUB.x, y: PUB.y };
+    if (A.isMain()) { var mp = myPub(); return { kty: 'EC', crv: 'P-256', d: UI.store.get(K_KEY, ''), x: mp.x, y: mp.y }; }
     var k = UI.store.get(K_SKEY, null);
     return k && k.d ? { kty: 'EC', crv: 'P-256', d: k.d, x: k.x, y: k.y } : null;
   }
@@ -119,7 +149,8 @@
     }).then(function (s) { var out = JSON.parse(canon(r)); out.sig = s; return out; });
   }
   function signCore(r) { // только главный: новый состав «ещё главных»
-    r.core = { sv: ((r.core && r.core.sv) | 0) + 1, supers: supersOf(r.core) .concat([]) };
+    var c = r.core || {};
+    r.core = { sv: (c.sv | 0) + 1, supers: supersOf(c), chain: chainOf(c), xfer: c.xfer || null, mname: c.mname || '' };
     return r;
   }
   /* Короткие команды главного админа (например, «Удача» с телефона): подпись тем же ключом */
@@ -135,7 +166,10 @@
   };
   A.verifyMsg = function (o) { // главный — по открытому ключу; «ещё главный» — по ключу из подписанного списка (если его нет — скачать)
     if (!subtle || !o || !o.sig) return Promise.resolve(false);
-    if (!o.by) return vText(mainPub(), o.sig, mcanon(o));
+    if (!o.by) {
+      var chk = function (reg) { return chainHead((reg || {}).core).then(function (h) { h = h || { x: PUB.x, y: PUB.y }; return vText(pubOf(h.x, h.y), o.sig, mcanon(o)); }); };
+      return chk(A.reg()).then(function (ok) { return ok ? true : A.fetch().then(chk); }).catch(function () { return false; }); // список мог устареть: должность главного могли передать
+    }
     var su = superIn(A.reg(), String(o.by));
     return (su ? Promise.resolve(A.reg()) : A.fetch()).then(function (r) {
       var s2 = superIn(r, String(o.by));
@@ -213,14 +247,20 @@
     }).then(function (rs) {
       var best = A.reg();
       function sv(r) { return (r && r.core && r.core.sv) | 0; }
-      (rs || []).forEach(function (r) { if (r && (!best || sv(r) > sv(best) || (sv(r) === sv(best) && (r.seq | 0) > (best.seq | 0)))) best = r; });
+      function cl(r) { return r && r.core && r.core.chain ? r.core.chain.length : 0; }
+      function newer(a, b) { return cl(a) !== cl(b) ? cl(a) > cl(b) : sv(a) !== sv(b) ? sv(a) > sv(b) : (a.seq | 0) > (b.seq | 0); }
+      (rs || []).forEach(function (r) { if (r && (!best || newer(r, best))) best = r; });
       if (best) UI.store.set(K_REG, best);
       return best;
     });
   };
   function save(r) { // главный или «ещё главный»: подписать и разослать (ошибка, если ни один брокер не принял)
     r.seq = Math.max((A.reg() || {}).seq | 0, (r.seq | 0)) + 1; r.t = Date.now();
-    return sign(r).then(function (s) { UI.store.set(K_REG, s); return publishAll(T_REG, JSON.stringify(s), true).then(function () { return s; }); });
+    var guard = A.isMain() ? A.fetch().then(function (best) { // перед публикацией главный сверяется со свежим списком: бывший главный ничего перезаписать не может
+      if (best && best.core && best.core.chain && best.core.chain.length > chainOf(r.core).length) throw new Error('moved');
+      return chainHead(r.core);
+    }).then(function (h) { var mp = myPub(); if (!h || h.x !== mp.x) throw new Error('moved'); }) : Promise.resolve();
+    return guard.then(function () { return sign(r); }).then(function (s) { UI.store.set(K_REG, s); return publishAll(T_REG, JSON.stringify(s), true).then(function () { return s; }); });
   }
   function emptyReg() { return { seq: 0, t: 0, promo: null, admins: [], banned: [], core: { sv: 0, supers: [] }, csig: '', by: '' }; }
   function copy(r) { return JSON.parse(canon(r || emptyReg())); }
@@ -233,8 +273,12 @@
     var tries = n.indexOf('ALI') === 0 ? [n] : [n, 'ALI' + n];
     return Promise.all(tries.map(function (x) { return sha('alibaba-main-v1|' + x).then(hex); })).then(function (hs) {
       var mi = hs.indexOf(MAIN_HASH);
-      if (mi >= 0) return becomeMain(tries[mi]);
+      if (mi >= 0) return A.fetch().then(function (reg) {
+        if (reg && reg.core && reg.core.chain && reg.core.chain.length) return { ok: false, why: 'moved' }; // должность главного уже передали
+        return becomeMain(tries[mi]);
+      });
       return A.fetch().then(function (reg) {
+        if (n.indexOf('OWN') === 0) return reg ? redeemOwner(n, reg) : { ok: false, why: 'net' };
         if (n.indexOf('ALS') === 0 && reg) return becomeSuper(n, reg);
         return promoHash(n, PROMO.salt).then(function (h) {
           if (h !== PROMO.hash) return { ok: false, why: 'bad' };
@@ -317,6 +361,102 @@
     var sc = UI.store.get(K_SCODES, {}) || {}; delete sc[id]; UI.store.set(K_SCODES, sc);
     return save(r);
   };
+
+  /* ---------- главный админ: передать должность и сменить ник ---------- */
+  A.mainName = function () { var r = A.reg(); return (r && r.core && r.core.mname) || (A.isMain() ? A.name() : '') || _t("Главный админ"); };
+  A.setMainName = function (name) {
+    if (!A.isMain()) return Promise.reject(new Error('main'));
+    var nm = String(name || '').trim().slice(0, 24);
+    if (!nm) return Promise.reject(new Error('name'));
+    return A.fetch().then(function (reg) {
+      var r = copy(reg || A.reg()); signCore(r); r.core.mname = nm; r.csig = '';
+      return save(r);
+    }).then(function (res) { var m = me(); if (m) { m.name = nm; UI.store.set(K_ME, m); } return res; });
+  };
+  function ownerCode() { var a = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s = 'OWN'; var b = new Uint8Array(12); root.crypto.getRandomValues(b); for (var i = 0; i < 12; i++) s += (i % 4 ? '' : '-') + a[b[i] % a.length]; return s; }
+  A.transferPending = function () { var r = A.reg(); return !!(r && r.core && r.core.xfer); };
+  A.transferCode = function () { return A.isMain() && A.transferPending() ? UI.store.get(K_XCODE, '') : ''; };
+  A.transferStart = function () { // новый главный получает код; пока он не введён, главным остаётся этот админ
+    if (!A.isMain()) return Promise.reject(new Error('main'));
+    var code = ownerCode(), salt = rid(16), iv = new Uint8Array(12), pair, link, mp = myPub(), idx = 0;
+    root.crypto.getRandomValues(iv);
+    return A.fetch().then(function (reg) {
+      var r = copy(reg || A.reg());
+      idx = chainOf(r.core).length;
+      return (UI.store.get(K_PROMO, '') ? Promise.resolve(UI.store.get(K_PROMO, '')) : promoText()).then(function (pt) {
+        return subtle.generateKey(EC, true, ['sign', 'verify']).then(function (kp) { return subtle.exportKey('jwk', kp.privateKey); }).then(function (jwk) {
+          pair = jwk;
+          link = { x: pair.x, y: pair.y, at: Date.now() };
+          return sText(myKey(), ownCanon(idx, mp.x, link));
+        }).then(function (sg) {
+          link.sig = sg;
+          return aesKey(code, salt);
+        }).then(function (k) {
+          return subtle.encrypt({ name: 'AES-GCM', iv: iv }, k, enc.encode(JSON.stringify({ d: pair.d, p: pt || '', sc: UI.store.get(K_SCODES, {}) || {} })));
+        }).then(function (ek) {
+          signCore(r);
+          r.core.xfer = { x: pair.x, y: pair.y, salt: salt, iv: b64u(iv), ek: b64u(ek), at: Date.now(), name: A.mainName(), link: link };
+          r.csig = '';
+          var dev = A.dev();
+          r.admins = (r.admins || []).filter(function (a) { return a.id !== dev; }).concat([{ id: dev, name: A.name() || _t("Админ"), at: Date.now() }]); // после передачи это устройство останется обычным админом
+          r.banned = (r.banned || []).filter(function (b) { return b.id !== dev; });
+          return save(r);
+        });
+      });
+    }).then(function () { UI.store.set(K_XCODE, code); return code; });
+  };
+  A.transferCancel = function () {
+    if (!A.isMain()) return Promise.reject(new Error('main'));
+    return A.fetch().then(function (reg) {
+      var r = copy(reg || A.reg()); signCore(r); r.core.xfer = null; r.csig = '';
+      return save(r);
+    }).then(function (res) { UI.store.del(K_XCODE); return res; });
+  };
+  function redeemOwner(n, reg) { // новый главный вводит код передачи
+    var xf = reg && reg.core && reg.core.xfer, o = null;
+    if (!xf) return Promise.resolve({ ok: false, why: 'bad' });
+    return aesKey(n, xf.salt).then(function (k) { return subtle.decrypt({ name: 'AES-GCM', iv: unb64u(xf.iv) }, k, unb64u(xf.ek)); })
+      .then(function (buf) { o = JSON.parse(new TextDecoder().decode(buf)); }, function () { o = null; })
+      .then(function () {
+        if (!o || !o.d) return { ok: false, why: 'bad' };
+        return chainHead(reg.core).then(function (head) {
+          if (!head) return { ok: false, why: 'bad' };
+          var l = xf.link, ch = chainOf(reg.core);
+          return vText(pubOf(head.x, head.y), l.sig, ownCanon(ch.length, head.x, l)).then(function (ok) {
+            if (!ok || l.x !== xf.x || l.y !== xf.y) return { ok: false, why: 'bad' };
+            return sText({ kty: 'EC', crv: 'P-256', d: o.d, x: xf.x, y: xf.y }, 'chk').then(function (sg) { return vText(pubOf(xf.x, xf.y), sg, 'chk'); }).then(function (good) {
+              if (!good) return { ok: false, why: 'bad' };
+              var was = { me: UI.store.get(K_ME, null), key: UI.store.get(K_KEY, ''), pub: UI.store.get(K_PUB, null), promo: UI.store.get(K_PROMO, ''), sc: UI.store.get(K_SCODES, null) };
+              UI.store.set(K_KEY, o.d); UI.store.set(K_PUB, { x: xf.x, y: xf.y });
+              UI.store.set(K_ME, { role: 'main', name: String((reg.core && reg.core.mname) || xf.name || _t("Главный админ")), t: Date.now() });
+              if (o.p) UI.store.set(K_PROMO, o.p);
+              if (o.sc) UI.store.set(K_SCODES, o.sc);
+              var r = copy(reg); signCore(r);
+              r.core.chain = ch.concat([{ x: l.x, y: l.y, at: l.at, sig: l.sig }]); r.core.xfer = null; r.csig = '';
+              return save(r).then(function () { return { ok: true, role: 'main' }; }, function () {
+                UI.store.set(K_ME, was.me); UI.store.set(K_KEY, was.key); UI.store.set(K_PUB, was.pub); UI.store.set(K_PROMO, was.promo); UI.store.set(K_SCODES, was.sc);
+                if (!was.me) UI.store.del(K_ME); if (!was.key) UI.store.del(K_KEY); if (!was.pub) UI.store.del(K_PUB);
+                return { ok: false, why: 'net' };
+              });
+            });
+          });
+        });
+      });
+  }
+  /* Если должность главного передали другому — это устройство становится обычным админом */
+  function demoteIfMoved(reg) {
+    if (!reg || !A.isMain()) return Promise.resolve(false);
+    return chainHead(reg.core).then(function (head) {
+      var mp = myPub();
+      if (!head || head.x === mp.x) return false;
+      var dev = A.dev(), nm = A.name(), listed = (reg.admins || []).some(function (a) { return a.id === dev; });
+      UI.store.del(K_KEY); UI.store.del(K_PUB); UI.store.del(K_PROMO); UI.store.del(K_SCODES); UI.store.del(K_XCODE);
+      if (listed) UI.store.set(K_ME, { role: 'admin', name: nm, t: Date.now() }); else UI.store.del(K_ME);
+      UI.toast(_t("Должность главного админа передана другому"));
+      return true;
+    });
+  }
+  A.checkMoved = function () { return A.fetch().then(demoteIfMoved); };
 
   /* ---------- главный админ: управление ---------- */
   A.setPromo = function () { return Promise.reject(new Error('fixed')); }; // промокод постоянный
@@ -410,8 +550,15 @@
   A.check = function () {
     var m = me();
     if (!m || !subtle) return Promise.resolve(null);
-    var p = A.canManage() ? A.sync() : A.fetch();
-    return p.then(function (reg) {
+    return A.fetch().then(function (reg0) {
+      return demoteIfMoved(reg0).then(function (mv) {
+        if (mv) return A.isAdmin() ? 'ok' : 'lost';
+        return (A.canManage() ? A.sync() : Promise.resolve(reg0)).then(function (reg) { return afterCheck(m, reg); });
+      });
+    }).catch(function () { return null; });
+  };
+  function afterCheck(m, reg) {
+    return Promise.resolve().then(function () {
       if (reg && m.role === 'super' && !superIn(reg, m.sid)) {
         A.leave();
         UI.toast(_t("Владелец сайта убрал вас из главных админов"));
@@ -446,8 +593,8 @@
         return 'lost';
       }
       return null;
-    }).catch(function () { return null; });
-  };
+    });
+  }
   A.republish = function () { // главный: разослать сохранённый список (если брокер его потерял)
     var r = A.reg();
     if (A.canManage() && r && r.sig) return publishAll(T_REG, JSON.stringify(r), true);
@@ -461,6 +608,7 @@
     function body() {
       var role = A.role();
       var head = '<h2>' + _t("Настройки") + '</h2><div class="set-sec"><h3>' + _t("Язык") + '</h3>' + UI.langSwitch('lang-sw-set') + '</div>' +
+        '<div class="set-sec"><h3>' + _t("Снег и гирлянды на экране") + '</h3><button class="btn btn-ghost" type="button" id="snowTog">' + (UI.snowOn() ? _t("❄ Снег и гирлянды включены") : _t("Снег и гирлянды выключены")) + '</button></div>' +
         (/AlibabaApp\//.test(navigator.userAgent) ? '' : '<div class="set-sec"><h3>' + _t("Приложение для Android") + '</h3><p class="muted">' + _t("В нём Gemini и другие ИИ не видят экран игры.") + '</p><a class="btn btn-ghost" href="app/Alibaba.apk" download="TUR-TUR.apk">' + _t("Скачать приложение") + '</a></div>');
       if (role === 'pending') {
         return head + '<div class="set-sec"><h3>' + _t("Админ") + '</h3><p class="adm-badge">' + _t("⏳ Заявка отправлена: {0}", [UI.esc(A.name())]) + '</p><p class="muted">' +
@@ -479,7 +627,7 @@
           '<p class="adm-err" id="admErr" role="alert"></p><button class="btn btn-yellow" type="submit" id="admGo">' + _t("Активировать") + '</button></form>' +
           '<button class="btn btn-ghost" type="button" data-close="1">' + _t("Закрыть") + '</button>';
       }
-      return head + '<div class="set-sec"><h3>' + _t("Админ") + '</h3><p class="adm-badge">' + (role === 'main' ? _t("👑 Вы главный админ") : role === 'super' ? _t("👑 Вы главный админ: {0}", [UI.esc(A.name())]) : _t("⭐ Вы админ: {0}", [UI.esc(A.name())])) + '</p>' +
+      return head + '<div class="set-sec"><h3>' + _t("Админ") + '</h3><p class="adm-badge">' + (role === 'main' ? _t("👑 Вы главный админ") + ' «' + UI.esc(A.name()) + '»' : role === 'super' ? _t("👑 Вы главный админ: {0}", [UI.esc(A.name())]) : _t("⭐ Вы админ: {0}", [UI.esc(A.name())])) + '</p>' +
         (A.canManage() ? '<button class="btn btn-yellow" type="button" id="admMain">' + _t("👑 Панель главного админа") + '</button>' : '') +
         '<button class="btn ' + (A.canManage() ? 'btn-ghost' : 'btn-yellow') + '" type="button" id="admOpen">' + _t("Открыть админ-панель") + '</button>' +
         (role !== 'main' ? '<form class="set-sec adm-up" id="admForm" autocomplete="off"><h3>' + _t("Код главного админа") + '</h3><p class="muted">' + _t("Если у вас есть код главного админа — введите его здесь.") + '</p>' +
@@ -498,9 +646,11 @@
         A.tryCode(UI.$('#admCode', w).value, UI.$('#admName', w).value).then(function (r) {
           btn.disabled = false;
           if (r.ok) { UI.toast(r.role === 'pending' ? _t("Заявка отправлена главному админу") : r.role === 'admin' ? _t("Готово: вы админ") : _t("Вы главный админ")); draw(); return; }
-          err.textContent = r.why === 'banned' ? _t("Это устройство удалено из админов") : r.why === 'nocrypto' ? _t("Браузер слишком старый") : _t("Неверный промокод");
+          err.textContent = r.why === 'banned' ? _t("Это устройство удалено из админов") : r.why === 'nocrypto' ? _t("Браузер слишком старый") : r.why === 'moved' ? _t("Должность главного админа передана другому — этот код больше не работает") : r.why === 'net' ? _t("Нет связи — попробуйте ещё раз") : _t("Неверный промокод");
         }, function () { btn.disabled = false; err.textContent = _t("Нет связи — попробуйте ещё раз"); });
       });
+      var sn = UI.$('#snowTog', w);
+      if (sn) sn.addEventListener('click', function () { UI.setSnow(!UI.snowOn()); sn.textContent = UI.snowOn() ? _t("❄ Снег и гирлянды включены") : _t("Снег и гирлянды выключены"); });
       var re = UI.$('#admRe', w);
       if (re) re.addEventListener('click', function () { re.disabled = true; A.check().then(function () { draw(); }); });
       var mo = UI.$('#admMain', w);
@@ -522,7 +672,8 @@
   /* Удалённый админ теряет права сам: проверка при возврате на вкладку и раз в полминуты (не главные) */
   var chk = 0;
   function watch() {
-    if (chk || document.hidden || !(A.isAdmin() || A.isPending()) || A.canManage()) return;
+    if (chk || document.hidden || !(A.isAdmin() || A.isPending())) return;
+    if (A.canManage()) { if (A.isMain()) { chk = 1; A.checkMoved().then(function (mv) { chk = 0; if (mv && FB.Admin && document.querySelector('.adm')) FB.Admin.open('games'); }, function () { chk = 0; }); } return; }
     chk = 1;
     A.check().then(function (r) { chk = 0; if (r === 'lost' && FB.UI && FB.UI.home && !document.querySelector('.game, .host, .ph')) { try { FB.UI.home(); } catch (e) { } } }, function () { chk = 0; });
   }

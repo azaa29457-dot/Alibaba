@@ -37,9 +37,23 @@
     if (!UI.THEMES.some(function (x) { return x.id === t; })) t = 'newyear';
     document.body.setAttribute('data-theme', t);
     UI.nyFx(t === 'newyear');
+    UI.nySnow();
+  };
+  /* Снег поверх экрана: на всех страницах и во всех играх (это не фон). Выключается в «Настройках». */
+  UI.snowOn = function () { return UI.store.get('alibaba.snow', 1) !== 0; };
+  UI.setSnow = function (on) { UI.store.set('alibaba.snow', on ? 1 : 0); UI.nySnow(); };
+  UI.nySnow = function () {
+    var el = document.getElementById('nySnow'), cn = document.getElementById('nyCorner');
+    if (!UI.snowOn()) { if (el) el.remove(); if (cn) cn.remove(); return; }
+    if (el) return;
+    el = document.createElement('div');
+    el.id = 'nySnow'; el.setAttribute('aria-hidden', 'true');
+    el.innerHTML = '<div class="ny-snow ny-s1"></div><div class="ny-snow ny-s2"></div><div class="ny-snow ny-s3"></div>';
+    document.body.appendChild(el);
+    if (!cn) { cn = document.createElement('div'); cn.id = 'nyCorner'; cn.setAttribute('aria-hidden', 'true'); cn.innerHTML = nyCornerSvg('l') + nyCornerSvg('r'); document.body.appendChild(cn); }
   };
   /* Новый год: нарисованная сцена на весь экран (под интерфейсом), падающий снег и мерцающая гирлянда сверху */
-  var NYC = ['#FF4D6D', '#FFD23F', '#4DB6FF', '#5CFFA8'];
+  var NYC = ['#FFD84A', '#FFC93C', '#FFE680', '#FFBE2E']; // гирлянда жёлтая (тёплые оттенки)
   function nyGarland() {
     var w = Math.max(320, root.innerWidth || 1000), seg = w < 600 ? 110 : 170, n = Math.ceil(w / seg) + 1;
     var d = 'M-10,4', bulbs = '', k = 0, defs = '';
@@ -57,13 +71,28 @@
     }
     return '<svg class="ny-gar" viewBox="0 0 ' + w + ' 78" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><defs>' + defs + '</defs><path class="wire" d="' + d + '"/>' + bulbs + '</svg>';
   }
+  /* Гирлянды в верхних углах экрана (поверх интерфейса, не мешают нажимать) */
+  function nyCornerSvg(cls) {
+    var defs = '', out = '', k = 0;
+    NYC.forEach(function (c, i) { defs += '<radialGradient id="nyc' + i + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".95"/><stop offset=".4" stop-color="' + c + '" stop-opacity=".38"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>'; });
+    [{ p0: [190, 3], c: [62, 128], p1: [3, 170], n: 5 }, { p0: [112, 3], c: [30, 76], p1: [3, 92], n: 3 }].forEach(function (sw) {
+      out += '<path class="wire" d="M' + sw.p0[0] + ',' + sw.p0[1] + ' Q' + sw.c[0] + ',' + sw.c[1] + ' ' + sw.p1[0] + ',' + sw.p1[1] + '"/>';
+      for (var i = 0; i < sw.n; i++) {
+        var t = (i + 0.5) / sw.n, u = 1 - t, bx = u * u * sw.p0[0] + 2 * u * t * sw.c[0] + t * t * sw.p1[0], by = u * u * sw.p0[1] + 2 * u * t * sw.c[1] + t * t * sw.p1[1], ci = k % 4, dl = ((k * 29) % 17) / 10;
+        out += '<g transform="translate(' + bx.toFixed(1) + ' ' + by.toFixed(1) + ')" style="--d:-' + dl + 's"><circle class="gl" cy="9" r="15" fill="url(#nyc' + ci + ')"/><rect class="cap" x="-2.5" y="-1" width="5" height="5" rx="1.2"/>' +
+          '<ellipse class="bd" cy="9" rx="4.2" ry="6" fill="' + NYC[ci] + '"/><ellipse cx="-1.3" cy="7.2" rx="1.1" ry="1.8" fill="#fff" opacity=".75"/></g>';
+        k++;
+      }
+    });
+    return '<svg class="ny-corner ' + cls + '" viewBox="0 0 200 200" aria-hidden="true"><defs>' + defs + '</defs>' + out + '</svg>';
+  }
   UI.nyFx = function (on) {
     var el = document.getElementById('nyFx');
     if (!on) { if (el) el.remove(); return; }
     if (el) return;
     el = document.createElement('div');
     el.id = 'nyFx'; el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = '<div class="ny-bg"></div><div class="ny-snow ny-s1"></div><div class="ny-snow ny-s2"></div><div class="ny-snow ny-s3"></div>' + nyGarland();
+    el.innerHTML = '<div class="ny-bg"></div>' + nyGarland();
     document.body.insertBefore(el, document.body.firstChild);
   };
   var nyT = 0;
