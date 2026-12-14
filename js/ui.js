@@ -54,37 +54,59 @@
   };
   /* Новый год: нарисованная сцена на весь экран (под интерфейсом), падающий снег и мерцающая гирлянда сверху */
   var NYC = ['#FFD84A', '#FFC93C', '#FFE680', '#FFBE2E']; // гирлянда жёлтая (тёплые оттенки)
+  var NYD = ['#E2A400', '#D99600', '#E8B422', '#D48600']; // тёмный край стекла лампочки
+  /* общие детали настоящей гирлянды: провод, патрон, стеклянная лампочка, тёплое свечение */
+  function nyDefs(px) {
+    var d = '<linearGradient id="' + px + 'sk" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#0B1A12"/><stop offset=".32" stop-color="#3C6B52"/><stop offset=".62" stop-color="#1A3527"/><stop offset="1" stop-color="#08130D"/></linearGradient>' +
+      '<linearGradient id="' + px + 'rm" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#07110B"/><stop offset=".4" stop-color="#2A4D39"/><stop offset="1" stop-color="#050C08"/></linearGradient>';
+    NYC.forEach(function (c, i) {
+      d += '<radialGradient id="' + px + 'b' + i + '" cx=".4" cy=".36" r=".78"><stop offset="0" stop-color="#FFFDEE"/><stop offset=".3" stop-color="#FFF3B0"/><stop offset=".62" stop-color="' + c + '"/><stop offset="1" stop-color="' + NYD[i] + '"/></radialGradient>' +
+        '<radialGradient id="' + px + 'h' + i + '"><stop offset="0" stop-color="#FFF6C2" stop-opacity=".95"/><stop offset=".22" stop-color="' + c + '" stop-opacity=".6"/><stop offset=".55" stop-color="' + c + '" stop-opacity=".16"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>';
+    });
+    return d;
+  }
+  function nyWire(path, w) {
+    return '<path d="' + path + '" fill="none" stroke="#050E09" stroke-width="' + (w + 1.2) + '" stroke-linecap="round" opacity=".5" transform="translate(.6 1.4)"/>' +
+      '<path d="' + path + '" fill="none" stroke="#12281C" stroke-width="' + w + '" stroke-linecap="round"/>' +
+      '<path d="' + path + '" fill="none" stroke="#4E8466" stroke-width="' + (w * 0.32).toFixed(2) + '" stroke-linecap="round" stroke-dasharray="5 3" opacity=".55" transform="translate(0 -.7)"/>';
+  }
+  function nyBulb(px, x, y, ci, dl, sc) {
+    return '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + sc + ')" style="--d:-' + dl + 's">' +
+      '<circle class="gl" cy="18" r="30" fill="url(#' + px + 'h' + ci + ')"/>' +
+      '<rect x="-3.3" y="-1" width="6.6" height="9.6" rx="1.6" fill="url(#' + px + 'sk)"/>' +
+      '<rect x="-3.3" y="2" width="6.6" height=".9" fill="#000" opacity=".35"/><rect x="-3.3" y="4.6" width="6.6" height=".9" fill="#000" opacity=".35"/>' +
+      '<rect x="-4.6" y="7.6" width="9.2" height="3.4" rx="1.4" fill="url(#' + px + 'rm)"/><rect x="-3.8" y="8" width="3" height=".8" rx=".4" fill="#7FB394" opacity=".45"/>' +
+      '<path d="M-4.7,10.6 C-7.2,16 -6.6,23 -1.3,26.4 Q0,27.3 1.3,26.4 C6.6,23 7.2,16 4.7,10.6 Z" fill="url(#' + px + 'b' + ci + ')" stroke="' + NYD[ci] + '" stroke-width=".5" stroke-opacity=".7"/>' +
+      '<g class="hot"><path d="M-4.7,10.6 C-7.2,16 -6.6,23 -1.3,26.4 Q0,27.3 1.3,26.4 C6.6,23 7.2,16 4.7,10.6 Z" fill="#FFF8CC" opacity=".5"/><ellipse cx="0" cy="18.6" rx="2.7" ry="4.6" fill="#fff" opacity=".85"/></g>' +
+      '<path d="M-2.6,12.6 C-4,15.6 -3.9,19.6 -2.4,22" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round" opacity=".85"/>' +
+      '<circle cx="2.9" cy="22.6" r=".9" fill="#fff" opacity=".6"/></g>';
+  }
   function nyGarland() {
-    var w = Math.max(320, root.innerWidth || 1000), seg = w < 600 ? 110 : 170, n = Math.ceil(w / seg) + 1;
-    var d = 'M-10,4', bulbs = '', k = 0, defs = '';
-    NYC.forEach(function (c, i) { defs += '<radialGradient id="nyg' + i + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".95"/><stop offset=".4" stop-color="' + c + '" stop-opacity=".38"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>'; });
+    var w = Math.max(320, root.innerWidth || 1000), seg = w < 600 ? 112 : 176, n = Math.ceil(w / seg) + 1, per = w < 600 ? 4 : 5;
+    var d = 'M-10,3', bulbs = '', k = 0, hooks = '', defs = nyDefs('nyg');
     for (var i = 0; i < n; i++) {
-      var x0 = i * seg - 10, x1 = x0 + seg, cx = (x0 + x1) / 2, cy = 4 + 46;
-      d += ' Q' + cx + ',' + cy + ' ' + x1 + ',4';
-      [0.18, 0.5, 0.82].forEach(function (t) {
-        var u = 1 - t, bx = u * u * x0 + 2 * u * t * cx + t * t * x1, by = u * u * 4 + 2 * u * t * cy + t * t * 4, ci = k % 4, dl = ((k * 37) % 17) / 10;
-        bulbs += '<g transform="translate(' + bx.toFixed(1) + ' ' + by.toFixed(1) + ')" style="--d:-' + dl + 's">' +
-          '<circle class="gl" cy="12" r="19" fill="url(#nyg' + ci + ')"/><rect class="cap" x="-3" y="-1" width="6" height="6" rx="1.5"/>' +
-          '<ellipse class="bd" cy="12" rx="5.2" ry="7.4" fill="' + NYC[ci] + '"/><ellipse cx="-1.6" cy="9.6" rx="1.4" ry="2.2" fill="#fff" opacity=".75"/></g>';
-        k++;
-      });
+      var x0 = i * seg - 10, x1 = x0 + seg, cx = (x0 + x1) / 2, cy = 3 + 50;
+      d += ' Q' + cx + ',' + cy + ' ' + x1 + ',3';
+      hooks += '<rect x="' + (x1 - 3.4).toFixed(1) + '" y="-4" width="6.8" height="9" rx="2.4" fill="#0B1A12"/><rect x="' + (x1 - 1.6).toFixed(1) + '" y="-4" width="1.4" height="9" fill="#5F9A7A" opacity=".5"/>';
+      for (var j = 1; j <= per; j++) {
+        var t = j / (per + 1), u = 1 - t, bx = u * u * x0 + 2 * u * t * cx + t * t * x1, by = u * u * 3 + 2 * u * t * cy + t * t * 3, ci = k % 4, dl = ((k * 37) % 23) / 10;
+        bulbs += nyBulb('nyg', bx, by - 0.5, ci, dl, 0.92); k++;
+      }
     }
-    return '<svg class="ny-gar" viewBox="0 0 ' + w + ' 78" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><defs>' + defs + '</defs><path class="wire" d="' + d + '"/>' + bulbs + '</svg>';
+    return '<svg class="ny-gar" viewBox="0 0 ' + w + ' 84" preserveAspectRatio="xMinYMin meet" aria-hidden="true"><defs>' + defs + '</defs>' + nyWire(d, 3) + hooks + bulbs + '</svg>';
   }
   /* Гирлянды в верхних углах экрана (поверх интерфейса, не мешают нажимать) */
   function nyCornerSvg(cls) {
-    var defs = '', out = '', k = 0;
-    NYC.forEach(function (c, i) { defs += '<radialGradient id="nyc' + i + '"><stop offset="0" stop-color="' + c + '" stop-opacity=".95"/><stop offset=".4" stop-color="' + c + '" stop-opacity=".38"/><stop offset="1" stop-color="' + c + '" stop-opacity="0"/></radialGradient>'; });
-    [{ p0: [190, 3], c: [62, 128], p1: [3, 170], n: 5 }, { p0: [112, 3], c: [30, 76], p1: [3, 92], n: 3 }].forEach(function (sw) {
-      out += '<path class="wire" d="M' + sw.p0[0] + ',' + sw.p0[1] + ' Q' + sw.c[0] + ',' + sw.c[1] + ' ' + sw.p1[0] + ',' + sw.p1[1] + '"/>';
+    var out = '', k = 0, px = 'nyc' + cls;
+    [{ p0: [196, 3], c: [64, 128], p1: [3, 176], n: 5 }, { p0: [116, 3], c: [32, 78], p1: [3, 96], n: 3 }].forEach(function (sw) {
+      out += nyWire('M' + sw.p0[0] + ',' + sw.p0[1] + ' Q' + sw.c[0] + ',' + sw.c[1] + ' ' + sw.p1[0] + ',' + sw.p1[1], 2.6);
+      out += '<rect x="' + (sw.p0[0] - 3) + '" y="-4" width="6" height="8" rx="2.2" fill="#0B1A12"/>';
       for (var i = 0; i < sw.n; i++) {
-        var t = (i + 0.5) / sw.n, u = 1 - t, bx = u * u * sw.p0[0] + 2 * u * t * sw.c[0] + t * t * sw.p1[0], by = u * u * sw.p0[1] + 2 * u * t * sw.c[1] + t * t * sw.p1[1], ci = k % 4, dl = ((k * 29) % 17) / 10;
-        out += '<g transform="translate(' + bx.toFixed(1) + ' ' + by.toFixed(1) + ')" style="--d:-' + dl + 's"><circle class="gl" cy="9" r="15" fill="url(#nyc' + ci + ')"/><rect class="cap" x="-2.5" y="-1" width="5" height="5" rx="1.2"/>' +
-          '<ellipse class="bd" cy="9" rx="4.2" ry="6" fill="' + NYC[ci] + '"/><ellipse cx="-1.3" cy="7.2" rx="1.1" ry="1.8" fill="#fff" opacity=".75"/></g>';
-        k++;
+        var t = (i + 0.5) / sw.n, u = 1 - t, bx = u * u * sw.p0[0] + 2 * u * t * sw.c[0] + t * t * sw.p1[0], by = u * u * sw.p0[1] + 2 * u * t * sw.c[1] + t * t * sw.p1[1], ci = k % 4, dl = ((k * 29) % 23) / 10;
+        out += nyBulb(px, bx, by - 0.5, ci, dl, 0.78); k++;
       }
     });
-    return '<svg class="ny-corner ' + cls + '" viewBox="0 0 200 200" aria-hidden="true"><defs>' + defs + '</defs>' + out + '</svg>';
+    return '<svg class="ny-corner ' + cls + '" viewBox="0 0 200 200" aria-hidden="true"><defs>' + nyDefs(px) + '</defs>' + out + '</svg>';
   }
   UI.nyFx = function (on) {
     var el = document.getElementById('nyFx');
