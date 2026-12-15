@@ -22,6 +22,7 @@
   FX.isMuted = function () { return muted; };
   FX.setMuted = function (m) {
     muted = !!m;
+    if(muted)endFlightSound();
     try { localStorage.setItem('alibaba.muted', muted ? '1' : '0'); } catch (e) { }
     if (ctx && bus) {
       var t = ctx.currentTime;
@@ -558,6 +559,130 @@
     }};
   }
 
+
+  // Упряжка. Заготавливаем короткие монофонические сэмплы один раз.
+  const santaRate=24000;
+  function santaVoice(){
+    const rate=santaRate,tau=2*Math.PI,buf=new Float32Array(rate*1.48);
+    // Три выдоха, разные высота и длина. Фильтры имитируют округление гласного «о».
+    for(const [at,len,pitch,drop,strength] of [[0,.386,118,32,1],[.352,.355,126,37,.92],[.68,.645,109,38,1.05]]){
+      let phase=0,prev=0,air=0,jitter=0;
+      const bands=[[610,375,100,1],[1110,770,120,.57],[2450,2300,180,.19],[3370,3220,240,.11]];
+      let peak=.0001,base=Math.round(at*rate),n=Math.floor(len*rate);
+      const source=new Float32Array(n);
+      for(let i=0;i<n;i++){
+        const t=i/rate,u=t/len;
+        const r=Math.random()*2-1;
+        air=.82*air+.18*r;
+        phase+=(pitch+50*Math.sin(Math.min(1,u*1.45)*Math.PI)-drop*u+3.7*Math.sin(t*35)+jitter)/rate;
+        if(phase>=1){phase--;jitter=5*(Math.random()-.5)}
+        const pulse=phase<.41 ? .5-.5*Math.cos(Math.PI*phase/.41) : phase<.63 ? Math.cos((phase-.41)*Math.PI/.44) : 0;
+        const onset=Math.min(1,Math.max(0,(t-.071)/.048));
+        const breath=.095+2.18*(1-onset);
+        source[i]=((pulse-prev)*rate/150*onset+(r-air)*breath*3.3+air*breath*5.6)*Math.min(1,t/.04);
+        prev=pulse;
+      }
+      for(const [start,end,bw,gain] of bands){
+        const loss=Math.exp(-Math.PI*bw/rate);
+        let x=0,y=0,a=0;
+        for(let i=0;i<n;i++){
+          if(i%48===0){
+            const u=i/n,f=start+(end-start)*Math.pow(u,.7)+43*Math.sin(2*Math.PI*(u-.13));
+            a=2*loss*Math.cos(tau*f/rate);
+          }
+          const z=a*x-loss*loss*y+source[i];
+          buf[base+i]+=gain*(z-y)*(1-loss)*(start>2000&&i<rate*.085?1.4:1);
+          y=x;x=z;
+        }
+      }
+      for(let i=0;i<n;i++){
+        const u=i/n;
+        buf[base+i]*=Math.min(1,i/(rate*.025))*Math.pow(Math.min(1,(1-u)/.66),1.45);
+        peak=Math.max(peak,Math.abs(buf[base+i]));
+      }
+      for(let i=0;i<n;i++)buf[base+i]=strength*Math.tanh(buf[base+i]*1.32/peak);
+    }
+    return buf;
+  }
+
+  function sleighBells(){
+    const rate=santaRate,buf=new Float32Array(rate*.62);
+    // Несколько металлических обертонов и тихий повторный удар язычка.
+    for(const [at,f,vol] of [[0,1440,.52],[.016,1920,.55],[.039,1630,.55],[.081,2250,.38],[.147,1770,.54],[.17,2540,.3]]){
+      let last=0;
+      for(let i=0;i<rate*.04;i++){
+        const r=Math.random()-.5;
+        buf[Math.round(at*rate)+i]+=vol*.44*(r-last)*Math.exp(-i/(rate*.014));
+        last=r;
+      }
+      for(const [ratio,level,decay] of [[1,.6,.108],[1.52,.46,.074],[2.13,.24,.049],[2.91,.14,.043]]){
+        const w=2*Math.PI*ratio*f/rate,base=Math.round(at*rate);
+        const fade=Math.exp(-1/(rate*decay)),a=2*fade*Math.cos(w),b=fade*fade;
+        let x=0,y=-Math.sin(w)/fade;
+        for(let i=0;i<buf.length-base;i++){
+          buf[base+i]+=vol*level*x*Math.min(1,i/(rate*.001));
+          const next=a*x-b*y;y=x;x=next;
+        }
+      }
+    }
+    return buf;
+  }
+
+  let voiceSample,bellSample,flyby;
+  function santaSample(make){
+    const wave=make(),b=ctx.createBuffer(1,wave.length,santaRate);
+    b.getChannelData(0).set(wave);
+    return b;
+  }
+  function endFlightSound(){
+    if(!flyby)return;
+    const t=ctx.currentTime,g=flyby.level.gain;
+    g.cancelScheduledValues(t);
+    g.setTargetAtTime(0,t,.012);
+    for(const src of flyby.playing)src.stop(t+.065);
+    flyby=null;
+  }
+  function flySound(sample,volume,rate){
+    const src=ctx.createBufferSource(),amp=ctx.createGain(),group=flyby;
+    src.buffer=sample;src.playbackRate.value=rate;amp.gain.value=volume;
+    src.connect(amp);amp.connect(group.level);
+    group.playing.add(src);
+    src.onended=()=>{group.playing.delete(src);src.disconnect();amp.disconnect()};
+    src.start();
+  }
+  // Управление по кадрам полёта: нет таймеров, которые могут доиграть поверх вопроса.
+  FX.sleigh=function(f,age,position){
+    if(!f||muted||!ctx||ctx.state!=='running'||document.hidden){
+      endFlightSound();return;
+    }
+    const t=ctx.currentTime,p=age/f.duration;
+    if(flyby&&flyby.flight!==f)endFlightSound();
+    if(!flyby){
+      const level=ctx.createGain(),pan=ctx.createStereoPanner?.(),send=ctx.createGain();
+      level.gain.value=0;
+      if(pan)level.connect(pan);
+      (pan||level).connect(bus.sfx);
+      send.gain.value=.17;level.connect(send);send.connect(bus.verb);
+      flyby={flight:f,level,pan,playing:new Set(),next:age,beat:0};
+    }
+    const group=flyby,near=Math.sin(Math.PI*p);
+    group.level.gain.setTargetAtTime(near*near,t,.045);
+    if(group.pan)group.pan.pan.setTargetAtTime(Math.max(-.85,Math.min(.85,position)),t,.055);
+    if(!bellSample)bellSample=santaSample(sleighBells);
+    if(!voiceSample&&p>.16)voiceSample=santaSample(santaVoice);
+    if(!f.laughAt&&p>=.46&&p<=.68&&f.duration-age>1.55){
+      f.laughAt=age;
+      flySound(voiceSample,.255,.97+.065*Math.random());
+    }
+    if(age>=group.next&&p<.97){
+      const strong=group.beat++%2===0;
+      const soft=f.laughAt&&age-f.laughAt<1.35;
+      const rate=(strong?1:1.12)+.055*(.5-p)+.07*(Math.random()-.5);
+      flySound(bellSample,(strong ? .049 : .031)*(soft ? .64 : 1),rate);
+      group.next=age+.357+(Math.random()-.5)*.036;
+    }
+  };
+  if(root.document)root.document.addEventListener('visibilitychange',()=>{if(document.hidden)endFlightSound()});
 
   FX.play = function (name, arg) {
     if (muted || !ctx || ctx.state === 'closed') return;

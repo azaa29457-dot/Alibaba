@@ -62,7 +62,9 @@
     oval(135,49,22,21,'#ffbf8d',ink);
     path('M111 49Q114 66 133 63Q154 57 157 53Q166 81 137 91Q118 98 112 82Q97 84 99 67Q91 56 111 49Z',snow);
     path('M105 68Q119 84 135 81L128 87Q112 86 105 68','#cce4f6',null);
-    oval(141,68,6,5,ink);oval(142,71,4,2,'#fa6669');
+    const laugh=t-flight.laughAt;
+    const mouth=flight.laughAt ? Math.max(0,1-Math.abs(laugh-.18)/.13,1-Math.abs(laugh-.53)/.13,1-Math.abs(laugh-.91)/.24) : 0;
+    oval(141,68,6,3+5*mouth,ink);oval(142,69.5+3*mouth,3.5,1+mouth,'#fa6669');
     path('M144 57Q155 52 164 61Q154 68 144 61Q136 71 121 64Q134 53 144 57Z',snow,ink,1);
     oval(129,53,6,4,'#ff8877');oval(141,47,2.8,4.2,ink);oval(142,46,1,1,snow);
     oval(153,54,7,5,'#f47254',ink);
@@ -138,6 +140,7 @@
     team.forEach(({a,dx,dy},i)=>{c.save();c.translate(dx,dy);deer(a,i);c.restore()});
   }
   function clear(){
+    FB.FX?.sleigh?.(null);
     if(canvas)canvas.remove();
     canvas=c=flight=null;age=0;
   }
@@ -163,6 +166,7 @@
       canvas.style.width=size+'px';canvas.style.height='auto';
     }
     const x=(f.dir===1?p:1-p)*(w+size)-size;
+    FB.FX?.sleigh?.(f,age,2*(x+size*(.5-.09*f.dir))/w-1);
     const y=(h-size*.258)*(f.level+.08*cos(p*tau)+.032*sin(p*tau*2+f.phase));
     const bank=-.065*sin(p*tau)+.027*cos(p*tau*2+f.phase);
     canvas.style.transform='translate3d('+x+'px,'+y+'px,0) scaleX('+f.dir+') rotate('+bank+'rad)';
