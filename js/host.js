@@ -586,7 +586,7 @@
         case 'bsteal': case 'bswap': FX.play('bad'); break;
         case 'bmonster': monsterShow(e); break;
         case 'bbig': if (e.id) bkBanner({ img: FB.Blooket.image(e.id), cls: 't' + (e.tier | 0), title: e.name, sub: _t("{0} поймал(а) · {1} кг", [e.a ? e.a.name : '', e.kg | 0]), av: e.a && e.a.av }); FX.play('good'); FX.confetti({ count: 60, x: innerWidth * 0.8, y: innerHeight * 0.4, power: 8 }); break;
-        case 'bfrenzy': FX.play('bonus'); FX.confetti({ count: 120, rain: true }); bkShout(_t("⚡ КЛЁВ! ⚡"), _t("20 секунд все ловят вдвое больше"), 'fz'); break;
+        case 'bfrenzy': FX.play('bigCatch'); FX.confetti({ count: 120, rain: true }); bkShout(_t("⚡ КЛЁВ! ⚡"), _t("20 секунд все ловят вдвое больше"), 'fz'); break;
         case 'bbonus': FX.play('pw_' + e.id); break;
         case 'bfail': FX.play('neutral'); break;
         case 'tstart': FX.play('open'); break;
@@ -654,7 +654,7 @@
   function render(force) {
     if (!s) return;
     if(force)FB.Club.sync(s);
-    FX.setPack(s.kind === 'kahoot' ? 'kh' : 'bz');
+    FX.setPack(s.kind === 'blooket' ? 'bk' : s.kind === 'kahoot' ? 'kh' : 'bz');
     if (s.kind === 'kahoot') { renderK(force); return; }
     if (s.kind === 'blooket') { renderB(force); return; }
     if (s.kind === 'traitor') { renderT(force); return; }
@@ -837,7 +837,7 @@
 
   /* ---------- Игровое поле (как в Baamboozle: команды сверху, синие плитки) ---------- */
   function tools(v) {
-    return _t("<div class=\"bz-tools\"><button class=\"bz-btn\" data-act=\"menu\" type=\"button\" aria-label=\"Меню\" title=\"Меню\">") + ICO.close + "</button>" + _t("<button class=\"bz-btn\" data-act=\"sound\" type=\"button\" aria-label=\"{0}\" title=\"Звук (M)\">{1}", [(FX.isMuted() ? _t("Включить звук") : _t("Выключить звук")), soundIcon()]) + "</button>" + (v.kind === 'kahoot' ? musicBtn() : '') + _t("<button class=\"bz-btn\" data-act=\"full\" type=\"button\" aria-label=\"Во весь экран\" title=\"Во весь экран (F)\">") + ICO.full + "</button>" + (isNetMode(v.mode) && v.phase !== 'lobby' ? '<button class="bz-btn bz-players" data-act="players" type="button" aria-label="' + _t("Игроки") + '" title="' + _t("Игроки") + '">👥</button>' : '') + (isNetMode(v.mode) ? _t("<button class=\"bz-btn\" data-act=\"code\" type=\"button\" aria-label=\"Код для входа\" title=\"Код для входа\">#</button>") : '') + "</div>";
+    return _t("<div class=\"bz-tools\"><button class=\"bz-btn\" data-act=\"menu\" type=\"button\" aria-label=\"Меню\" title=\"Меню\">") + ICO.close + "</button>" + _t("<button class=\"bz-btn\" data-act=\"sound\" type=\"button\" aria-label=\"{0}\" title=\"Звук (M)\">{1}", [(FX.isMuted() ? _t("Включить звук") : _t("Выключить звук")), soundIcon()]) + "</button>" + (v.kind === 'kahoot' || v.kind === 'blooket' ? musicBtn() : '') + _t("<button class=\"bz-btn\" data-act=\"full\" type=\"button\" aria-label=\"Во весь экран\" title=\"Во весь экран (F)\">") + ICO.full + "</button>" + (isNetMode(v.mode) && v.phase !== 'lobby' ? '<button class="bz-btn bz-players" data-act="players" type="button" aria-label="' + _t("Игроки") + '" title="' + _t("Игроки") + '">👥</button>' : '') + (isNetMode(v.mode) ? _t("<button class=\"bz-btn\" data-act=\"code\" type=\"button\" aria-label=\"Код для входа\" title=\"Код для входа\">#</button>") : '') + "</div>";
   }
   function buildGame(v) {
     shown = []; pendSnd = null;
@@ -1149,7 +1149,7 @@
     var url = UI.joinUrl(v.code);
     var host = url.replace(/^https?:\/\//, '').replace(/\?.*$/, '');
     UI.screen('k-lobby',
-      "<div class=\"kh kh-lobby\">" + tools(v) + "<header class=\"kh-pinbar\"><div class=\"kh-join\">" + _t("<span>Заходи на</span><b>{0}</b>", [esc(host)]) + "</div><div class=\"kh-pin\">" + _t("<span>PIN игры:</span><b>{0}</b>", [esc(UI.fmtCode(v.code))]) + "</div><div class=\"kh-qr\">" + UI.qrSvg(url) + "</div></header><div class=\"kh-bar\"><div class=\"kh-count\">" + _t("<b id=\"kCount\">0</b><span id=\"kCountL\">игроков</span>") + "</div><div class=\"kh-name\">" + UI.wordmark('wordmark-sm') + "<span>" + esc(v.title) + "</span>" + (v.kind === 'blooket' ? '<span class="bk-gname"><img src="' + FB.Blooket.image(FB.Blooket.GAMES[v.game].img) + '" alt="">' + esc(FB.Blooket.GAMES[v.game].name) + '</span>' : '') + (v.kind === 'traitor' ? "<span class=\"bk-gname\"><img src=\"img/tr/traitor.svg\" alt=\"\">" + _t("Предатель: {0} {1}, {2} {3} в день</span>", [v.cfg.traitors, UI.plural(v.cfg.traitors, 'предатель', 'предателя', 'предателей'), v.cfg.perDay, UI.plural(v.cfg.perDay, 'вопрос', 'вопроса', 'вопросов')]) : '') + "</div><button class=\"btn kh-start\" type=\"button\" id=\"kStart\">" + _t("Старт") + "</button></div><div class=\"kh-players\" id=\"kPlayers\"></div><div class=\"net kh-net\" id=\"netStatus\"></div></div>");
+      "<div class=\"kh kh-lobby\">" + tools(v) + "<header class=\"kh-pinbar\"><div class=\"kh-join\">" + _t("<span>Заходи на</span><b>{0}</b>", [esc(host)]) + "</div><div class=\"kh-pin\">" + _t("<span>PIN игры:</span><b>{0}</b>", [esc(UI.fmtCode(v.code))]) + "</div><div class=\"kh-qr\">" + UI.qrSvg(url) + "</div></header><div class=\"kh-bar\"><div class=\"kh-count\">" + _t("<b id=\"kCount\">0</b><span id=\"kCountL\">игроков</span>") + "</div><div class=\"kh-name\">" + UI.wordmark('wordmark-sm') + "<span>" + esc(v.title) + "</span>" + (v.kind === 'blooket' ? '<span class="bk-gname"><img src="' + FB.Blooket.image(FB.Blooket.GAMES[v.game].img) + '" alt="">' + esc(FB.Blooket.GAMES[v.game].name) + '</span>' : '') + (v.kind === 'traitor' ? "<span class=\"bk-gname\"><img src=\"img/december/traitor.webp\" alt=\"\">" + _t("Предатель: {0} {1}, {2} {3} в день</span>", [v.cfg.traitors, UI.plural(v.cfg.traitors, 'предатель', 'предателя', 'предателей'), v.cfg.perDay, UI.plural(v.cfg.perDay, 'вопрос', 'вопроса', 'вопросов')]) : '') + "</div><button class=\"btn kh-start\" type=\"button\" id=\"kStart\">" + _t("Старт") + "</button></div><div class=\"kh-players\" id=\"kPlayers\"></div><div class=\"net kh-net\" id=\"netStatus\"></div></div>");
     bindTop(UI.$('.kh .bz-tools'));
     UI.$('#kStart').addEventListener('click', function () {
       FX.unlock();
@@ -1356,10 +1356,14 @@
 
   /* ================= Режим Blooket: каждый в своём темпе, на экране — таблица лидеров и лента событий ================= */
   function scoreTxt(n) { return s && s.kind === 'blooket' ? FB.Blooket.fmt(s.game, n) : String(n); }
-  function unitImg(game) { if(FB.Blooket.GAMES[game]?.arcade)return ''; return '<img class="bk-unit u-' + game + '" src="img/bk/' + (game === 'fish' ? 'fish1' : 'gold') + '.webp" alt="">'; }
+  function unitImg(game) {
+    var units = { fish:'blue', hack:'lock', gold:'chest' };
+    return '<img class="bk-unit" src="img/festival/' + units[game] + '.webp" alt="">';
+  }
   function fmtClock(ms) { var t = Math.ceil(Math.max(0, ms || 0) / 1000); return Math.floor(t / 60) + ':' + ('0' + t % 60).slice(-2); }
   var bkSc = {};
   function renderB(force) {
+    FX.music(s.phase === 'play' ? 'winter_' + s.game : null);
     var v = FB.Blooket.view(s);
     var want = v.phase === 'lobby' ? 'k-lobby' : (v.phase === 'end' ? 'k-end' : 'b-game');
     if (force || built !== want) {
@@ -1379,7 +1383,10 @@
     {
       arenaPage=0;
       let el=UI.$('.bk-main');el.classList.add('ar-main');
-      el.querySelector('.bk-feed').innerHTML='<canvas id="arena3" width="800" height="440"></canvas><strong id="arStatus"></strong><ol id="bFeed"></ol>';
+      el.querySelector('.bk-feed').innerHTML =
+        '<div class="holiday-panorama" aria-hidden="true"><img src="' + FB.Blooket.image(g.img) + '" alt=""><i></i></div>' +
+        '<div class="holiday-stats"><b>' + esc(g.name) + '</b><span>' + _t("Верных ответов") + ' <strong id="roundHits">0</strong></span></div>' +
+        '<ol id="bFeed" aria-live="polite"></ol>';
     }
     const pager=document.createElement('div');
     pager.className='tt-pager';
@@ -1408,9 +1415,11 @@
     const R=all.slice(arenaPage*6,arenaPage*6+6);
     const pager=UI.$('.tt-pager');
     if(pager){pager.querySelector('span').textContent='Группа '+(arenaPage+1)+' / '+pages+' · '+all.length+' '+(v.teams?UI.plural(all.length,'команда','команды','команд'):UI.plural(all.length,'игрок','игрока','игроков'));pager.querySelectorAll('button').forEach(b=>b.disabled=pages<2)}
-    if(UI.$('#arena3')){
-      FB.Blooket.animate(UI.$('#arena3'),v.game,{...v,players:R});
-      UI.$('#arStatus').textContent=v.arena?.label||FB.Blooket.GAMES[v.game].name;
+    var hits = UI.$('#roundHits');
+    var totalHits = Object.values(s.players).reduce(function (n,p) { return n + (p.right || 0); }, 0);
+    if (hits && hits.textContent !== String(totalHits)) {
+      hits.textContent = String(totalHits);
+      if (hits.animate && !reducedMotion()) hits.animate([{transform:'scale(1.25)'}, {transform:'scale(1)'}], 360);
     }
     var max = R.length ? Math.max(1, R[0].score) : 1;
     var board = UI.$('#bBoard'), before = {}, prevSc = bkSc;

@@ -1,9 +1,9 @@
 /* © 2026 azaa29457-dot. Все права защищены. Копирование без разрешения автора запрещено (см. LICENSE). */
 /* Alibaba — звуки, музыка, конфетти и мелкие эффекты.
    Всё звучание синтезируется в браузере (Web Audio), звуковых файлов нет — сайт работает и без интернета.
-   Два набора звуков:
-   • «bz» — в духе Baamboozle (все режимы, кроме Kahoot): открытие плитки, тиканье, «Okay!» и «Oops!»,
-     барабанная дробь перед бонусом и свой звук у каждого из 15 бонусов;
+   Три набора звуков:
+   • «bk» — зимние мелодии и эффекты для рыбалки, сундуков и серверов.
+   • «bz» — открытие плиток, таймер и звуки 17 бонусов.
    • «kh» — в духе Kahoot: музыка в лобби и во время вопроса, «приготовьтесь», гонг по окончании времени,
      таблица лидеров, барабанная дробь и фанфары на пьедестале.
    Мелодии и звуки придуманы для этого сайта: записи Kahoot и Baamboozle принадлежат их владельцам. */
@@ -36,8 +36,8 @@
     try { localStorage.setItem('alibaba.music', musicOn ? '1' : '0'); } catch (e) { }
     syncMusic();
   };
-  /* Набор звуков: 'kh' — Kahoot, всё остальное — Baamboozle */
-  FX.setPack = function (p) { pack = p === 'kh' ? 'kh' : 'bz'; };
+  /* Набор звуков активного режима */
+  FX.setPack = function (p) { pack = p === 'bk' || p === 'kh' ? p : 'bz'; };
   FX.pack = function () { return pack; };
 
   /* ---------- Звуковой тракт: эффекты и музыка → компрессор → динамики, плюс общая реверберация ---------- */
@@ -494,16 +494,81 @@
     ksent: function (t) { whoosh(t, 0.25, 600, 3600, 0.1); osc({ t: t + 0.05, f: 500, to: 900, dur: 0.12, type: 'sine', vol: 0.12 }); }
   };
 
+  // Собственный зимний набор. Время всплеска совпадает с касанием воды.
+  function motif(t, notes, beat, level) {
+    notes.forEach(function (n, i) {
+      marimba(t + i * beat, mf(n), level, { dur: .3 });
+      bell(t + i * beat + .012, mf(n+12), level * .3, .36, { index:.7 });
+    });
+  }
+  function drops(t, count) {
+    noise({ t:t, f:1700, to:520, q:.6, vol:.11, dur:.29 });
+    for (var i=0;i<count;i++) {
+      var f=390+((i*173)%550);
+      osc({t:t+i*.044, f:f, to:f*1.9, dur:.115, type:'sine', vol:.075, wet:.16});
+    }
+  }
+  var BK = {
+    join: function(t) { motif(t,[67,74],.075,.115); },
+    open: function(t) { motif(t,[62,69,73,76,81],.095,.13); },
+    click: function(t) { wood(t,1050,.14); },
+    correct: function(t) { motif(t,[74,78,81],.068,.13); },
+    wrong: function(t) { pluck(t,294,.105); pluck(t+.14,220,.095,{dur:.35}); },
+    castLine: function(t) {
+      whoosh(t,.45,440,4200,.085);
+      for (var i=0;i<6;i++) wood(t+i*.047,1200+i*125,.04);
+      drops(t+.70,5);
+      bell(t+1.41,988,.072,.25);
+    },
+    splash: function(t) { drops(t,4); motif(t+.11,[71,76,83],.09,.1); },
+    bigCatch: function(t) { drops(t,6); motif(t+.08,[62,69,74,78,81,86],.087,.13); sparkle(t+.45,.38,.025); },
+    liftLid: function(t) { wood(t,420,.18); wood(t+.055,840,.1); whoosh(t,.23,340,1800,.09); },
+    scanServer: function(t) { [61,68,73,80].forEach(function(n,i){pluck(t+i*.038,mf(n),.055,{dur:.1,cut:3700});}); },
+    unlocked: function(t) { motif(t+.11,[69,73,76,85],.07,.115); bell(t+.43,1109,.065,.52); },
+    coins: function(t) { [88,93,95,100,102].forEach(function(n,i){bell(t+.09+i*.068,mf(n),.08,.47,{ratio:2.05});}); },
+    neutral: function(t) { marimba(t,330,.13); marimba(t+.12,294,.08); },
+    bad: function(t) { whoosh(t,.3,2000,300,.09); BK.wrong(t+.04); },
+    good: function(t) { motif(t,[69,73,76,81],.07,.115); },
+    bonus: function(t) { motif(t,[71,78,83],.08,.13); },
+    tick: function(t) { wood(t,1200,.16); bell(t,880,.04,.18); },
+    win: function(t) { motif(t,[62,66,69,74,78,81,86],.12,.15); sparkle(t+.78,.56,.04); },
+    divine: function(t) { BK.bigCatch(t); [62,66,69,73,78].forEach(function(n,i){bell(t+.68+i*.06,mf(n),.09,1.65);}); }
+  };
+  PW.star = function(t) { motif(t,[72,79,84,91],.12,.14); };
+  PW.parcel = function(t) { BK.liftLid(t); motif(t+.2,[67,76,79],.1,.14); };
+
+  // Восемь тактов, у каждого режима свои темп, тембр и мелодия.
+  function winterTrack(game, bpm, roots, melody) {
+    return {bpm:bpm, wet:.16, bar:function(i,t,beat,d) {
+      var b=i%8, r=roots[b], dly={dest:d};
+      var electronic=game==='hack', lake=game==='fish';
+      bass(t,mf(r),beat*(lake?1.85:.85),.14,dly);
+      bass(t+2*beat,mf(r+7),beat*.84,.085,dly);
+      if (!lake) {
+        kick(t,.135,d); kick(t+beat*2,.1,d);
+        [2,6,10,14].forEach(function(k){hat(at(t,beat,k),.029,false,d);});
+      }
+      [0,3,6,10,12,14].forEach(function(k,j) {
+        if ((b%4===3 && j>3) || (lake && (j===1 || j===4))) return;
+        var z=at(t,beat,k), f=mf(r+12+melody[(j+b*2)%melody.length]);
+        if(electronic) pluck(z,f,.07,{dur:.24,cut:2150,dest:d});
+        else marimba(z,f,.09,{dur:lake?.73:.39,dest:d});
+        if(j===0 || (j===3 && b%2)) bell(z,f*2,.037,.74,{index:.55,dest:d});
+      });
+    }};
+  }
+
+
   FX.play = function (name, arg) {
     if (muted || !ctx || ctx.state === 'closed') return;
-    var fn = (pack === 'kh' && KH[name]) || BZ[name] || (name.indexOf('pw_') === 0 && PW[name.slice(3)]);
+    var fn = (pack === 'bk' && BK[name]) || (pack === 'kh' && KH[name]) || BZ[name] || (name.indexOf('pw_') === 0 && PW[name.slice(3)]);
     if (!fn) return;
     try { if (ctx.state === 'suspended') ctx.resume(); fn(ctx.currentTime + 0.02, arg); } catch (e) { }
     FX._busy = Date.now() + 1800; // античит: в это время голос у телефона не считается
   };
-  FX.has = function (name) { return !!(KH[name] || BZ[name] || (name.indexOf('pw_') === 0 && PW[name.slice(3)])); };
+  FX.has = function (name) { return !!(BK[name] || KH[name] || BZ[name] || (name.indexOf('pw_') === 0 && PW[name.slice(3)])); };
 
-  /* ---------- Музыка (только в Kahoot) ----------
+  /* ---------- Музыка ----------
      Дорожка — функция, которая расставляет ноты одного такта. Такты планируются чуть заранее по часам звуковой карты,
      поэтому музыка не сбивается, даже если страница занята. Свёрнутая вкладка — музыка на паузе. */
   function at(t, spb, step) { return t + step * spb / 4; }
@@ -520,6 +585,9 @@
   var LOBBY_ROOT = [48, 43, 45, 41, 48, 43, 45, 41];
   var LOBBY_CH = { 48: [60, 64, 67], 43: [59, 62, 67], 45: [60, 64, 69], 41: [60, 65, 69] };
   var TRACKS = {
+    winter_fish: winterTrack('fish',88,[38,43,38,45,47,43,40,45],[12,7,16,19,14,7,12,19]),
+    winter_hack: winterTrack('hack',118,[45,41,48,43,45,41,43,40],[12,7,15,19,12,7,10,19]),
+    winter_gold: winterTrack('gold',106,[43,38,40,36,43,45,38,43],[16,19,12,7,14,19,12,7]),
     // лобби: весёлый танцевальный ритм, до мажор, 120 ударов в минуту
     lobby: {
       bpm: 120, wet: 0.16,
@@ -632,14 +700,14 @@
     var oc = new OAC(2, Math.ceil(44100 * sec), 44100);
     var keep = [ctx, bus, pack, muted];
     ctx = oc; bus = graph(oc); muted = false; bus.out.gain.value = MASTER;
-    pack = opts && opts.pack === 'kh' ? 'kh' : 'bz';
+    FX.setPack(opts && opts.pack);
     try {
       if (TRACKS[name]) {
         var g = oc.createGain(); g.connect(bus.mus);
         var tr = TRACKS[name], spb = 60 / tr.bpm;
         for (var i = 0, t = 0.05; t < sec; i++, t += 4 * spb) tr.bar(i, t, spb, g);
       } else {
-        var fn = (pack === 'kh' && KH[name]) || BZ[name] || (name.indexOf('pw_') === 0 && PW[name.slice(3)]);
+        var fn = (pack === 'bk' && BK[name]) || (pack === 'kh' && KH[name]) || BZ[name] || (name.indexOf('pw_') === 0 && PW[name.slice(3)]);
         fn(0.02, opts && opts.arg);
       }
     } finally { ctx = keep[0]; bus = keep[1]; pack = keep[2]; muted = keep[3]; }

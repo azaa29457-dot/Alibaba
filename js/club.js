@@ -2,12 +2,12 @@
 'use strict';
 const U=F.UI,e=U.esc,A=F.Adm,E=F.Engine,K='tur.profiles.2';
 const id=()=>F.Net.rid(16),clean=(v,n)=>E.cleanName(String(v||''),n);
-const blank=()=>({id:id(),name:'',av:E.AVATARS[0],photo:'',color:'',games:0,points:0,wins:0,history:[]});
+const blank=()=>({id:id(),name:'',av:E.AVATARS[0],color:'',games:0,points:0,wins:0,history:[]});
 let roster=U.store.get(K,null)||[blank()],me=roster[0],peers=new Map();
 function save(){U.store.set(K,roster)}
-function photo(t){return typeof t==='string'&&t.length<=5400&&/^data:image\/jpeg;base64,[\w+/=]+$/.test(t)?t:''}
+roster.forEach(p=>{p.av=E.avatarId(p.av)});
 function hue(c){return typeof c==='string'&&(c==='rainbow'||/^#[0-9a-f]{6}$/i.test(c))?c:''}
-function face(c,cls='av'){return photo(c.photo)?'<img alt="" class="'+cls+' tc-face" src="'+c.photo+'">':U.avImg(c.av,cls)}
+function face(c,cls='av'){return U.avImg(c.av,cls)}
 function card(p){return peers.get(p.id)||{}}
 function name(p,x=card(p)){
  if(p.team===true||p.mem)return e(p.name);
@@ -15,15 +15,15 @@ function name(p,x=card(p)){
  return '<span class="tc-nick">'+(x.dev?'<svg class="tc-hammer" viewBox="0 0 24 24" role="img" aria-label="Разработчик"><path fill="#ffd354" stroke="#421577" stroke-width="1.1" d="M2 19 13 8l3 3L5 22zM6 6l5-5 9 6 3 5-5 5z"/></svg>':'')+'<b class="'+(rain?'tt-inline':'')+'" style="'+(color&&!rain?'color:'+color+';text-shadow:0 1px 3px #182047':'')+'">'+e(p.name)+'</b></span>'
 }
 function sanitize(x){
- return {plain:x?.plain===true,photo:photo(x?.photo),color:hue(x?.color),dev:false}
+ return {plain:x?.plain===true,color:hue(x?.color),dev:false}
 }
 const C=F.Club={
  current:()=>me,reset:()=>peers.clear(),nick:name,
- avatar:(p,cls)=>face({av:p.av,photo:p.photo||card(p).photo},cls),
+ avatar:face,
  absorb(rows){for(let row of rows||[]){if(!Array.isArray(row)||typeof row[0]!=='string'||!row[1])continue;peers.set(row[0],{...sanitize(row[1]),dev:row[1].dev===true})}},
  async send(net,code,pid,nick,av){
    me.name=nick;me.av=av;save();
-   const data={plain:me.plain===true,photo:me.photo,color:me.color};
+   const data={plain:me.plain===true,color:me.color};
    let proof;
    if(A.canManage()&&me.badge!==false){
     try{proof=await A.signMsg({k:'tur-badge',c:String(code),p:pid,a:nick,id:me.id,n:Date.now()})}catch{}
@@ -63,8 +63,7 @@ function modal(){
  let html='<header><b class="tt-inline">TUR TUR</b>'+button('close','Закрыть')+'</header>';
   html+='<div class="tc-switch"><select id="tcSelect">'+roster.map((x,i)=>'<option value="'+i+'">'+e(x.name||'Игрок '+(i+1))+'</option>').join('')+'</select>'+button('new','+ Профиль')+'</div><article>'+stats(me.games,'Игр')+stats(me.points,'Очков')+stats(me.wins,'Первых мест')+'</article>';
   html+='<div class="tc-entry"><div id="tcPhoto">'+face(item)+'</div><div>'+field('Никнейм','<input id="tcName" maxlength="20" value="'+e(item.name||'')+'">')+'</div></div>';
-  html+='<div class="tc-grid">'+E.AVATARS.map(av=>button('av:'+av,U.avImg(av))).join('')+'</div>'+field('Своя картинка','<input id="tcFile" type="file" accept="image/png,image/jpeg,image/webp">')+'<p>Картинка видна другим игрокам. Выбери рисунок без личных данных.</p>';
-
+  html+='<div class="tc-grid" role="group" aria-label="Аватар">'+E.AVATARS.map(av=>'<button type="button" data-tc="av:'+av+'" aria-pressed="'+(item.av===av)+'">'+U.avImg(av)+'</button>').join('')+'</div>';
    html+=field('Цвет ника','<select id="tcStyle"><option value="">Обычный</option><option value="rainbow">Радужный</option><option value="color">Свой цвет</option></select>')+'<input type="color" id="tcColor" value="'+(me.color?.startsWith('#')?me.color:'#8454ff')+'">';
    if(A.canManage())html+='<p class="tt-inline">Разработчик</p><label><input id="tcDev" type="checkbox" '+(me.badge!==false?'checked':'')+'> Молоток разработчика</label>';
    html+='<p>Профили сохраняются в этом браузере. Переключай их перед входом в комнату.</p>'
@@ -77,20 +76,9 @@ function modal(){
    $('tcStyle').onchange=()=>{$('tcColor').hidden=$('tcStyle').value!=='color'};
    $('tcStyle').onchange()
  }
- if($('tcFile'))$('tcFile').onchange=async ev=>{
-  const f=ev.target.files[0],btn=d.querySelector('[data-tc=save]');if(!f)return;
-  btn.disabled=true;
-  try{
-   if(f.size>8000000||!/^image\/(jpeg|png|webp)$/.test(f.type))throw Error();
-   const im=await createImageBitmap(f),size=Math.min(im.width,im.height),c=document.createElement('canvas');c.width=c.height=72;
-   c.getContext('2d').drawImage(im,(im.width-size)/2,(im.height-size)/2,size,size,0,0,72,72);im.close();
-   item.photo=photo(c.toDataURL('image/jpeg',.65))||photo(c.toDataURL('image/jpeg',.38));if(!item.photo)throw Error();
-   $('tcPhoto').innerHTML=face(item)
-  }catch{note('Выбери PNG, JPG или WebP до 8 МБ.')}finally{btn.disabled=false}
- };
  d.onclick=async ev=>{
   let key=ev.target.closest('button')?.dataset.tc;if(!key)return;
-  if(key.startsWith('av:')){item.av=key.slice(3);item.photo='';$('tcPhoto').innerHTML=face(item);return}
+  if(key.startsWith('av:')){item.av=E.avatarId(key.slice(3));d.querySelectorAll('.tc-grid button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tc===key)));$('tcPhoto').innerHTML=face(item);return}
   switch(key){
    case 'close':d.close();break;
    case 'new':if(roster.length>=20)return note('До 20 профилей на устройстве');roster.unshift(me=blank());U.store.del('alibaba.player');save();modal();break;

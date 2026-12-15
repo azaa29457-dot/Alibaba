@@ -25,8 +25,6 @@ body[data-screen="home"] #nySnow { z-index: 29; pointer-events: none; opacity: 1
 .ph-game-shell[data-game] .ph-top { background: #080f2ee8; border-bottom: 1px solid #c6f2ff45; }
 .ph-game-shell[data-game="fish"] .ph-score::before { background-image: url(../img/festival/blue.webp); }
 .ph-game-shell[data-game="hack"] .ph-score::before { background-image: url(../img/festival/lock.webp); filter: none; }
-.ph-game-shell[data-game] .ph-team small:has(.holiday-luck) { white-space: normal; font-size: .79rem; }
-.holiday-luck { display: inline-block; border-radius: 10px; background: #cbffce; color: #164d34; padding: 2px 6px; font-size: .75rem; white-space: nowrap; }
 .bk-ph .ph-q { border-top: 4px solid var(--edge); box-shadow: 0 5px 18px #05062033; }
 .bk-ph .bk-chest { background: linear-gradient(#ffffff30,#041437bf); border: 1px solid var(--edge); box-shadow: 0 6px 0 #04092677, inset 0 0 20px #ffffff15; padding: 12px 5px; }
 .winter-box { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; margin: 0 auto 6px; filter: drop-shadow(0 5px 3px #03071e77); animation: iceLift 2.45s ease-in-out calc(var(--i) * -.47s) infinite; }
@@ -69,4 +67,43 @@ body[data-screen="home"] #nySnow { z-index: 29; pointer-events: none; opacity: 1
 @media (prefers-reduced-motion: reduce) {
   .ice-lake *, .winter-prize, .bk-ph .bk-chest .winter-box, .bk-cast .bk-castbtn { animation: none !important; }
   .subjects-lib .game-card:hover .subject-cover { transform: none; }
+}
+
+/* Фотографии тем. Один WebP хранит 6 × 6 обложек. */
+.lesson-photo { display: block; position: relative; overflow: hidden; isolation: isolate; flex: none; }
+.lesson-photo > img { display: block; position: absolute; width: 600%; height: 600%; max-width: none; max-height: none; pointer-events: none; }
+.gc-art:has(> .lesson-photo), .gc-art:has(> .subject-cover) { overflow: hidden; height: auto; aspect-ratio: 1.73; }
+.gc-art .gc-logo.lesson-photo, .gc-art .gc-logo.subject-cover { position: absolute; inset: 0; height: 100%; width: 100%; object-fit: cover; filter: none; }
+.gc-art .gc-logo.lesson-photo { transform: scale(1.11); }
+.game-card:hover .gc-logo.lesson-photo { transform: scale(1.16); }
+.gc-art:has(.lesson-photo) .gc-n { background: #041736dc; border: 1px solid #fffa; }
+.h-logo.lesson-photo, .logo-stack > .stack-photo { border-radius: 12px; box-shadow: 0 3px 7px #05224438; background: #25416c; }
+.h-logo.lesson-photo > img, .logo-stack .stack-photo > img { transform-origin: var(--origin); transform: scale(1.1); }
+.setup-h .h-logo.lesson-photo { width: clamp(76px,13vw,132px); aspect-ratio: 1.56; height: auto; }
+.logo-stack > .stack-photo { position: absolute; width: 61%; aspect-ratio: 1.45; outline: 2px solid white; }
+#turDialog .tc-grid button[aria-pressed=true] { background: #ffd44e; box-shadow: inset 0 0 0 2px #ffffdb; }
+#turDialog .tc-grid .av, .av-grid .av { border-radius: 24%; }
+.mode img { width: 48px; height: 40px; object-fit: cover; border-radius: 10px; }
+.bk-game .bk-title img, .bk-gname img, .bk-pgame img { object-fit: cover; aspect-ratio: 1.27; }
+.bk-game .bk-title img { width: clamp(56px,9vh,86px); border: 2px solid #fff9; }
+.bk-game .bk-feed { background: linear-gradient(140deg,#081737ef,#091537b8); border: 1px solid #e0f8ff44; gap: 10px; padding: 12px; }
+.holiday-panorama { width: 100%; position: relative; overflow: hidden; border-radius: 14px; min-height: 0; flex: 0 1 auto; aspect-ratio: 2.86; max-height: 62%; background: var(--shade); }
+.holiday-panorama img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 32%; }
+.holiday-panorama i { position: absolute; inset: -96px 0 0; background: radial-gradient(circle at 37px 18px,#fffc 1.5px,transparent 3px) 0 0 / 149px 96px,radial-gradient(circle at 7px 62px,#ffffffe5 1px,transparent 2px) 0 0 / 93px 96px; animation: festive-drift 5s linear infinite; }
+@keyframes festive-drift { to { transform: translateY(96px); } }
+.holiday-stats { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: clamp(14px,1.9vh,24px); padding: 0 4px 5px; border-bottom: 1px solid #b4d9f433; }
+.holiday-stats b { color: var(--edge); font-size: 1.1em; }
+.holiday-stats span { font-weight: 750; }
+.holiday-stats strong { display: inline-block; border-radius: 24px; color: #0a1538; background: var(--edge); padding: 4px 11px; font-variant-numeric: tabular-nums; }
+.bk-game #bFeed { flex: 1 1 90px; min-height: 0; overflow: auto; }
+.bk-game .bk-feed #bFeed > li { flex-shrink: 0; }
+.bk-game .bk-unit { filter: none; }
+@media(max-width:850px) {
+  .bk-game .bk-feed .holiday-panorama { flex: 1 1 auto; max-height: none; width: min(100%,76vh); align-self: center; }
+  .bk-game .holiday-stats { justify-content: space-evenly; font-size: 13px; }
+  .mode img { width: 38px; height: 34px; }
+}
+@media(prefers-reduced-motion:reduce) {
+  .holiday-panorama i { animation: none; }
+  .game-card:hover .gc-logo.lesson-photo { transform: scale(1.11); }
 }

@@ -557,7 +557,7 @@
   function render() {
     if (!view) return;
     acSync();
-    FX.setPack(view.kind === 'kahoot' ? 'kh' : 'bz');
+    FX.setPack(view.kind === 'blooket' ? 'bk' : view.kind === 'kahoot' ? 'kh' : 'bz');
     if (view.kind === 'kahoot') { renderK(); return; }
     if (view.kind === 'blooket') { renderB(); return; }
     if (view.kind === 'traitor') { renderT(); return; }
@@ -623,7 +623,7 @@
     shellBuilt = false; bodyKey = null;
     var started = view.phase !== 'lobby';
     var existing = UI.$('.ph-profile');
-    if (E.AVATARS.indexOf(prof.av) < 0) prof.av = E.AVATARS[Math.floor(Math.random() * E.AVATARS.length)];
+    prof.av = E.avatarId(prof.av);
     var isK = view.kind === 'kahoot' || view.kind === 'blooket' || view.kind === 'traitor';
     var teamsHtml = isK ? _t("<button type=\"button\" class=\"btn btn-yellow btn-lg k-join\" data-team=\"0\">Войти в игру</button>") : view.teams.map(function (t, i) {
       return '<button type="button" class="ph-team-btn" data-team="' + i + '" style="--tc:' + t.color + '">' +
@@ -631,7 +631,7 @@
     }).join('');
     if (existing) { UI.patch(UI.$('#phTeams'), teamsHtml); return; }
     UI.screen('player',
-      "<div class=\"ph ph-profile\"><div class=\"ph-simple-in\">" + UI.langSwitch('ph-lang') + UI.wordmark('wordmark-sm') + "<p class=\"ph-game\">" + _t("Игра <b>{0}</b>: {1}", [esc(UI.fmtCode(code)), esc(view.title)]) + "</p>" + (started ? '<p class="ph-note">' + (isK ? _t("Игра уже идёт — можно присоединиться.") : _t("Игра уже идёт — можно присоединиться к команде.")) + '</p>' : '') + (view.kind === 'traitor' ? _t("<p class=\"ph-note bk-pgame\"><img src=\"img/tr/traitor.svg\" alt=\"\"><span><b>Предатель</b>Среди вас прячется предатель. Отвечай на вопросы, собирай улики и вычисли его!</span></p>") : '') + (view.kind === 'blooket' ? '<p class="ph-note bk-pgame"><img src="' + FB.Blooket.image(FB.Blooket.GAMES[view.game].img) + '" alt=""><span><b>' + esc(FB.Blooket.GAMES[view.game].name) + '</b>' + esc(FB.Blooket.GAMES[view.game].about) + '</span></p>' : '') + "<label class=\"lbl\" for=\"nameInput\">" + _t("Твой ник") + "</label><div class=\"name-row\">" + _t("<span class=\"av-cur\" id=\"avCur\">{0}</span><input id=\"nameInput\" maxlength=\"20\" autocomplete=\"nickname\" placeholder=\"Придумай ник\" value=\"{1}\">", [FB.Club.avatar({...FB.Club.current(),av:prof.av}), esc(prof.name)]) + "</div><p class=\"form-err\" id=\"nameErr\" role=\"alert\"></p><p class=\"lbl\">" + _t("Выбери аватарку") + "</p><div class=\"av-grid\" id=\"avGrid\" role=\"radiogroup\">" + E.AVATARS.map(function (a) {
+      "<div class=\"ph ph-profile\"><div class=\"ph-simple-in\">" + UI.langSwitch('ph-lang') + UI.wordmark('wordmark-sm') + "<p class=\"ph-game\">" + _t("Игра <b>{0}</b>: {1}", [esc(UI.fmtCode(code)), esc(view.title)]) + "</p>" + (started ? '<p class="ph-note">' + (isK ? _t("Игра уже идёт — можно присоединиться.") : _t("Игра уже идёт — можно присоединиться к команде.")) + '</p>' : '') + (view.kind === 'traitor' ? _t("<p class=\"ph-note bk-pgame\"><img src=\"img/december/traitor.webp\" alt=\"\"><span><b>Предатель</b>Среди вас прячется предатель. Отвечай на вопросы, собирай улики и вычисли его!</span></p>") : '') + (view.kind === 'blooket' ? '<p class="ph-note bk-pgame"><img src="' + FB.Blooket.image(FB.Blooket.GAMES[view.game].img) + '" alt=""><span><b>' + esc(FB.Blooket.GAMES[view.game].name) + '</b>' + esc(FB.Blooket.GAMES[view.game].about) + '</span></p>' : '') + "<label class=\"lbl\" for=\"nameInput\">" + _t("Твой ник") + "</label><div class=\"name-row\">" + _t("<span class=\"av-cur\" id=\"avCur\">{0}</span><input id=\"nameInput\" maxlength=\"20\" autocomplete=\"nickname\" placeholder=\"Придумай ник\" value=\"{1}\">", [FB.Club.avatar({...FB.Club.current(),av:prof.av}), esc(prof.name)]) + "</div><p class=\"form-err\" id=\"nameErr\" role=\"alert\"></p><p class=\"lbl\">" + _t("Выбери аватарку") + "</p><div class=\"av-grid\" id=\"avGrid\" role=\"radiogroup\">" + E.AVATARS.map(function (a) {
           var on = a === prof.av;
           return '<button type="button" role="radio" aria-checked="' + on + '" class="av-opt' + (on ? ' on' : '') + '" data-av="' + a + '" aria-label="' + esc(E.AVATAR_NAMES[a]) + '">' + UI.avImg(a) + '</button>';
         }).join('') + "</div>" + (isK ? '' : _t("<p class=\"lbl\">Выбери команду</p>")) + "<div class=\"ph-teams\" id=\"phTeams\">" + teamsHtml + "</div></div></div>");
@@ -640,7 +640,7 @@
       if (!b) return;
       prof.av = b.getAttribute('data-av');
       UI.$$('#avGrid .av-opt').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
-      UI.$('#avCur').innerHTML = UI.avImg(prof.av);FB.Club.current().photo='';
+      UI.$('#avCur').innerHTML = UI.avImg(prof.av);
       FX.unlock(); FX.play('click');
     });
     UI.$('#phTeams').addEventListener('click', function (e) {
@@ -1062,7 +1062,7 @@
     var shell = UI.$('.ph-game-shell');
     shell.style.setProperty('--tc', BCOL[view.game] || '#72eeff');
     shell.setAttribute('data-game', view.game);
-    UI.patch(UI.$('#phTeam'), FB.Club.avatar(mine, 'av ph-av') + '<span><b>' + FB.Club.nick(mine) + '</b><small>' + (mine.tname ? '«' + esc(mine.tname) + '» · ' : '') + (view.phase === 'lobby' || mine.st === 'wait' ? (mine.tname ? _t("в команде") : _t("в игре")) : _t("{0}-е место из {1}", [mine.place, mine.of])) + (mine.holidayLuck ? ' <span class="holiday-luck">🍀 ' + _t('Удача ×2') + '</span>' : '') + '</small></span>');
+    UI.patch(UI.$('#phTeam'), FB.Club.avatar(mine, 'av ph-av') + '<span><b>' + FB.Club.nick(mine) + '</b><small>' + (mine.tname ? '«' + esc(mine.tname) + '» · ' : '') + (view.phase === 'lobby' || mine.st === 'wait' ? (mine.tname ? _t("в команде") : _t("в игре")) : _t("{0}-е место из {1}", [mine.place, mine.of])) + '</small></span>');
     var sc = UI.$('#phScore');
     sc.classList.add('bk-score');
     FX.countTo(sc, mine.score);
@@ -1286,7 +1286,7 @@
     if (bkPend && bkPend.step === mine.step) return;
     if (t.hasAttribute('data-bopt')) { chosen(t, '[data-bopt]'); bk('answer', { opt: Number(t.getAttribute('data-bopt')) }); }
     else if (t.hasAttribute('data-bpass')) { chosen(t, '[data-bpass]'); bk('setpass', { word: t.getAttribute('data-bpass') }); }
-    else if (t.hasAttribute('data-bpick')) { chosen(t, '[data-bpick]'); FX.play('open'); bk('pick', { i: Number(t.getAttribute('data-bpick')),target:UI.$('#ttTarget')?.value||'' }); }
+    else if (t.hasAttribute('data-bpick')) { chosen(t, '[data-bpick]'); FX.play(view.game === 'hack' ? 'scanServer' : 'liftLid'); bk('pick', { i: Number(t.getAttribute('data-bpick')),target:UI.$('#ttTarget')?.value||'' }); }
     else if (t.hasAttribute('data-btarget')) { chosen(t, '[data-btarget]'); bk('target', { target: t.getAttribute('data-btarget') }); }
     else if (t.hasAttribute('data-bbt')) { chosen(t, '[data-bbt]'); bk('bt', { target: t.getAttribute('data-bbt') }); }
     else if (t.hasAttribute('data-bword')) { chosen(t, '[data-bword]'); bk('guess', { word: t.getAttribute('data-bword') }); }
@@ -1294,7 +1294,7 @@
     else if (t.hasAttribute('data-bcast')) {
       var stepNow = mine.step;
       castStep = stepNow;
-      FX.unlock(); FX.play('click'); FX.vibrate(20);
+      FX.unlock(); FX.play('castLine'); FX.vibrate(20);
       renderB();
       clearTimeout(castT);
       castT = setTimeout(function () { if (mine && mine.st === 'cast' && mine.step === stepNow) bk('cast', {}); }, 1850);
@@ -1389,7 +1389,7 @@
       case 'wrong': FX.play('wrong'); FX.vibrate(200); break;
       case 'skill': case 'chest': case 'cast': FX.play('correct'); FX.vibrate([30, 40, 30]); break;
       case 'reveal':
-        if (r.delta > 0 || r.k === 'hackok') { FX.play('good'); FX.confetti({ count: 50, y: innerHeight * 0.35 }); }
+        if (r.delta > 0 || r.k === 'hackok') { FX.play(view.game === 'gold' ? 'coins' : 'unlocked'); FX.confetti({ count: 50, y: innerHeight * 0.35 }); }
         else if (r.delta < 0 || r.k === 'hackfail') FX.play('bad');
         else FX.play('neutral');
         break;
@@ -1407,9 +1407,9 @@
         var n = document.querySelector('.bkc-n');
         if (n) setTimeout(function () { FX.countTo(n, Number(n.getAttribute('data-to')) || 0, f.tier >= 5 ? 1300 : 800); }, 450);
         if (f.tier >= 6) { FX.play('divine'); FX.vibrate([80, 60, 160, 60, 240]); setTimeout(function () { FX.confetti({ count: 200, y: innerHeight * 0.3, colors: ['#FFD23F', '#FF5A5A', '#FFFFFF'] }); }, 500); }
-        else if (f.special || f.tier >= 3) { FX.play('good'); FX.confetti({ count: f.tier >= 4 ? 120 : 60, y: innerHeight * 0.35 }); }
+        else if (f.special || f.tier >= 3) { FX.play('bigCatch'); FX.confetti({ count: f.tier >= 4 ? 120 : 60, y: innerHeight * 0.35 }); }
         else if (f.tier === 0) FX.play('neutral');
-        else FX.play('bonus');
+        else FX.play('splash');
         break;
       }
       case 'q': castStep = null; break;

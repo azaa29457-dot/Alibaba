@@ -20,11 +20,10 @@
     frog: '#8BE07A', penguin: '#9EC9FF', koala: '#B8C2D1', cat: '#FFB86B', dog: '#E8C39E', rabbit: '#FFD1DC', bear: '#D2A77A', elephant: '#A7C7E7', owl: '#E3B98A',
     shark: '#8ECDF5', octopus: '#FF9EC4', turtle: '#9BE3A6', hamster: '#FFD59A', zebra: '#D9D9F3', wolf: '#B3BECC', dino: '#7FD6B0', chick: '#FFE66D', pig: '#FFB3C7',
     cow: '#E9E9E9', horse: '#D9B088', butterfly: '#B9A7FF', bee: '#FFD84D', ladybug: '#FF8C8C', crab: '#FF9F87', whale: '#86BEFF', dolphin: '#8FD3FF', flamingo: '#FFA8C8', peacock: '#6FD3C8' };
-  Object.keys(E.FEST_AVATARS).forEach(function (id, i) { AVC[id] = ['#a5e9ff','#ffe9ad','#cfeaff','#f2c7ff','#b9ffdf'][i%5]; });
   UI.avColor = function (av) { return AVC[av] || '#FFD36E'; };
   UI.avImg = function (av, cls) { // аватарка в цветном кружке своего цвета
-    var id = E.AVATARS.indexOf(av) >= 0 ? av : 'cat';
-    return '<img class="' + (cls || 'av') + '" src="' + (E.FEST_AVATARS[id] || 'img/av/' + id + '.webp') + '" style="--avc:' + UI.avColor(id) + '" alt="' + UI.esc(E.AVATAR_NAMES[id] || '') + '" draggable="false">';
+    var id = E.avatarId(av);
+    return '<img class="' + (cls || 'av') + '" src="' + ('img/december/' + id + '.webp') + '" style="--avc:' + UI.avColor(id) + '" alt="' + UI.esc(E.AVATAR_NAMES[id] || '') + '" draggable="false">';
   };
   /* Телефон: можно войти в игру по коду и создать игру Kahoot, Blooket или «Предатель».
      Baamboozle — только на компьютере или большом экране: там всё поле с плитками видно классу. */
@@ -348,8 +347,38 @@
   };
 
   /* ===================== Создание игры ===================== */
+  // Файлы по 36 фото. Индексы привязаны к ID тем, порядок в каталоге и перевод не влияют.
+  var lessonPhotos = new Map();
+  [
+    'al-p1 al-p2 al-p3 al-p4 al-p5 al-p6 al-p7 al-p8 al-p9 al-p10 al-p11 al-p12 al-p13 al-p14 al-p15 al-p16 al-p17 al-p18 al-p19 al-p20 al-p21 al-p22 al-p23 al-p24 al-p25 al-p26 al-p27 al-p28 al-p29 al-p30 al-p31 al-p32 al-p33 al-p34 al-p35 al-p36',
+    'al-p37 al-p38 al-p39 al-p40 al-p41 p01 p02 p03 p04 p05 p06 p07 p08 p09 p10 p11 p12 p13 p14 p15 p16 p17 p18 p19 p20 p21 p22 p23 p24 p25 p26 p27 p28 p29 p30 p31',
+    'p32 p33 p34 p35 p36 p37 p38 p39 p40 p41 p42 p43 p44 p45 p46 p47 p48 p49 p50 p51 p52 p53 p54 p55 p56 p57 p58 p59 p60 p61 p62 p63 c2-inversion c2-subjunctive c2-conditionals c2-cleft',
+    'c2-modals c2-rarewords c2-confusables c2-wordformation c2-collocations c2-prepositions c2-idioms c2-phrasal c2-latin c2-transform c2-traps c2-shades sole-0a sole-0b sole-0c sole-0d sole-1a sole-1b sole-1c sole-1d sole-1e sole-1f sole-1g sole-1h sole-2a sole-2b sole-2c sole-2d sole-2e sole-2f sole-2g sole-2h sole-3a sole-3b sole-3c sole-3d',
+    'sole-3e sole-3f sole-3g sole-3h sole-4a sole-4b sole-4c sole-4d sole-4e sole-4f sole-4g sole-4h sole-5a sole-5b sole-5c sole-5d sole-5e sole-5f sole-5g sole-5h sole-6a sole-6b sole-6c sole-6d sole-6e sole-6f sole-6g sole-6h sole-7a sole-7b sole-7c sole-7d sole-7e sole-7f sole-7g sole-7h',
+    'sole-8a sole-8b sole-8c sole-8d sole-8e sole-8f sole-8g sole-8h sole-9a sole-9b sole-9c sole-9d sole-9e sole-9f sole-9g sole-9h sol-0a sol-0b sol-0c sol-0d sol-1a sol-1b sol-1c sol-1d sol-1e sol-1f sol-1g sol-1h sol-2a sol-2b sol-2c sol-2d sol-2e sol-2f sol-2g sol-2h',
+    'sol-3a sol-3b sol-3c sol-3d sol-3e sol-3f sol-3g sol-3h sol-4a sol-4b sol-4c sol-4d sol-4e sol-4f sol-4g sol-4h sol-5a sol-5b sol-5c sol-5d sol-5e sol-5f sol-5g sol-5h sol-6a sol-6b sol-6c sol-6d sol-6e sol-6f sol-6g sol-6h sol-7a sol-7b sol-7c sol-7d',
+    'sol-7e sol-7f sol-7g sol-7h sol-8a sol-8b sol-8c sol-8d sol-8e sol-8f sol-8g sol-8h sol-9a sol-9b sol-9c sol-9d sol-9e sol-9f sol-9g sol-9h geo-p1 geo-p2_3 geo-p4 geo-p5 geo-p6 geo-p7 geo-p8_9 geo-p10 geo-p11 geo-p12 geo-p13 geo-p14 geo-p15_16 geo-p17 geo-p18_19 geo-p20_21',
+    'geo-p22_23 geo-p24 geo-p25 geo-p26 geo-p27 geo-p28 geo-p29_30 geo-p31_32 geo-p33_34 geo-p35 geo-p36_37 geo-p38_39 geo-p40_41 geo-p42_43 geo-p44_45 geo-p46_47 geo-p48_49 geo-p50_51 geo-p52_53 geo-p54_55 geo-p56_57 geo-p58_59 geo-p60_61 geo-p62_63 geo-p64_65 geo-p66_67 geo-p68 ge-p1 ge-p2 ge-p3 ge-p4 ge-p5 ge-p6 ge-p7 ge-p8 ge-p9',
+    'ge-p10 ge-p11 ge-p12 ge-p13 ge-p14 ge-p15 ge-p16 ge-p17 ge-p18 ge-p19 ge-p20 ge-p21 ge-p22 ge-p23 inf-i01 inf-i02 inf-i03 inf-i04 inf-i05 inf-i06 inf-i07 inf-i08 inf-i09 inf-i10 inf-i11 inf-i12 inf-i13 inf-i14 inf-i15 inf-i16 inf-i17 inf-i18 inf-i19 inf-i20 inf-i21 inf-i22',
+    'inf-i23 inf-i24 inf-i25 inf-i26 inf-i27 inf-i28 kaz-p1 kaz-p2 kaz-p3 kaz-p4 kaz-p5 kaz-p6 kaz-p7 kaz-p8 kaz-p9 kaz-p10 kaz-p11 kaz-p12 kaz-p13 kaz-p14 kaz-p15 kaz-p16 kaz-p17 kaz-p18 kaz-p19 kaz-p20 kaz-p21 kaz-p22 kaz-p23 kaz-p24 kaz-p25 kaz-p26 kaz-p27 kaz-p28 kz-p1 kz-p2',
+    'kz-p3 kz-p4 kz-p5 kz-p6 kz-p7_8 kz-p9 kz-p10 kz-p11 kz-p12 kz-p13 kz-p14 kz-p15 kz-p16 kz-p17 kz-p18 kz-p19_20 kz-p21_22 kz-p23 kz-p24 kz-p25_26 kz-p27_28 kz-p29_30 kz-p31_32 kz-p33_34 kz-p35_36 kz-p37 kz-p38 kz-p39 kz-p40_41 kz-p42 kz-p43 kz-p44_45 kz-p46 kz-p47 kz-p48 kz-p49',
+    'kz-p50 kz-p51 kz-p52 kz-p53_54 kz-p55 kz-p56 kz-p57 kz-p58_59 kz-p60 ph-p1 ph-p2 ph-p3 ph-p4 ph-p5 ph-p6 ph-p7 ph-p8 ph-p9 ph-p10 ph-p11 ph-p12 ph-p13 ph-p14 ph-p15 ph-p16 ph-p17 ph-p18 ph-p19 ph-p20 ph-p21 ph-p22 ph-p23 ph-p24 ph-p25 ph-p26 ph-p27',
+    'ph-p28 ph-p29 ph-p30 ph-p31 ph-p32 ph-p33 ph-p34 ph-p35 ph-p36 ph-p37 ph-p38 ph-p39 ry-y01 ry-y02 ry-y03 ry-y04 ry-y05 ry-y06 ry-y07 ry-y08 ry-y09 ry-y10 ry-y11 ry-y12 ry-y13 ry-y14 ry-y15 ry-y16 ry-y17 ry-y18 ry-y19 ry-y20 ry-y21 ry-y22 ry-y23 ry-y24',
+    'ry-y25 ry-y26 ry-y27 ry-y28 ry-y29 ry-y30 ry-y31 ry-y32 rl-l01 rl-l02 rl-l03 rl-l04 rl-l05 rl-l06 rl-l07 rl-l08 rl-l09 rl-l10 rl-l11 rl-l12 rl-l13 rl-l14 rl-l15 rl-l16 rl-l17 rl-l18 rl-l19 rl-l20 rl-l21 rl-l22 rl-l23 rl-l24 rl-l25 rl-l26 wh-p1 wh-p2',
+    'wh-p3 wh-p4_5 wh-p6 wh-p7 wh-p8 wh-p9 wh-p10_11 wh-p12 wh-p13 wh-p14 wh-p15_16 wh-p17 wh-p18 wh-p19 wh-p20 wh-p21_22 wh-p23 wh-p24 wh-p25_26 wh-p27 wh-p28 wh-p29 wh-p30'
+  ].forEach(function (row, sheet) {
+    row.split(' ').forEach(function (id,i) {
+      lessonPhotos.set(id, {file: 'img/december/topics' + String(sheet).padStart(2,'0') + '.webp', x: i%6, y: Math.floor(i/6)});
+    });
+  });
+  function lessonCover(pic, cls) {
+    var origin = (pic.x+.5)*100/6 + '% ' + (pic.y+.5)*100/6 + '%';
+    return '<span class="' + (cls || 'logo') + ' lesson-photo" aria-hidden="true"><img loading="lazy" decoding="async" draggable="false" alt="" src="' + pic.file + '" style="--origin:' + origin + ';left:-' + pic.x*100 + '%;top:-' + pic.y*100 + '%"></span>';
+  }
+
   var subjectArt = new Set('physics7 kzhistory7 worldhistory7 biology7 geography7 ruslit7 rusyaz7 inf7 algebra7 geometry7 kazakh7 englishElem englishPre englishC2'.split(' '));
   UI.logo = function (item, cls) {
+    if (item && !item.topics && lessonPhotos.has(item.id)) return lessonCover(lessonPhotos.get(item.id), cls);
     if (item && item.topics && subjectArt.has(item.id)) return '<img class="' + (cls || 'logo') + ' subject-cover" src="img/festival/' + item.id + '.webp" alt="" draggable="false">';
     if (item && item.img) return '<img class="' + (cls || 'logo') + '" src="' + UI.esc(item.img) + '" alt="" draggable="false">';
     return '<span class="' + (cls || 'logo') + ' logo-emo" aria-hidden="true">' + ((item && item.icon) || '📘') + '</span>';
@@ -357,6 +386,7 @@
   /* Значок раздела: три картинки его первых тем веером */
   UI.stackLogo = function (topics, cls) {
     return '<span class="' + (cls || 'logo') + ' logo-stack" aria-hidden="true">' + topics.slice(0, 3).map(function (t) {
+      if (lessonPhotos.has(t.id)) return lessonCover(lessonPhotos.get(t.id), 'stack-photo');
       return t.img ? '<img src="' + UI.esc(t.img) + '" alt="" draggable="false">' : '<i>' + (t.icon || '📘') + '</i>';
     }).join('') + '</span>';
   };
@@ -548,7 +578,7 @@
   function topicArea(s) {
     if (S.topicQuery.trim()) return topicResults(S.topicQuery, s.id);
     var total = s.topics.reduce(function (a, t) { return a + t.q.length; }, 0);
-    var mix = s.topics.length > 1 ? gameCard('data-mix="' + UI.esc(s.id) + '"', 0, '<img class="gc-logo" src="img/ui/mix.webp" alt="" draggable="false">', _t("Все темы"), _t("Вперемешку"), qn(total)) : '';
+    var mix = s.topics.length > 1 ? gameCard('data-mix="' + UI.esc(s.id) + '"', 0, UI.logo(s,'gc-logo'), _t("Все темы"), _t("Вперемешку"), qn(total)) : '';
     var secs = UI.sectionsOf(s);
     if (secs) {
       var n = 0;
@@ -622,7 +652,7 @@
     var modes = [['screen', 'Baamboozle', 'screen'], ['kahoot', 'Kahoot', 'phones'], ['blooket', 'Blooket', 'blooket'], ['traitor', _t("Предатель"), 'traitor']].filter(function (m) { return m[0] !== 'traitor' || trOk; }).map(function (m) {
       var on = c.mode === m[0], off = m[0] === 'screen' && UI.isPhone();
       return '<button type="button" role="radio" aria-checked="' + on + '" class="mode' + (on ? ' on' : '') + (off ? ' off' : '') + '" data-mode="' + m[0] + '"' + (off ? ' disabled' : '') + '>' +
-        '<img src="' + (m[0] === 'traitor' ? 'img/tr/traitor.svg' : 'img/ui/' + m[2] + '.webp') + '" alt="" draggable="false"><b>' + m[1] + '</b>' + (off ? '<small class="mode-note">' + _t("только на компьютере") + '</small>' : '') + '</button>';
+        '<img src="' + ('img/december/' + m[0] + '.webp') + '" alt="" draggable="false"><b>' + m[1] + '</b>' + (off ? '<small class="mode-note">' + _t("только на компьютере") + '</small>' : '') + '</button>';
     }).join('');
     var BL = FB.Blooket;
     var bgames = isB ? BL.ORDER.map(function (id) {

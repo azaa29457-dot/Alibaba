@@ -1,7 +1,7 @@
 (function(B){
 const pictures=window.TUR_PICS||{};
 const festive={clown:'clown',crab:'crab',whale:'whale',ammonite:'ammonite',dunkle:'dunkle',plesio:'plesio',megalodon:'megalodon',mosasaur:'mosasaur',serpent:'serpent',hydra:'hydra',akraken:'akraken',leviathan:'leviathan',jormun:'jormun',fish1:'blue',goldfish:'orange',lock:'lock','cover-fish':'fish','cover-hack':'hack','cover-gold':'gold'};
-B.image=id=>Object.hasOwn(festive,id)?'img/festival/'+festive[id]+'.webp':Object.hasOwn(pictures,id)?pictures[id]:'img/bk/'+id+'.webp';
+B.image=id=>Object.hasOwn(festive,id)&&id.startsWith('cover-')?'img/december/'+festive[id]+'.webp':Object.hasOwn(festive,id)?'img/festival/'+festive[id]+'.webp':Object.hasOwn(pictures,id)?pictures[id]:'img/bk/'+id+'.webp';
 let live;
 B.animate=function(c,g,v){
  if(!c)return;

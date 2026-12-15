@@ -17,14 +17,12 @@
     elephant: _t("Слон"), owl: _t("Сова"), shark: _t("Акула"), octopus: _t("Осьминог"), turtle: _t("Черепаха"), hamster: _t("Хомяк"), zebra: _t("Зебра"), wolf: _t("Волк"), dino: _t("Динозавр"),
     chick: _t("Цыплёнок"), pig: _t("Поросёнок"), cow: _t("Корова"), horse: _t("Лошадь"), butterfly: _t("Бабочка"), bee: _t("Пчела"), ladybug: _t("Божья коровка"), crab: _t("Краб"),
     whale: _t("Кит"), dolphin: _t("Дельфин"), flamingo: _t("Фламинго"), peacock: _t("Павлин") };
-  E.FEST_AVATARS = {};
-  var winterFaces = {"star":"Полярная звезда","clown":"Рыба-клоун","blue":"Ледяная рыбка","orange":"Золотая рыбка","crab":"Новогодний краб","whale":"Звёздный кит","ammonite":"Гигантский аммонит","dunkle":"Дунклеостей","plesio":"Плезиозавр","megalodon":"Мегалодон","mosasaur":"Мозазавр","serpent":"Морской змей","hydra":"Гидра","akraken":"Мифический кракен","leviathan":"Левиафан","jormun":"Ёрмунганд — мировой змей"};
-  Object.keys(winterFaces).forEach(function (key) {
-    var id = 'ny_' + key;
-    E.FEST_AVATARS[id] = 'img/festival/' + key + '.webp';
-    E.AVATAR_NAMES[id] = _t(winterFaces[key]);
-  });
-  E.AVATARS = Object.keys(E.FEST_AVATARS).concat(E.AVATARS);
+  // Поддерживаем сохранённые профили предыдущего выпуска.
+  E.avatarId = function (id) {
+    if (E.AVATARS.includes(id)) return id;
+    var legacy = {ny_crab:'crab',ny_whale:'whale',ny_hydra:'dragon',ny_akraken:'octopus',ny_megalodon:'shark',ny_jormun:'turtle',ny_plesio:'dino',ny_dunkle:'shark',ny_serpent:'dragon',ny_mosasaur:'dino',ny_leviathan:'whale',ny_clown:'dolphin',ny_blue:'dolphin',ny_orange:'dolphin'};
+    return Object.hasOwn(legacy,id) ? legacy[id] : 'cat';
+  };
   E.FREQ = { low: 0.15, mid: 0.25, high: 0.35 };
   E.TILE_COLORS = 8;
   E.THEMES = ['violet', 'space', 'ocean', 'sunset', 'blueprint', 'forest', 'candy', 'winter', 'lava', 'mint', 'night'];

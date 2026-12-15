@@ -465,7 +465,7 @@
           if (!a.pid || !name) return false;
           var isNew = !p;
           if (!p) p = s.players[a.pid] = { id: a.pid, joined: now, score: 0, right: 0, wrong: 0, step: 0, pv: 0, st: 'wait', lure: 0, alerts: [], an: 0 };
-          if (isNew && a.iphone === true) { p.iphone = true; LK.set(s, p.id, 2); }
+          if (isNew && a.iphone === true) { LK.set(s, p.id, 2); }
           p.name = name;
           p.av = E.AVATARS.indexOf(a.av) >= 0 ? a.av : E.AVATARS[rnd(E.AVATARS.length)];
           p.online = true; p.last = now; p.pv++;
@@ -757,7 +757,7 @@
     now = now || Date.now();
     var rk = B.ranking(s);
     var out = {
-      id: p.id, sid: s.id, holidayLuck: !!p.iphone && LK.of(s, pid) === 2, jn: p.joined, pv: p.pv, step: p.step, st: p.st, score: p.score, place: p._place, of: rk.length,
+      id: p.id, sid: s.id, jn: p.joined, pv: p.pv, step: p.step, st: p.st, score: p.score, place: p._place, of: rk.length,
       right: p.right, wrong: p.wrong, lure: p.lure, pass: p.pass || null, repass: p.repass || null,
       alerts: p.alerts || [], name: p.name, av: p.av
     };
