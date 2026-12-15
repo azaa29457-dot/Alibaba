@@ -5,6 +5,11 @@
   var enabled = false, home = false, lights, canvas, ctx, sprites;
   var flakes = [], width = 0, height = 0, t = 0, last = 0, frame = 0;
   var random = Math.random;
+  var screenName = '';
+  function flightAllowed() {
+    return home || screenName === 'lobby' || screenName === 'k-lobby' ||
+      (screenName === 'player' && !!document.querySelector('.ph-game-shell .ph-wait'));
+  }
 
   // Точки совпадают с огоньками на прозрачной ветке. Нити свисают под хвоей.
   function corner(side) {
@@ -110,6 +115,7 @@
     if (last && now - last < (home ? 15 : 30)) return;
     var dt = last ? Math.min((now-last)/1000, .065) : 0;
     last = now; t += dt;
+    if (root.FB.Sleigh) root.FB.Sleigh.tick(dt, width, height, flightAllowed());
     ctx.clearRect(0, 0, width, height);
     // Общий ветер меняет направление плавно, у каждой снежинки свой период и скорость.
     var wind = 7 + 13*Math.sin(t*.46) + 5*Math.cos(t*.19);
@@ -132,6 +138,7 @@
     if (frame) root.cancelAnimationFrame(frame);
     frame = last = 0;
     if (!enabled || reduced.matches) {
+      if (root.FB.Sleigh) root.FB.Sleigh.clear();
       if (canvas) canvas.remove();
       canvas = ctx = null;
       flakes.length = width = height = 0;
@@ -166,7 +173,9 @@
     },
     screen: function (name) {
       var wasHome = home;
+      screenName = name;
       home = name === 'home';
+      if (root.FB.Sleigh && !flightAllowed()) root.FB.Sleigh.tick(0, width, height, false);
       if (home !== wasHome) resize();
     }
   };
