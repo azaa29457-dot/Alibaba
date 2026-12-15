@@ -99,7 +99,9 @@
     width = w; height = h;
     canvas.width = Math.round(w*dpr); canvas.height = Math.round(h*dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    var count = Math.min(440, Math.round((home ? 1 : .5) * (38 + w*h/3550)));
+    // Во время игры оставляем больше свободного места для вопросов и ответов.
+    var density = 38 + w*h/3550;
+    var count = Math.round(home ? Math.min(792, density*1.8) : Math.min(616, density*.7));
     if (flakes.length > count) flakes.length = count;
     while (flakes.length < count) flakes.push(spawn(true));
   }
