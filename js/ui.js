@@ -22,8 +22,9 @@
     cow: '#E9E9E9', horse: '#D9B088', butterfly: '#B9A7FF', bee: '#FFD84D', ladybug: '#FF8C8C', crab: '#FF9F87', whale: '#86BEFF', dolphin: '#8FD3FF', flamingo: '#FFA8C8', peacock: '#6FD3C8' };
   UI.avColor = function (av) { return AVC[av] || '#FFD36E'; };
   UI.avImg = function (av, cls) { // аватарка в цветном кружке своего цвета
-    var id = E.avatarId(av);
-    return '<img class="' + (cls || 'av') + '" src="' + ('img/december/' + id + '.webp') + '" style="--avc:' + UI.avColor(id) + '" alt="' + UI.esc(E.AVATAR_NAMES[id] || '') + '" draggable="false">';
+    var id = E.avatarId(av), src = E.monsterAv(id) ? 'img/festival/'+id.slice(5)+'.webp' : 'img/december/'+id+'.webp';
+    if(E.numberAv(id))src='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect rx="24" width="96" height="96" fill="hsl('+Number(id.slice(4))*137%360+',60%,32%)"/><path fill="#ffe28a" d="M48 4l5 12 12 2-10 8 3 12-10-6-10 6 3-12-10-8 12-2 5-12"/><text x="48" y="76" font-family="sans-serif" font-weight="bold" text-anchor="middle" font-size="36" fill="white">'+id.slice(4)+'</text></svg>');
+    return '<img class="' + (cls || 'av') + '" src="' + src + '" style="--avc:' + UI.avColor(id) + '" alt="' + UI.esc(E.avatarName(id)) + '" draggable="false">';
   };
   /* Телефон: можно войти в игру по коду и создать игру Kahoot, Blooket или «Предатель».
      Baamboozle — только на компьютере или большом экране: там всё поле с плитками видно классу. */

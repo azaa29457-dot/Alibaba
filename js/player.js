@@ -8,7 +8,7 @@
   var ANS_COLORS = ['#6A4DFF', '#008F7A', '#E06A00', '#E0337F'];
 
   var net = null, code = null, pid = null, view = null, prof = null;
-  var status = 'connecting', joinedSent = 0, myVote = null, picking = null;
+  var status = 'connecting', joinedSent = 0, joinDelay=5000, myVote = null, picking = null;
   var shellBuilt = false, bodyKey = null, raf = 0, recvAt = 0, lastFxKey = null, changingTeam = false, kSent = null, kbSent = null;
   var KCOL = ['#E21B3C', '#1368CE', '#D89E00', '#26890C'], SHAPES = ['▲', '◆', '●', '■'];
   /* Защита текста от Gemini: вопрос и ответы — «бегущим шумом» (js/veil.js), иначе обычным текстом */
@@ -117,6 +117,7 @@
     document.addEventListener('visibilitychange', onVis);
   };
   P.stop = function (silent) {
+    if(FB.Luck)FB.Luck.close();
     micStop(); acUnhold();
     acAudioOff(); if (AC.wake) { try { AC.wake.release(); } catch (e) { } AC.wake = null; }
     if (AC.away) { clearTimeout(AC.wait); AC.away = 0; AC.sent = 0; }
@@ -181,7 +182,13 @@
       if (!s || (!s.teams && s.kind !== 'kahoot' && s.kind !== 'blooket' && s.kind !== 'traitor')) return;
       if (m.me !== undefined) takeMe(m.me);
       if (view && s.id === view.id && s.v < view.v) { if (m.me) render(); return; }
-      view = s; FB.Club.finish(view,pid); recvAt = Date.now();
+      if(view&&s.id!==view.id&&FB.Luck)FB.Luck.close();
+      view = s;
+      if(joinedSent&&me()){
+        joinedSent=0;prof.av=me().av;
+        FB.Club.send(net,code,pid,me().name,prof.av);
+      }
+      FB.Club.finish(view,pid); recvAt = Date.now();
       if (pid && code) acHold(false);
       if (s.left != null) { var ne = recvAt + s.left; bEnd = (bEnd && Math.abs(ne - bEnd) < 2000) ? Math.min(bEnd, ne) : ne; } else bEnd = 0;
       if (s.cfg && s.cfg.theme) UI.applyTheme(s.cfg.theme);
@@ -211,6 +218,15 @@
       UI.$('#homeBtn').addEventListener('click', function () { try { history.replaceState(null, '', location.pathname); } catch (e) { } UI.home(); });
       return;
     }
+    if(m.t==='averror'&&m.to===pid&&!me()){
+      joinedSent=0;
+      if(m.s&&view?.id===m.s.id&&m.s.v>=view.v)view=m.s;
+      if(m.why==='role')prof.av=E.AVATARS[0];
+      render();
+      const el=UI.$('#avNote');
+      if(el)el.textContent=m.why==='role'?_t('Не удалось подтвердить права. Проверь статус админа.'):_t('Аватарка занята. Выбрана свободная, её можно сменить.');
+      return;
+    }
     if (m.t === 'nametaken') {
       if (m.to && m.to !== pid) return;
       joinedSent = 0;
@@ -228,9 +244,11 @@
     if (m.t === 'luckl') { // «Удача»: список игроков и их удача (только для главного админа)
       if (m.to && m.to !== pid) return;
       if (!FB.Luck) return;
-      if (m.err === 'lock') UI.toast(_t("Этого игрока настроил владелец сайта — менять нельзя"));
-      if (m.err && m.err !== 'lock') FB.Luck.update(luckErr(m.err === 'sig' ? _t("Компьютер не принял подпись главного админа") : _t("Команда устарела — попробуй ещё раз")));
-      else if (m.list) FB.Luck.update({ list: m.list, fish: !!m.fish, unit: m.unit || '' });
+      if(m.round&&m.round!==view?.id)return;
+      if(m.list){
+        if(m.err)UI.toast(FB.Luck.feedback(m.err));
+        FB.Luck.update(m);
+      }else if(m.err)FB.Luck.update(luckErr(m.err==='sig'?_t("Компьютер не принял подпись главного админа"):_t("Команда устарела — попробуй ещё раз")));
       return;
     }
     if (m.t === 'acok') { // организатор нажал «Понятно» — снимаем блокировку
@@ -563,7 +581,7 @@
     if (view.kind === 'traitor') { renderT(); return; }
     var my = me();
     if (!my) {
-      if (joinedSent && Date.now() - joinedSent < 5000) return; // ждём подтверждения
+      if (joinedSent && Date.now() - joinedSent < joinDelay) return; // ждём подтверждения
       profileScreen();
       return;
     }
@@ -614,33 +632,57 @@
     joinedSent = Date.now();
     prof.team = team;
     UI.store.set('alibaba.lastName', prof.name);
-    net.send({ t: 'join', name: prof.name, team: team, av: prof.av, dev: DEV.dev, hw: DEV.hw, bat: DEV.bat, priv: DEV.priv, app: false, android: IS_ANDROID, phone: isPhone(), ios: IS_IOS, iphone: /iPhone/i.test(UA) });
-    FB.Club.send(net,code,pid,prof.name,prof.av);
-    setTimeout(function () { if (view && !me() && joinedSent && Date.now() - joinedSent >= 4900) { joinedSent = 0; render(); } }, 5000);
+    const request={ t: 'join', name: prof.name, team: team, av: prof.av, dev: DEV.dev, hw: DEV.hw, bat: DEV.bat, priv: DEV.priv, app: false, android: IS_ANDROID, phone: isPhone(), ios: IS_IOS, iphone: /iPhone/i.test(UA) };
+    const conn=net,round=view.id;
+    if(FB.Adm.canManage()){
+      FB.Adm.signMsg({k:'room-join',c:String(round),p:pid,a:request.name,id:request.av,n:Date.now()}).then(proof=>{
+        if(net===conn&&view?.id===round)conn.send({...request,proof});
+      }).catch(()=>{if(net===conn)onMsg({t:'averror',to:pid,why:'role'})});
+    }else net.send(request);
+    const attempt=joinedSent;
+    joinDelay=FB.Adm.canManage()||E.monsterAv(request.av)?11000:5000;
+    setTimeout(function () { if (net===conn&&view&&!me()&&joinedSent===attempt) { joinedSent = 0; render(); } }, joinDelay);
   }
 
   function profileScreen() {
     shellBuilt = false; bodyKey = null;
     var started = view.phase !== 'lobby';
     var existing = UI.$('.ph-profile');
-    prof.av = E.avatarId(prof.av);
+    const used=new Set(view.players.filter(p=>p.id!==pid).map(p=>E.avatarId(p.av)));
+    const choices=E.avatarChoices(FB.Adm.isAdmin(),used);
+    prof.av=E.avatarId(prof.av);
+    const busy=used.has(prof.av);
+    if(busy||!choices.includes(prof.av))prof.av=choices.find(id=>!used.has(id));
+    const grid=choices.map(a=>{
+      const taken=used.has(a), on=a===prof.av, label=esc(E.avatarName(a)+(taken?' · '+_t('Занято'):''));
+      return (a===E.MONSTER_AVATARS[0]?'<strong class="av-section">'+_t('Древние монстры')+'</strong>':'')+
+        '<button type="button" role="radio" aria-checked="'+on+'" class="av-opt'+(on?' on':'')+'" data-av="'+a+'" aria-label="'+label+'" title="'+label+'"'+(taken?' disabled':'')+'>'+UI.avImg(a)+'</button>';
+    }).join('');
+    const updateBusy=()=>{
+      if(busy)UI.$('#avNote').textContent=_t('Аватарка занята. Выбрана свободная, её можно сменить.');
+    };
     var isK = view.kind === 'kahoot' || view.kind === 'blooket' || view.kind === 'traitor';
     var teamsHtml = isK ? _t("<button type=\"button\" class=\"btn btn-yellow btn-lg k-join\" data-team=\"0\">Войти в игру</button>") : view.teams.map(function (t, i) {
       return '<button type="button" class="ph-team-btn" data-team="' + i + '" style="--tc:' + t.color + '">' +
         '<span class="dot"></span><b>' + esc(t.name) + '</b><span class="n">' + t.players + '</span></button>';
     }).join('');
-    if (existing) { UI.patch(UI.$('#phTeams'), teamsHtml); return; }
+    if(existing){
+      UI.patch(UI.$('#phTeams'),teamsHtml);
+      UI.patch(UI.$('#avGrid'),grid);
+      UI.patch(UI.$('#avCur'),UI.avImg(prof.av));
+      updateBusy();return;
+    }
     UI.screen('player',
-      "<div class=\"ph ph-profile\"><div class=\"ph-simple-in\">" + UI.langSwitch('ph-lang') + UI.wordmark('wordmark-sm') + "<p class=\"ph-game\">" + _t("Игра <b>{0}</b>: {1}", [esc(UI.fmtCode(code)), esc(view.title)]) + "</p>" + (started ? '<p class="ph-note">' + (isK ? _t("Игра уже идёт — можно присоединиться.") : _t("Игра уже идёт — можно присоединиться к команде.")) + '</p>' : '') + (view.kind === 'traitor' ? _t("<p class=\"ph-note bk-pgame\"><img src=\"img/december/traitor.webp\" alt=\"\"><span><b>Предатель</b>Среди вас прячется предатель. Отвечай на вопросы, собирай улики и вычисли его!</span></p>") : '') + (view.kind === 'blooket' ? '<p class="ph-note bk-pgame"><img src="' + FB.Blooket.image(FB.Blooket.GAMES[view.game].img) + '" alt=""><span><b>' + esc(FB.Blooket.GAMES[view.game].name) + '</b>' + esc(FB.Blooket.GAMES[view.game].about) + '</span></p>' : '') + "<label class=\"lbl\" for=\"nameInput\">" + _t("Твой ник") + "</label><div class=\"name-row\">" + _t("<span class=\"av-cur\" id=\"avCur\">{0}</span><input id=\"nameInput\" maxlength=\"20\" autocomplete=\"nickname\" placeholder=\"Придумай ник\" value=\"{1}\">", [FB.Club.avatar({...FB.Club.current(),av:prof.av}), esc(prof.name)]) + "</div><p class=\"form-err\" id=\"nameErr\" role=\"alert\"></p><p class=\"lbl\">" + _t("Выбери аватарку") + "</p><div class=\"av-grid\" id=\"avGrid\" role=\"radiogroup\">" + E.AVATARS.map(function (a) {
-          var on = a === prof.av;
-          return '<button type="button" role="radio" aria-checked="' + on + '" class="av-opt' + (on ? ' on' : '') + '" data-av="' + a + '" aria-label="' + esc(E.AVATAR_NAMES[a]) + '">' + UI.avImg(a) + '</button>';
-        }).join('') + "</div>" + (isK ? '' : _t("<p class=\"lbl\">Выбери команду</p>")) + "<div class=\"ph-teams\" id=\"phTeams\">" + teamsHtml + "</div></div></div>");
+      "<div class=\"ph ph-profile\"><div class=\"ph-simple-in\">" + UI.langSwitch('ph-lang') + UI.wordmark('wordmark-sm') + "<p class=\"ph-game\">" + _t("Игра <b>{0}</b>: {1}", [esc(UI.fmtCode(code)), esc(view.title)]) + "</p>" + (started ? '<p class="ph-note">' + (isK ? _t("Игра уже идёт — можно присоединиться.") : _t("Игра уже идёт — можно присоединиться к команде.")) + '</p>' : '') + (view.kind === 'traitor' ? _t("<p class=\"ph-note bk-pgame\"><img src=\"img/december/traitor.webp\" alt=\"\"><span><b>Предатель</b>Среди вас прячется предатель. Отвечай на вопросы, собирай улики и вычисли его!</span></p>") : '') + (view.kind === 'blooket' ? '<p class="ph-note bk-pgame"><img src="' + FB.Blooket.image(FB.Blooket.GAMES[view.game].img) + '" alt=""><span><b>' + esc(FB.Blooket.GAMES[view.game].name) + '</b>' + esc(FB.Blooket.GAMES[view.game].about) + '</span></p>' : '') + "<label class=\"lbl\" for=\"nameInput\">" + _t("Твой ник") + "</label><div class=\"name-row\">" + _t("<span class=\"av-cur\" id=\"avCur\">{0}</span><input id=\"nameInput\" maxlength=\"20\" autocomplete=\"nickname\" placeholder=\"Придумай ник\" value=\"{1}\">", [FB.Club.avatar({...FB.Club.current(),av:prof.av}), esc(prof.name)]) + "</div><p class=\"form-err\" id=\"nameErr\" role=\"alert\"></p><p class=\"lbl\">" + _t("Выбери аватарку") + "</p><div class=\"av-grid\" id=\"avGrid\" role=\"radiogroup\">" + grid + '</div><p id="avNote" role="status"></p>' + (isK ? '' : _t("<p class=\"lbl\">Выбери команду</p>")) + "<div class=\"ph-teams\" id=\"phTeams\">" + teamsHtml + "</div></div></div>");
+    updateBusy();
     UI.$('#avGrid').addEventListener('click', function (e) {
       var b = e.target.closest('[data-av]');
-      if (!b) return;
+      if (!b||b.disabled) return;
+      UI.$('#avNote').textContent='';
       prof.av = b.getAttribute('data-av');
+      UI.$('#avGrid')._html=null;
       UI.$$('#avGrid .av-opt').forEach(function (x) { var on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', String(on)); });
-      UI.$('#avCur').innerHTML = UI.avImg(prof.av);
+      UI.patch(UI.$('#avCur'),UI.avImg(prof.av));
       FX.unlock(); FX.play('click');
     });
     UI.$('#phTeams').addEventListener('click', function (e) {
@@ -922,7 +964,7 @@
   function renderK() {
     var my = me();
     if (!my) {
-      if (joinedSent && Date.now() - joinedSent < 5000) return;
+      if (joinedSent && Date.now() - joinedSent < joinDelay) return;
       profileScreen();
       return;
     }
@@ -1047,10 +1089,10 @@
   function bUnit() { if(FB.Blooket.GAMES[view.game]?.arcade)return 'очк.'; return view.game === 'hack' ? _t("крипты") : (view.game === 'fish' ? _t("кг") : _t("золота")); }
   function renderB() {
     // организатор удалил игрока, а сообщение об этом не дошло: игрока нет в общем списке — показываем вход заново
-    if (mine && !(joinedSent && Date.now() - joinedSent < 5000) &&
+    if (mine && !(joinedSent && Date.now() - joinedSent < joinDelay) &&
         !view.players.some(function (x) { return x.id === pid; })) { mine = null; bkPend = null; }
     if (!mine) {
-      if (joinedSent && Date.now() - joinedSent < 5000) return;
+      if (joinedSent && Date.now() - joinedSent < joinDelay) return;
       profileScreen();
       return;
     }
@@ -1437,10 +1479,10 @@
   function roleOf(r) { return FB.Traitor.ROLES[r] || { name: '', img: 'civ', about: '' }; }
   var T_LBL = { roles: _t("Роли"), day: _t("День"), night: _t("Ночь"), morning: _t("Утро"), vote: _t("Голосование"), verdict: _t("Голосование"), end: _t("Итоги") };
   function renderT() {
-    if (mine && !(joinedSent && Date.now() - joinedSent < 5000) &&
+    if (mine && !(joinedSent && Date.now() - joinedSent < joinDelay) &&
         !view.players.some(function (x) { return x.id === pid; })) { mine = null; bkPend = null; }
     if (!mine) {
-      if (joinedSent && Date.now() - joinedSent < 5000) return;
+      if (joinedSent && Date.now() - joinedSent < joinDelay) return;
       profileScreen();
       return;
     }

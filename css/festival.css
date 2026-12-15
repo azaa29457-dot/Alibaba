@@ -107,3 +107,22 @@ body[data-screen="home"] #nySnow { z-index: 29; pointer-events: none; opacity: 1
   .holiday-panorama i { animation: none; }
   .game-card:hover .gc-logo.lesson-photo { transform: scale(1.11); }
 }
+
+#turDialog .tc-grid .av-section,.av-grid .av-section{grid-column:1/-1;display:block;text-align:left;letter-spacing:.02em;font-size:14px;padding:9px 12px;border-radius:12px;background:linear-gradient(110deg,#2b1964,#413398 62%,#12688c);color:#fff1bb}
+.av-opt:disabled{position:relative;opacity:1;cursor:not-allowed;background:#161f4e66}
+.av-opt:disabled img{opacity:.32;filter:grayscale(1)}
+.av-opt:disabled:after{content:"×";position:absolute;bottom:1px;right:1px;background:#232044;color:#fff;border-radius:50%;width:19px;line-height:19px;font-size:16px;font-weight:900}
+#avNote{font-size:14px;line-height:1.3;color:#fff1a9;margin:6px 0;font-weight:700}
+#avNote:empty{display:none}
+.luck-policy{background:#eef2ff;border:1px solid #d3dcff;border-radius:16px;padding:12px;margin-bottom:12px;color:#231c52}
+.luck-policy small{display:block;margin-top:3px;font-size:13px;color:#4a507a}
+.luck-policy .luck-acts button.on{background:#3251a3}
+.luck-policy .luck-acts button.off{color:#8e264b;background:#ffe5e9;text-decoration:line-through}
+.luck-row .av{vertical-align:middle;width:32px;height:32px;margin-right:7px}
+.luck-acts button.frost,.luck-tag.frost{background:#c0ebff;color:#004d76;border-radius:9px;padding:4px 8px}
+.luck-modal .luck-acts button{min-height:34px}
+.luck-modal .luck-body{overscroll-behavior:contain;min-height:0}
+.luck-modal .luck-find{flex:none;width:100%;padding:9px 12px;border:1px solid #b3c2e5;color:#201744;background:#f8faff;font-size:16px;border-radius:12px;margin-bottom:10px}
+.luck-modal .luck-body [hidden]{display:none}
+#turDialog .tc-grid:has(.av-section){max-height:min(28svh,260px)}
+@media(max-width:540px){.luck-wrap .luck-modal{padding:14px;max-height:94dvh}.luck-modal .luck-note{font-size:12px;line-height:1.25}.luck-modal .luck-seg button{min-height:34px}}

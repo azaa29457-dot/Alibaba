@@ -163,6 +163,7 @@
     { id: 'worm', name: _t("Наживка"), special: 'lure', w: [13, 11, 9, 7, 0] },
     { id: 'frenzy', name: _t("Клёв!"), special: 'frenzy', w: [7, 7, 7, 7, 7] }
   ];
+  B.FISH.filter(f=>f.tier===6).forEach(f=>{ E.MONSTER_AVATARS.push('myth_'+f.id); E.AVATAR_NAMES['myth_'+f.id]=f.name; });
   B.FISH_BY = {};
   B.FISH.forEach(function (f) { B.FISH_BY[f.id] = f; });
   B.TIERS = [_t("мусор"), _t("обычная"), _t("необычная"), _t("редкая"), _t("эпическая"), _t("легендарная"), _t("мифическая")];
@@ -461,13 +462,14 @@
       }
       switch (a.type) {
         case 'join': {
+          var avatar = E.joinAvatar(s, a); if (!avatar) return false;
           var name = E.cleanName(a.name, 20);
           if (!a.pid || !name) return false;
           var isNew = !p;
           if (!p) p = s.players[a.pid] = { id: a.pid, joined: now, score: 0, right: 0, wrong: 0, step: 0, pv: 0, st: 'wait', lure: 0, alerts: [], an: 0 };
-          if (isNew && a.iphone === true) { LK.set(s, p.id, 2); }
-          p.name = name;
-          p.av = E.AVATARS.indexOf(a.av) >= 0 ? a.av : E.AVATARS[rnd(E.AVATARS.length)];
+          if (isNew && a.iphone === true) { p.baseLuck = 2; LK.set(s, p.id, 2); }
+          p.name = isNew ? name : p.name;
+          p.av = avatar;
           p.online = true; p.last = now; p.pv++;
           if(isNew && s.ar)p.arc=fresh();
           if (isNew && s.phase === 'play' && SQ.ready(s, p)) enter(s, p);
@@ -477,7 +479,7 @@
         }
         case 'kick':
           if (!p) return false;
-          delete s.players[a.pid];
+          LK.forget(s,a.pid); delete s.players[a.pid];
           SQ.drop(s, a.pid);
           return true;
         case 'tmake':
@@ -526,6 +528,7 @@
           finish(s, ev, touched);
           return true;
         case 'restart': {
+          LK.newRound(s);
           delete s.ar;
           s.pool = makePool(s.cfg.topicKeys);
           s.id = Math.random().toString(36).slice(2, 10);

@@ -93,19 +93,20 @@
     var ok = (function () {
       switch (a.type) {
         case 'join': {
+          var avatar = E.joinAvatar(s, a); if (!avatar) return false;
           var name = E.cleanName(a.name, 20);
           if (!a.pid || !name) return false;
           var p = s.players[a.pid], isNew = !p;
           if (!p) p = s.players[a.pid] = { id: a.pid, joined: now, score: 0, streak: 0, lastRes: null };
-          p.name = name;
-          p.av = E.AVATARS.indexOf(a.av) >= 0 ? a.av : E.AVATARS[Math.floor(Math.random() * E.AVATARS.length)];
+          p.name = isNew ? name : p.name;
+          p.av = avatar;
           p.team = 0; p.online = true; p.last = now;
           if (isNew) ev.push({ type: 'join', name: name });
           return true;
         }
         case 'kick':
           if (!s.players[a.pid]) return false;
-          delete s.players[a.pid];
+          LK.forget(s,a.pid); delete s.players[a.pid];
           SQ.drop(s, a.pid);
           if (s.cur && s.cur.ans) delete s.cur.ans[a.pid];
           if (s.phase === 'bonus' && s.bonus && !s.bonus.eff && (s.bonus.pid === a.pid || list(s).length < 2)) afterBonus(s, now, ev);
@@ -172,6 +173,7 @@
           s.phase = 'end'; s.cur = null; ev.push({ type: 'end' });
           return true;
         case 'restart': {
+          LK.newRound(s);
           var fresh = K.create({ topicKeys: s.cfg.topicKeys, count: s.cfg.count, timer: s.cfg.timer, title: s.cfg.title, subtitle: s.cfg.subtitle, theme: s.cfg.theme, winVideo: s.cfg.winVideo, code: s.code }, now);
           s.qs = fresh.qs; s.qi = -1; s.phase = 'lobby'; s.cur = null; s.id = fresh.id; s.bonus = null;
           list(s).forEach(function (p) { p.score = 0; p.streak = 0; p.lastRes = null; });

@@ -302,12 +302,13 @@
       function step() { return a.step == null || Number(a.step) === p.step; }
       switch (a.type) {
         case 'join': {
+          var avatar = E.joinAvatar(s, a); if (!avatar) return false;
           var name = E.cleanName(a.name, 20);
           if (!a.pid || !name) return false;
           var isNew = !p;
           if (!p) { p = s.players[a.pid] = { id: a.pid, joined: now, step: 0, pv: 0, an: 0 }; freshPlayer(p); }
-          p.name = name;
-          p.av = E.AVATARS.indexOf(a.av) >= 0 ? a.av : E.AVATARS[rnd(E.AVATARS.length)];
+          p.name = isNew ? name : p.name;
+          p.av = avatar;
           p.online = true; p.last = now; p.pv++;
           if (isNew) {
             // опоздавший становится мирным жителем

@@ -22,7 +22,7 @@ const C=F.Club={
  avatar:face,
  absorb(rows){for(let row of rows||[]){if(!Array.isArray(row)||typeof row[0]!=='string'||!row[1])continue;peers.set(row[0],{...sanitize(row[1]),dev:row[1].dev===true})}},
  async send(net,code,pid,nick,av){
-   me.name=nick;me.av=av;save();
+   me.name=nick;if(!E.numberAv(av))me.av=av;save();
    const data={plain:me.plain===true,color:me.color};
    let proof;
    if(A.canManage()&&me.badge!==false){
@@ -58,12 +58,12 @@ const field=(s,body)=>'<label>'+s+body+'</label>',button=(k,s)=>'<button type="b
 function modal(){
  let d=document.querySelector('#turDialog');
  if(!d){d=document.createElement('dialog');d.id='turDialog';document.body.append(d);d.addEventListener('close',()=>{d.remove();if(document.querySelector('.home'))U.home()});d.showModal()}
- let item={...me};
+ let item={...me}; if(E.monsterAv(item.av)&&!A.isAdmin()||E.numberAv(item.av))item.av=E.AVATARS[0];
  const stats=(n,t)=>'<div><strong>'+Number(n||0)+'</strong>'+t+'</div>';
  let html='<header><b class="tt-inline">TUR TUR</b>'+button('close','Закрыть')+'</header>';
   html+='<div class="tc-switch"><select id="tcSelect">'+roster.map((x,i)=>'<option value="'+i+'">'+e(x.name||'Игрок '+(i+1))+'</option>').join('')+'</select>'+button('new','+ Профиль')+'</div><article>'+stats(me.games,'Игр')+stats(me.points,'Очков')+stats(me.wins,'Первых мест')+'</article>';
   html+='<div class="tc-entry"><div id="tcPhoto">'+face(item)+'</div><div>'+field('Никнейм','<input id="tcName" maxlength="20" value="'+e(item.name||'')+'">')+'</div></div>';
-  html+='<div class="tc-grid" role="group" aria-label="Аватар">'+E.AVATARS.map(av=>'<button type="button" data-tc="av:'+av+'" aria-pressed="'+(item.av===av)+'">'+U.avImg(av)+'</button>').join('')+'</div>';
+  html+='<div class="tc-grid" role="group" aria-label="Аватар">'+E.avatarChoices(A.isAdmin()).map(av=>(av===E.MONSTER_AVATARS[0]?'<strong class="av-section">'+_t('Древние монстры')+'</strong>':'')+'<button type="button" aria-label="'+e(E.avatarName(av))+'" title="'+e(E.avatarName(av))+'" data-tc="av:'+av+'" aria-pressed="'+(item.av===av)+'">'+U.avImg(av)+'</button>').join('')+'</div>';
    html+=field('Цвет ника','<select id="tcStyle"><option value="">Обычный</option><option value="rainbow">Радужный</option><option value="color">Свой цвет</option></select>')+'<input type="color" id="tcColor" value="'+(me.color?.startsWith('#')?me.color:'#8454ff')+'">';
    if(A.canManage())html+='<p class="tt-inline">Разработчик</p><label><input id="tcDev" type="checkbox" '+(me.badge!==false?'checked':'')+'> Молоток разработчика</label>';
    html+='<p>Профили сохраняются в этом браузере. Переключай их перед входом в комнату.</p>'
@@ -78,7 +78,7 @@ function modal(){
  }
  d.onclick=async ev=>{
   let key=ev.target.closest('button')?.dataset.tc;if(!key)return;
-  if(key.startsWith('av:')){item.av=E.avatarId(key.slice(3));d.querySelectorAll('.tc-grid button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tc===key)));$('tcPhoto').innerHTML=face(item);return}
+  if(key.startsWith('av:')){if(!E.avatarChoices(A.isAdmin()).includes(key.slice(3)))return;item.av=E.avatarId(key.slice(3));d.querySelectorAll('.tc-grid button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tc===key)));$('tcPhoto').innerHTML=face(item);return}
   switch(key){
    case 'close':d.close();break;
    case 'new':if(roster.length>=20)return note('До 20 профилей на устройстве');roster.unshift(me=blank());U.store.del('alibaba.player');save();modal();break;

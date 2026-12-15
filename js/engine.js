@@ -17,9 +17,38 @@
     elephant: _t("Слон"), owl: _t("Сова"), shark: _t("Акула"), octopus: _t("Осьминог"), turtle: _t("Черепаха"), hamster: _t("Хомяк"), zebra: _t("Зебра"), wolf: _t("Волк"), dino: _t("Динозавр"),
     chick: _t("Цыплёнок"), pig: _t("Поросёнок"), cow: _t("Корова"), horse: _t("Лошадь"), butterfly: _t("Бабочка"), bee: _t("Пчела"), ladybug: _t("Божья коровка"), crab: _t("Краб"),
     whale: _t("Кит"), dolphin: _t("Дельфин"), flamingo: _t("Фламинго"), peacock: _t("Павлин") };
+  E.MONSTER_AVATARS = [];
+  E.monsterAv = id => E.MONSTER_AVATARS.includes(id);
+  E.numberAv = id => typeof id==='string' && /^num_[1-9]\d{0,4}$/.test(id);
+  E.avatarName = id => E.numberAv(id) ? '№ '+id.slice(4) : E.AVATAR_NAMES[id] || '';
+  E.avatarChoices = (admin, used) => {
+    const choices=admin ? E.AVATARS.concat(E.MONSTER_AVATARS) : E.AVATARS.slice();
+    // Если все звери заняты, у большого класса остаются уникальные номера.
+    if(used && E.AVATARS.every(id=>used.has(id))){
+      for(let n=1,left=6;left;n++)if(!used.has('num_'+n)){choices.push('num_'+n);left--}
+    }
+    return choices;
+  };
+  E.joinAvatar = function(s,a) {
+    if(!a.pid || Object.hasOwn(Object.prototype,a.pid))return null;
+    if(Object.hasOwn(s.players,a.pid))return s.players[a.pid].av;
+    const used=new Set(Object.values(s.players).map(p=>E.avatarId(p.av)));
+    const av=E.avatarId(a.av);
+    if(E.monsterAv(av) && !a.verifiedAvatar)return null;
+    if(used.has(av)||E.numberAv(av)&&!E.avatarChoices(false,used).includes(av))return null;
+    return av;
+  };
+  E.restoreAvatars = function(s) {
+    const used=new Set();
+    Object.values(s.players).sort((a,b)=>a.joined-b.joined).forEach(p=>{
+      let av=E.avatarId(p.av);
+      if(used.has(av))av=E.avatarChoices(false,used).find(id=>!used.has(id));
+      used.add(av); p.av=av;
+    });
+  };
   // Поддерживаем сохранённые профили предыдущего выпуска.
   E.avatarId = function (id) {
-    if (E.AVATARS.includes(id)) return id;
+    if (E.AVATARS.includes(id) || E.monsterAv(id) || E.numberAv(id)) return id;
     var legacy = {ny_crab:'crab',ny_whale:'whale',ny_hydra:'dragon',ny_akraken:'octopus',ny_megalodon:'shark',ny_jormun:'turtle',ny_plesio:'dino',ny_dunkle:'shark',ny_serpent:'dragon',ny_mosasaur:'dino',ny_leviathan:'whale',ny_clown:'dolphin',ny_blue:'dolphin',ny_orange:'dolphin'};
     return Object.hasOwn(legacy,id) ? legacy[id] : 'cat';
   };
@@ -469,13 +498,14 @@
     var ok = (function () {
       switch (a.type) {
         case 'join': {
+          var avatar = E.joinAvatar(s, a); if (!avatar) return false;
           var name = E.cleanName(a.name, 20);
           var team = a.team | 0;
           if (!a.pid || !name || team < 0 || team >= s.teams.length) return false;
           var p = s.players[a.pid];
           var isNew = !p;
           if (!p) p = s.players[a.pid] = { id: a.pid, joined: now };
-          p.name = name; p.av = E.AVATARS.indexOf(a.av) >= 0 ? a.av : E.AVATARS[rnd(E.AVATARS.length)];
+          p.name = isNew ? name : p.name; p.av = avatar;
           if (isNew || s.phase === 'lobby' || p.team == null) p.team = team;
           p.online = true; p.last = now;
           if (isNew) ev.push({ type: 'join', name: name });

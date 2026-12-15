@@ -176,6 +176,15 @@
       return s2 ? vText(pubOf(s2.x, s2.y), o.sig, mcanon(o)) : false;
     }).catch(function () { return false; });
   };
+  // Обычным админам доступна только косметика. Устройства сверяем с подписанным списком.
+  A.avatarMember = async function(dev) {
+    if (!dev || !subtle) return false;
+    try {
+      const listed = r => r && r.admins?.some(a=>a.id===dev) && !r.banned?.some(a=>a.id===dev);
+      const r = listed(A.reg()) ? A.reg() : await A.fetch();
+      return !!(listed(r) && await verify(r));
+    } catch (_) { return false; }
+  };
   function promoHash(code, salt) {
     return subtle.importKey('raw', enc.encode(norm(code)), 'PBKDF2', false, ['deriveBits']).then(function (k) {
       return subtle.deriveBits({ name: 'PBKDF2', salt: enc.encode(salt), iterations: 120000, hash: 'SHA-256' }, k, 256);

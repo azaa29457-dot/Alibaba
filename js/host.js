@@ -48,58 +48,58 @@
     if (!s) return;
     UI.store.set('alibaba.host', { t: Date.now(), s: s });
     if (FB.Log) FB.Log.touch(s); // журнал игр для админ-панели
-    if (luckHost && FB.Luck && FB.Luck.isOpen()) FB.Luck.update(FB.Luck.roster(s));
+    if (luckHost && FB.Luck && FB.Luck.isOpen()) FB.Luck.update(luckData());
   }
 
   /* ---------- Удача (только главный админ): клавиша L на компьютере или 🍀 на телефоне главного админа ---------- */
   var luckHost = false;
   function luckGame() { return !!s && (s.kind === 'kahoot' || s.kind === 'blooket') && !!FB.Luck; }
   function luckData() { return FB.Luck.roster(s, G()); }
-  function luckSend(errTo, err) {
-    var d = luckData();
-    if (luckHost && FB.Luck.isOpen()) FB.Luck.update(d);
-    Object.keys(s.luckAdm || {}).forEach(function (id) {
-      if (s.players[id] && net) net.sendTo(id, { t: 'luckl', to: id, list: d.list, fish: d.fish, unit: d.unit, err: id === errTo ? err : undefined });
+  function luckSend(errTo,err){
+    const d=luckData();
+    if(luckHost&&FB.Luck.isOpen())FB.Luck.update(d);
+    Object.keys(s.luckAdm||{}).forEach(id=>{
+      if(s.players[id]&&net)net.sendTo(id,{t:'luckl',to:id,round:s.id,...d,err:id===errTo?err:undefined});
     });
   }
-  function luckRun(actor, a, id, l, me) { // команда админа: удача, очки, щит, монстр, замок владельца
-    var r = FB.Luck.cmd(s, G(), actor, a, id, l, me, Date.now());
-    if (r === true) {
-      save();
-      if (a === 'pts') { // очки видны всем — разослать
-        dirty = true;
-        if (personal()) sendMe(Object.keys(s.players));
-        flush(); render();
-      }
+  function luckRun(actor,a,id,l,me){
+    const result=FB.Luck.cmd(s,G(),actor,a,id,l,me,Date.now());
+    if(result===true){
+      if(a==='pts'){
+        s.v++;
+        if(personal())sendMe(Object.keys(s.players));
+        flush();render();
+      }else save();
     }
-    return r;
+    return result===true?undefined:result||'invalid';
   }
-  function openLuck() {
-    if (!luckGame() || !FB.Adm || !FB.Adm.canManage()) return;
-    luckHost = true;
-    var actor = FB.Adm.isMain() ? 'main' : 'super';
+  function openLuck(){
+    if(!luckGame()||!FB.Adm?.canManage())return;
+    luckHost=true;
+    const room=s,round=s.id;
     FB.Luck.open({
-      main: actor === 'main',
-      cmd: function (a, id, l) {
-        if (luckRun(actor, a, id, l, null) === 'lock') UI.toast(_t("Этого игрока настроил владелец сайта — менять нельзя"));
+      main:FB.Adm.isMain(),
+      cmd(a,id,l){
+        if(!FB.Adm.canManage()||s!==room||s.id!==round)return FB.Luck.close();
+        const error=luckRun(FB.Adm.isMain()?'main':'super',a,id,l,null);
+        if(error)UI.toast(FB.Luck.feedback(error));
         luckSend();
       }
-    }, luckData());
+    },luckData());
   }
-  function luckMsg(pid, m) { // команда с телефона главного админа — проверяем подпись его ключом
-    var lm = { k: 'luck', c: m.c, p: m.p, n: Number(m.n) || 0, a: String(m.a || ''), id: String(m.id || ''), l: m.l == null ? null : Number(m.l), by: String(m.by || ''), sig: String(m.sig || '') };
-    FB.Adm.verifyMsg(lm).then(function (ok) {
-      if (!s || !s.players[pid] || !luckGame()) return;
-      var last = (s.luckN || {})[pid] || 0;
-      if (!ok || String(lm.c) !== String(s.id) || lm.p !== pid || lm.n <= last) {
-        if (net) net.sendTo(pid, { t: 'luckl', to: pid, err: ok ? 'old' : 'sig' });
-        return;
-      }
-      s.luckN = s.luckN || {}; s.luckN[pid] = lm.n;
-      s.luckAdm = s.luckAdm || {}; s.luckAdm[pid] = 1;
-      var r = lm.a === 'get' ? null : luckRun(lm.by ? 'super' : 'main', lm.a, lm.id, lm.l, pid);
-      luckSend(pid, r === 'lock' ? 'lock' : undefined);
-    });
+  async function luckMsg(pid,m){
+    const room=s,p=s.players[pid], lm={k:'luck',c:m.c,p:m.p,n:Number(m.n),a:String(m.a||''),id:String(m.id||''),l:m.l==null?null:Number(m.l),by:String(m.by||''),sig:String(m.sig||'')};
+    const ok=lm.p===pid&&lm.c===String(room.id)&&Number.isSafeInteger(lm.n)&&await FB.Adm.verifyMsg(lm);
+    if(s!==room||s.players[pid]!==p||!luckGame()||lm.c!==String(s.id))return;
+    if(!ok||lm.n<=(s.luckN?.[pid]||0)){
+      if(net)net.sendTo(pid,{t:'luckl',to:pid,round:s.id,err:ok?'old':'sig'});
+      return;
+    }
+    s.luckN=s.luckN||{};s.luckN[pid]=lm.n;
+    s.luckAdm=s.luckAdm||{};s.luckAdm[pid]=1;
+    if(!lm.by&&!FB.Luck.owner(s,pid)){s.owners=s.owners||{};s.owners[pid]=true;save()}
+    const err=lm.a==='get'?undefined:luckRun(lm.by?'super':'main',lm.a,lm.id,lm.l,pid);
+    luckSend(pid,err);
   }
 
   /* ---------- Запуск ---------- */
@@ -122,6 +122,7 @@
     if (UI.isPhone() && !phoneOk(g.s.kind)) { UI.home(); return; }
     H.stop();
     s = g.s;
+    E.restoreAvatars(s);
     s.app = false;
     delete s.cfg.appOnly;
     Object.keys(s.players || {}).forEach(function (k) { s.players[k].online = false; });
@@ -161,6 +162,7 @@
   H.active = function () { return !!s && built !== null; };
 
   function begin(resumed) {
+    if(isNetMode(s.mode)&&FB.Adm?.fetch)FB.Adm.fetch().catch(()=>{});
     UI.applyTheme(s.cfg.theme);
     FX._wantAwake = true;
     FX.keepAwake();
@@ -201,7 +203,15 @@
   /* ---------- Действия ---------- */
   H.act = function (a) {
     if (!s) return false;
+    if((a.type==='kick'&&!a.automatic||a.type==='setTeam'&&a.byHost)&&FB.Luck.owner(s,a.pid)||
+      a.type==='tdel'&&a.tid&&Object.values(s.players).some(p=>p.tid===a.tid&&FB.Luck.owner(s,p.id))){
+      UI.toast(_t('Главный админ защищён'));return false;
+    }
     var r = G().act(s, a, Date.now());
+    if(r.ok&&a.type==='restart'){FB.Luck.close();luckHost=false}
+    if(r.ok&&a.type==='kick'&&FB.Luck)FB.Luck.forget(s,a.pid);
+    if(r.ok&&a.type==='join'&&a.owner){s.owners=s.owners||{};s.owners[a.pid]=true}
+    if(r.ok&&luckGame()&&['join','kick','tmake','tjoin','tdel'].includes(a.type))luckSend();
     if (personal()) {
       var to = (r.touched || []).slice();
       if (!r.ok && a.fromPhone && a.pid) to.push(a.pid); // ход не принят — телефон получит, что на самом деле
@@ -253,20 +263,35 @@
     });
   }
   /* Удалить игрока: сообщение уходит и лично, и всем каналам (телефон проверит, что это про него) — так оно не потеряется */
-  function kickPlayer(pid) {
+  function kickPlayer(pid, automatic) {
+    if(!H.act({type:'kick',pid,automatic}))return false;
     if (net) { net.sendTo(pid, { t: 'kicked', to: pid }); net.broadcast({ t: 'kicked', to: pid }); }
-    H.act({ type: 'kick', pid: pid });
+    return true;
   }
   var BK_MOVES = ['answer', 'next', 'pick', 'target', 'guess', 'setpass', 'cast', 'bt'];
   var TR_MOVES = ['open', 'answer', 'back', 'choose', 'vote'];
 
-  function onMsg(pid, m, via) {
+  // Проверка завершается до бронирования. После ожидания заново сверяем комнату и занятые места.
+  async function authorizeJoin(pid,m,via){
+    const room=s, round=s.id, o=m.proof, connection=net;
+    let role='';
+    try {
+      if(o && o.k==='room-join' && o.c===String(round) && o.p===pid && o.a===m.name && o.id===m.av &&
+         Number.isSafeInteger(o.n) && await FB.Adm.verifyMsg(o))role=o.by?'super':'main';
+      else if(!o && E.monsterAv(m.av) && await FB.Adm.avatarMember(m.dev))role='admin';
+    } catch (_) {}
+    if(s!==room||net!==connection||s.id!==round||s.players[pid])return;
+    if(!role){net.sendTo(pid,{t:'averror',to:pid,why:'role'});return}
+    onMsg(pid,m,via,role);
+  }
+  function onMsg(pid, m, via, role) {
     if (!s) return;
     // В старом открытом окне приложения ещё может работать прежняя страница.
     if (m.t === 'join' && m.app) {
       net.sendTo(pid, { t: 'nojoin', to: pid, why: 'retired' });
       return;
     }
+    if(!pid||Object.hasOwn(Object.prototype,pid))return;
     var p = s.players[pid];
     if (m.t === 'hello') {
       var hi = { t: 'welcome', s: G().view(s), ac: s.ac !== false, veil: !!s.veil, app: !!s.app, ack: 1, okm: okMap() };
@@ -298,7 +323,12 @@
           if (same) { var o = s.players[same]; net.sendTo(pid, { t: 'samedev', to: pid, other: { pid: same, name: o.name, av: o.av } }); break; }
           if (sameBat && s.ac !== false) { net.sendTo(pid, { t: 'nojoin', to: pid, why: 'device' }); break; }
         }
-        H.act({ type: 'join', pid: pid, name: m.name, team: Number(m.team), av: m.av, iphone: m.iphone === true });
+        if(!p&&!role&&(m.proof||E.monsterAv(m.av)))return authorizeJoin(pid,m,via);
+        const action={type:'join',pid,name:m.name,team:Number(m.team),av:m.av,iphone:m.iphone===true,verifiedAvatar:!!role,owner:role==='main'};
+        if(!p&&!E.joinAvatar(s,action)){
+          net.sendTo(pid,{t:'averror',why:'taken',to:pid,s:G().view(s)});return;
+        }
+        H.act(action);
         if (s.players[pid] && !p) {
           var np = s.players[pid];
           FB.Club.sync(s,msg=>net.sendTo(pid,msg));
@@ -317,7 +347,7 @@
           if (!H.act(sa) && sa.why) net.sendTo(pid, { t: 'terr', to: pid, why: sa.why });
         }
         break;
-      case 'luck': if (p && luckGame() && FB.Adm && FB.Adm.verifyMsg) luckMsg(pid, m); break;
+      case 'luck': if (p && luckGame() && FB.Adm && FB.Adm.verifyMsg) return luckMsg(pid, m); break;
       case 'pick': if (p) H.act({ type: 'pick', tile: Number(m.tile), team: p.team }); break;
       case 'vote': H.act({ type: 'vote', pid: pid, opt: Number(m.opt) }); break;
       case 'answer': H.act({ type: 'answer', pid: pid, opt: Number(m.opt) }); break;
@@ -326,7 +356,7 @@
       case 'bye': H.act({ type: 'online', pid: pid, on: false }); break;
       case 'micoff':
         // во время игры запретил микрофон — удаляем из игры
-        if (p && s.ac !== false) { cheatBox(p, _t("запретил доступ к микрофону — удалён из игры"), pid); FX.play('wrong'); kickPlayer(pid); }
+        if (p && s.ac !== false) { cheatBox(p, _t("запретил доступ к микрофону — удалён из игры"), pid); FX.play('wrong'); kickPlayer(pid,true); }
         break;
       case 'cheat':
         // античит: телефон сообщил, что игрок выходил из игры или открывал что-то поверх неё (например, Gemini)
@@ -403,7 +433,7 @@
         var id = k.getAttribute('data-kick'), pk = s && s.players[id];
         if (!pk) { k.closest('li').remove(); return; }
         UI.confirm(_t("Удалить игрока «{0}» из игры?", [pk.name]), _t("Удалить")).then(function (ok) {
-          if (ok && s && s.players[id]) { kickPlayer(id); k.closest('li').remove(); cheatCount(); }
+          if (ok && s && s.players[id]) { if(kickPlayer(id)){k.closest('li').remove();cheatCount()} }
         });
       });
       document.body.appendChild(box);
@@ -693,6 +723,7 @@
     m.className = 'menu-pop';
     m.setAttribute('role', 'menu');
     var items = [];
+    if(luckGame()&&s.phase!=='end'&&FB.Adm?.canManage())items.push(['luck',_t('🍀 Управление игрой')+' (L)']);
     if (s.kind === 'kahoot' && s.phase === 'q') items.push(['close', _t("Завершить вопрос")]);
     if (s.kind === 'blooket' && s.phase === 'play') items.push(['addtime', _t("Добавить 1 минуту")]);
     if (s.kind === 'traitor' && ['day', 'night', 'vote'].indexOf(s.phase) >= 0) items.push(['addtime', _t("Добавить 30 секунд")]);
@@ -715,6 +746,7 @@
       var k = b.getAttribute('data-m');
       close();
       if (k === 'skip') H.act({ type: 'skip' });
+      else if(k==='luck')openLuck();
       else if (k === 'close') H.act({ type: 'close' });
       else if (k === 'addtime') H.act({ type: 'addtime' });
       else if (k === 'players') showPlayers();
