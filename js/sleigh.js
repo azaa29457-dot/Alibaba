@@ -63,7 +63,7 @@
     path('M111 49Q114 66 133 63Q154 57 157 53Q166 81 137 91Q118 98 112 82Q97 84 99 67Q91 56 111 49Z',snow);
     path('M105 68Q119 84 135 81L128 87Q112 86 105 68','#cce4f6',null);
     const laugh=t-flight.laughAt;
-    const mouth=flight.laughAt ? Math.max(0,1-Math.abs(laugh-.18)/.13,1-Math.abs(laugh-.53)/.13,1-Math.abs(laugh-.91)/.24) : 0;
+    const mouth=flight.laughAt ? Math.max(0,1-Math.abs(laugh-.19)/.15,1-Math.abs(laugh-.59)/.14,1-Math.abs(laugh-1.03)/.23) : 0;
     oval(141,68,6,3+5*mouth,ink);oval(142,69.5+3*mouth,3.5,1+mouth,'#fa6669');
     path('M144 57Q155 52 164 61Q154 68 144 61Q136 71 121 64Q134 53 144 57Z',snow,ink,1);
     oval(129,53,6,4,'#ff8877');oval(141,47,2.8,4.2,ink);oval(142,46,1,1,snow);
