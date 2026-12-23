@@ -156,7 +156,13 @@
 
   /* Берёт count вопросов. Если подключена история — сначала те, что ещё не попадались (или попадались давнее всего). */
   E.pickQuestions = function (topicKeys, count) {
+    topicKeys = [...new Set(topicKeys)];
     var all = E.collect(topicKeys), H = E.history;
+    if (topicKeys.length > 1 && count < all.length) {
+      const batch = mixedQuestions(all, count, H);
+      if (H) H.mark(batch);
+      return batch;
+    }
     if (!H) return balancedPick(all, topicKeys, count);
     var groups = {};
     all.forEach(function (x) { var g = H.get(E.qid(x)); (groups[g] = groups[g] || []).push(x); });
@@ -171,7 +177,35 @@
     return shuffle(chosen);
   };
 
-  /* Берёт count вопросов из all: примерно 35% лёгких, 35% средних, 30% сложных, поровну из выбранных тем. */
+  // По одному вопросу из каждой темы за круг. Внутри темы сначала берём наименее
+  // недавно показанные вопросы, при равенстве выравниваем сложность всего набора.
+  function mixedQuestions(all, count, history) {
+    const pools = new Map(), chosen = [], used = [0,0,0,0], weights = [0,.35,.35,.30];
+    for (const q of shuffle(all.slice())) {
+      if (!pools.has(q.key)) pools.set(q.key, []);
+      pools.get(q.key).push({q, age: history ? history.get(E.qid(q)) : 0});
+    }
+    const queues = [...pools.values()];
+    for (const pool of queues) pool.sort((a,b)=>a.age-b.age);
+    while (chosen.length<count && pools.size) {
+      const round=shuffle([...pools.values()]).sort((a,b)=>a[0].age-b[0].age);
+      for (const pool of round) {
+        let best=0, deficit=-Infinity;
+        for (let i=0;i<pool.length && pool[i].age===pool[0].age;i++) {
+          const d=pool[i].q.d, need=weights[d]*(chosen.length+1)-used[d];
+          if (need>deficit) { deficit=need; best=i; }
+        }
+        const {q}=pool.splice(best,1)[0];
+        used[q.d]++;
+        chosen.push(q);
+        if (!pool.length) pools.delete(q.key);
+        if (chosen.length>=count) break;
+      }
+    }
+    return shuffle(chosen);
+  }
+
+  /* Примерно 35% лёгких, 35% средних и 30% сложных. */
   function balancedPick(all, topicKeys, count) {
     if (count >= all.length) return shuffle(all.slice());
     var byKeyD = {};

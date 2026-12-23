@@ -601,7 +601,7 @@
     }
     UI.patch(main, bodyHtml(my));
     var wv = UI.$('#phWinVideo');
-    if (wv && !wv.firstChild) UI.winVideo(wv);
+    if(wv)FB.Awards.video(wv);
     fxFor(my);
   }
 
@@ -819,8 +819,7 @@
     if (ph === 'target' || ph === 'bonusReveal') {
       var cb = view.cur;
       var out = '<h2 class="ph-h">' + (mine ? _t("Бонус для твоей команды!") : _t("Бонус для команды {0}", [tname])) + '</h2>' +
-        '<div class="pw-go pw-' + cb.power.id + '">' + UI.bzCard({ id: cb.power.id, cls: 'bzc-sm',
-          text: cb.effect && cb.effect.target != null && view.teams[cb.effect.target] ? E.powerSay(cb.power.id, cb.power.amt, 'points', view.teams[cb.effect.target].name) : E.powerSay(cb.power.id, cb.power.amt, 'points') }) + '</div>';
+        '<div class="pw-go pw-' + cb.power.id + '">' + UI.bzCard({ id: cb.power.id, cls:'bzc-sm aw-power',head:'<span>'+esc(turnTeam.name)+'</span>',text:FB.Awards.powerTitle(view) }) + '</div>';
       if (ph === 'target') {
         if (mine) out += "<p class=\"ph-h2\">" + _t("Кого выбираете?") + "</p><div class=\"ph-teams\">" + view.teams.map(function (t, i) {
           if (i === view.turn) return '';
@@ -828,18 +827,11 @@
         }).join('') + "</div>";
         else out += _t("<p class=\"muted center\">Команда выбирает соперника…</p>");
       }
-      if (ph === 'bonusReveal' && cb.effect) out += scoreboard();
+      if(ph==='bonusReveal'&&cb.effect)out+=FB.Awards.change(view);
       return out;
     }
     if (ph === 'end') {
-      var rk = E.ranking(view.teams);
-      var mineR = rk.filter(function (x) { return x.i === my.team; })[0];
-      var tie = rk.filter(function (x) { return x.place === mineR.place; }).length > 1;
-      var title = mineR.place === 1 ? (tie ? _t("Ничья на первом месте!") : _t("Твоя команда победила!")) : _t("Твоя команда на {0}-м месте", [mineR.place]);
-      var art = mineR.place === 1 ?
-        '<div class="ph-win"><img class="ph-trophy" src="img/ui/trophy.webp" alt=""><div class="win-video ph-win-video" id="phWinVideo"></div></div>' :
-        '<div class="ph-win"><img class="ph-trophy" src="img/ui/' + (mineR.place <= 3 ? 'medal' + mineR.place : 'clap') + '.webp" alt=""></div>';
-      return "<div class=\"ph-end\">" + art + "<h2 class=\"ph-h\">" + title + "</h2>" + scoreboard() + "<p class=\"muted center\">" + _t("Организатор может начать новую игру — не закрывай страницу.") + "</p><button type=\"button\" class=\"btn btn-ghost\" data-leave=\"1\">" + _t("Выйти") + "</button></div>";
+      return FB.Awards.personal(view,my);
     }
     return _t("<p class=\"muted\">Ждём…</p>");
   }
@@ -1115,7 +1107,7 @@
     shell.classList.toggle('k-bad', view.phase === 'play' && mine.st === 'wrong');
     shell.classList.remove('k-good');
     // пока ход отправлен и ответа ещё нет, экран не перерисовываем: на нём уже видно, что выбрал игрок
-    if (!(same && bkPend && bkPend.step === mine.step)){
+    if (view.phase==='end'||!(same && bkPend && bkPend.step === mine.step)){
       const prev=UI.$('#ttTarget')?.value;
       UI.patch(main,bBody());
       if(prev&&same&&UI.$('#ttTarget')&&Array.from(UI.$('#ttTarget').options).some(o=>o.value===prev))UI.$('#ttTarget').value=prev;
@@ -1126,7 +1118,7 @@
       if(bar&&!bar.style.animationDelay)bar.style.animationDelay='-'+Math.max(0,(Date.now()-meAt+(mine.arc.elapsed||0)))+'ms';
     }
     var wv = UI.$('#phWinVideo');
-    if (wv && !wv.firstChild) UI.winVideo(wv);
+    if(wv)FB.Awards.video(wv);
     bFx();
   }
   function nextBtn(dis) { return _t("<button type=\"button\" class=\"btn btn-yellow btn-lg bk-next\" data-bnext=\"1\"{0}>Дальше", [dis]) + "</button>"; }
@@ -1136,18 +1128,9 @@
     var dis = bkPend && bkPend.step === mine.step ? ' disabled' : '';
     var btm = mine.tid ? myTeam(mine.tid) : null;
     if(view.arena?.result && view.phase==='end')return '<div class="ph-end"><h2>'+esc(view.arena.result)+'</h2><p>Твой вклад · '+(mine.mine??mine.score)+' очк.</p><p>Верно · '+mine.right+'</p></div>';
-    if (view.phase === 'end' && btm) {
-      var bw = mine.place === 1;
-      return "<div class=\"ph-end\">" + (bw ? '<div class="ph-win"><img class="ph-trophy" src="img/ui/trophy.webp" alt=""><div class="win-video ph-win-video" id="phWinVideo"></div></div>' :
-        '<div class="ph-win"><img class="ph-trophy" src="img/ui/' + (mine.place <= 3 ? 'medal' + mine.place : 'clap') + '.webp" alt=""></div>') + "<h2 class=\"ph-h\">" + (bw ? _t("Твоя команда победила!") : _t("Твоя команда на {0}-м месте", [mine.place])) + "</h2><p class=\"k-pts center\">«" + esc(btm.name) + "»: " + mine.score + " " + bUnit() + "</p><p class=\"muted center\">" + _t("Твой вклад: {0} {1}", [mine.mine, bUnit()]) + "</p><p class=\"muted center\">" + _t("Верных ответов: {0} из {1}", [mine.right, (mine.right + mine.wrong)]) + "</p><p class=\"muted center\">" + _t("Организатор может начать новую игру — не закрывай страницу.") + "</p><button type=\"button\" class=\"btn btn-ghost\" data-leave=\"1\">" + _t("Выйти") + "</button></div>";
-    }
+    if(view.phase==='end')return FB.Awards.personal(view,mine);
     if (btm && (view.phase === 'lobby' || st === 'wait')) {
       return "<div class=\"ph-wait\"><div class=\"ph-big-av\">" + FB.Club.avatar(mine, 'big-av') + "</div><h2 class=\"ph-h\">" + _t("Ты в команде «{0}»!", [esc(btm.name)]) + "</h2><div class=\"bk-rules\">" + bImg(G.img) + "<p><b>" + esc(G.name) + "</b>" + esc(G.about) + "</p></div><p class=\"muted\">" + _t("Счёт у команды общий: всё, что ты добудешь, идёт в команду, а потери и кражи бьют по всей команде.") + "</p>" + mates(btm) + "</div>";
-    }
-    if (view.phase === 'end') {
-      var pl = mine.place, top3 = pl <= 3;
-      return "<div class=\"ph-end\">" + (pl === 1 ? '<div class="ph-win"><img class="ph-trophy" src="img/ui/trophy.webp" alt=""><div class="win-video ph-win-video" id="phWinVideo"></div></div>' :
-        '<div class="ph-win"><img class="ph-trophy" src="img/ui/' + (top3 ? 'medal' + pl : 'clap') + '.webp" alt=""></div>') + "<h2 class=\"ph-h\">" + (pl === 1 ? _t("Первое место!") : _t("Ты на {0}-м месте", [pl])) + "</h2><p class=\"k-pts center\">" + mine.score + " " + bUnit() + "</p><p class=\"muted center\">" + _t("Верных ответов: {0} из {1}", [mine.right, (mine.right + mine.wrong)]) + "</p><p class=\"muted center\">" + _t("Организатор может начать новую игру — не закрывай страницу.") + "</p><button type=\"button\" class=\"btn btn-ghost\" data-leave=\"1\">" + _t("Выйти") + "</button></div>";
     }
     if (view.phase === 'lobby' || st === 'wait') {
       return "<div class=\"ph-wait\"><div class=\"ph-big-av\">" + FB.Club.avatar(mine, 'big-av') + "</div><h2 class=\"ph-h\">" + _t("Ты в игре!") + "</h2><div class=\"bk-rules\">" + bImg(G.img) + "<p><b>" + esc(G.name) + "</b>" + esc(G.about) + "</p></div><p class=\"muted\">" + _t("Найди свой ник на большом экране. Игра скоро начнётся.") + "</p></div>";
@@ -1240,10 +1223,14 @@
   function revealHtml() {
     var r = mine.res || {}, b = mine.box, out = '', unit = bUnit(), nm = r.who ? r.who.name : '';
     if (b && r.k !== 'hackok' && r.k !== 'hackfail') {
-      out += '<img class="winter-prize" alt="" src="img/festival/' + (view.game === 'hack' ? 'lock' : r.delta > 0 ? 'open' : 'chest') + '.webp">';
-      out += '<div class="bk-open">' + b.items.map(function (it, i) {
-        return '<div class="bk-prize' + (i === b.pick ? ' on' : '') + '">' + bImg(it.img) + '<b>' + esc(it.t) + '</b><small>' + esc(it.s) + '</small></div>';
-      }).join('') + '</div>';
+      const hack=view.game==='hack',closed=hack?'server':'chest',opened=hack?'lock':r.delta>0?'open':'chest';
+      out+='<div class="aw-relic"><div class="aw-aura"></div><img class="aw-seal" src="img/festival/'+closed+'.webp" alt="">'+
+        '<img class="winter-prize" src="img/festival/'+opened+'.webp" alt=""><i></i><i></i><i></i></div>';
+      out+='<div class="bk-open">'+b.items.map(function(it,i){
+        const picked=i===b.pick;
+        return '<div class="bk-prize'+(picked?' on':'')+'" style="--order:'+((i-b.pick+3)%3)+'">'+
+          '<span>'+(picked?_t('Твой выбор'):'№ '+(i+1))+'</span>'+bImg(it.img)+'<b>'+esc(it.t)+'</b><small>'+esc(it.s)+'</small></div>';
+      }).join('')+'</div>';
     }
     var head = '', sub = '', mood = r.delta > 0 ? 'good' : (r.delta < 0 ? 'bad' : '');
     switch (r.k) {
@@ -1265,7 +1252,8 @@
       case 'hackfail': out += bImg('lock', 'bk-hero'); head = _t("Пароль не подошёл"); sub = _t("Игрок {0} узнает о попытке взлома", [nm]); mood = 'bad'; break;
       case 'alone': head = _t("Соперников пока нет"); sub = _t("Этот приз сработает, когда в игре будут другие игроки"); break;
     }
-    return out + '<div class="bk-result ' + mood + '"><h2>' + esc(head) + '</h2>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + '</div>';
+    const tally=r.delta&&Number.isFinite(r.after)?'<div class="aw-balance"><s>'+esc(r.after-r.delta)+'</s> → <b>'+esc(r.after)+' '+unit+'</b></div>':'';
+    return '<div class="aw-reward '+mood+'">'+out+'<div class="bk-result ' + mood + '"><h2>' + esc(head) + '</h2>' + (sub ? '<p>' + esc(sub) + '</p>' : '') + tally+'</div></div>';
   }
   // Координаты лески, поплавка и кругов заданы в одной системе 400 × 250.
   function lakeHtml(cls) {
@@ -1293,7 +1281,7 @@
     var sparks = '<span class="bkc-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
     if (f.special) {
       var lure = f.special === 'lure';
-      return '<div class="bkc special"><div class="bkc-glow"></div><div class="bkc-rays"></div><p class="bkc-rar">' + (lure ? _t("наживка") : _t("клёв")) + '</p>' +
+      return '<div class="bkc special aw-special"><strong class="aw-special-label">'+_t('Бонус')+'</strong><div class="bkc-glow"></div><div class="bkc-rays"></div><p class="bkc-rar">' + (lure ? _t("наживка") : _t("клёв")) + '</p>' +
         '<div class="bkc-stage">' + bImg(lure ? 'worm' : 'frenzy', 'bkc-fish') + sparks + '</div>' +
         '<h2 class="bkc-name">' + (lure ? _t("Наживка!") : _t("Клёв!")) + '</h2><p class="bkc-sub">' + (lure ? _t("Теперь уровень {0} — крупная рыба клюёт чаще", [(r.lure + 1)]) : _t("20 секунд все ловят вдвое больше")) + '</p></div>';
     }
@@ -1421,20 +1409,26 @@
     lastStKey = key;
     if (first) return;
     var r = mine.res || {};
-    if (view.phase === 'end') { if (mine.place === 1) { FX.play('win'); FX.confetti({ count: 150, rain: true }); } return; }
+    const motion=!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (view.phase === 'end') { if (mine.place === 1) { FX.play('win'); if(motion)FX.confetti({ count: 150, rain: true }); } return; }
     if (lastBSt === 'q' && ['skill', 'chest', 'cast', 'btarget', 'breveal'].indexOf(mine.st) >= 0) { bkStreak++; phFlash('good'); if (bkStreak >= 3) setTimeout(function () { phStreak(bkStreak); }, 250); }
     if (mine.st === 'wrong') { bkStreak = 0; phFlash('bad'); }
     if (mine.st === 'catch' && r.kg > 0) setTimeout(function () { phFloat('+' + r.kg + ' ' + _t("кг"), 'good'); }, 900);
-    if (mine.st === 'reveal' && r.delta) setTimeout(function () { phFloat((r.delta > 0 ? '+' : '−') + Math.abs(r.delta), r.delta > 0 ? 'good' : 'bad'); }, 500);
-    if (mine.st === 'reveal' && r.delta > 0 && view.game === 'gold') FX.burst('img/bk/coin.webp', { count: 18, y: innerHeight * 0.4 });
     switch (mine.st) {
       case 'wrong': FX.play('wrong'); FX.vibrate(200); break;
       case 'skill': case 'chest': case 'cast': FX.play('correct'); FX.vibrate([30, 40, 30]); break;
-      case 'reveal':
-        if (r.delta > 0 || r.k === 'hackok') { FX.play(view.game === 'gold' ? 'coins' : 'unlocked'); FX.confetti({ count: 50, y: innerHeight * 0.35 }); }
-        else if (r.delta < 0 || r.k === 'hackfail') FX.play('bad');
-        else FX.play('neutral');
-        break;
+      case 'reveal': {
+        const step=mine.step, round=view.id;
+        setTimeout(()=>{
+          if(view?.id!==round||view.phase!=='play'||mine?.step!==step||mine.st!=='reveal')return;
+          if (r.delta > 0 || r.k === 'hackok') {
+            FX.play(view.game === 'gold' ? 'coins' : 'unlocked');
+            if(motion && view.game==='gold') FX.burst('img/bk/coin.webp', { count: 18, y: innerHeight * 0.4 });
+            else if(motion) FX.confetti({ count: 50, y: innerHeight * 0.35 });
+          } else if (r.delta < 0 || r.k === 'hackfail') FX.play('bad');
+          else FX.play('neutral');
+        },motion&&mine.box&&r.k!=='hackok'&&r.k!=='hackfail'?360:0);
+        break; }
       case 'btarget': FX.play('correct'); setTimeout(function () { if (mine && mine.bonus) FX.play('pw_' + mine.bonus.id); }, 350); FX.vibrate([40, 40, 40]); break;
       case 'breveal': {
         var be = mine.bonus && mine.bonus.eff, bid = mine.bonus && mine.bonus.id, viaTarget = lastBSt === 'btarget';

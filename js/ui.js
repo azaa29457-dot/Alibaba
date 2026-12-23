@@ -462,7 +462,7 @@
       step: startStep || 1,
       subjectId: FB.subjects.length === 1 ? FB.subjects[0].id : null,
       query: '', topicQuery: '',
-      selected: (preselect || []).filter(function (k) { return FB.findTopic(k); }),
+      selected: [...new Set(preselect || [])].filter(function (k) { return FB.findTopic(k); }),
       cfg: loadCfg()
     };
     if (S.selected.length) S.subjectId = S.selected[0].split('/')[0];
@@ -472,7 +472,7 @@
   };
 
   function stepper() {
-    var steps = [_t("Предмет"), _t("Тема"), _t("Настройки")];
+    var steps = [_t("Предмет"), _t("Темы"), _t("Настройки")];
     return _t("<ol class=\"stepper\" aria-label=\"Шаги\">") + steps.map(function (t, i) {
       var n = i + 1, cls = n === S.step ? 'on' : (n < S.step ? 'done' : '');
       return '<li class="' + cls + '"' + (n === S.step ? ' aria-current="step"' : '') + '><span class="num">' + n + '</span><span class="t">' + t + '</span></li>';
@@ -483,6 +483,10 @@
     var body = S.step === 1 ? stepSubject() : (S.step === 2 ? stepTopics() : stepSettings());
     UI.screen('setup',
       "<div class=\"setup step" + S.step + "\"><header class=\"setup-top\"><button class=\"btn btn-ghost btn-small\" id=\"backBtn\" type=\"button\">" + _t("← Назад") + "</button>" + stepper() + "<span class=\"setup-logo\">" + UI.wordmark('wordmark-sm') + "</span></header><div class=\"setup-body\" id=\"setupBody\">" + body + "</div>" + (S.step === 3 ? _t("<footer class=\"setup-bar\"><button class=\"btn btn-yellow btn-lg\" id=\"createGameBtn\" type=\"button\">Создать игру</button></footer>") : '') + "</div>");
+    if(S.step!==3){
+      UI.$('.setup').insertAdjacentHTML('beforeend',topicBar());
+      refreshSelection();
+    }
     bindSetup();
   }
 
@@ -532,6 +536,49 @@
     return s.grade + ' · ' + (s.qlang === 'en' ? _t("сұрақтары ағылшын тілінде") : _t("сұрақтары орыс тілінде"));
   };
   function qn(n) { return n + ' ' + UI.plural(n, 'вопрос', 'вопроса', 'вопросов'); }
+  function topicCount(n) { return n+' '+UI.plural(n,'тема','темы','тем'); }
+  function cardKeys(card){
+    if(card.hasAttribute('data-topic'))return [card.dataset.topic];
+    const [id,section]=(card.dataset.sec||card.dataset.mix).split('|'), s=subjectById(id);
+    const topics=section==null?s.topics:UI.sectionsOf(s)[+section].topics;
+    return topics.map(t=>FB.topicKey(id,t.id));
+  }
+  function topicBar(){
+    return '<footer id="topicBar" class="setup-bar topic-bar">'+
+      '<details id="pickedTopics"><summary><span id="pickedCount" aria-live="polite"></span></summary>'+
+      '<div class="pick-panel"><div><b>'+_t('Выбранные темы')+'</b><button type="button" data-clear-topics>'+_t('Снять выбор')+'</button></div><div id="pickedList"></div></div></details>'+
+      '<span id="pickHint">'+_t('Выбери одну или несколько тем')+'</span>'+
+      (S.step===2?'<button type="button" class="btn btn-ghost btn-small" id="otherSubject">'+_t('Другой предмет')+'</button>':'')+
+      '<button type="button" class="btn btn-yellow" id="topicsNext">'+_t('Дальше')+' →</button></footer>';
+  }
+  function refreshSelection(){
+    const selected=new Set(S.selected), n=selected.size, bar=UI.$('#topicBar');
+    UI.$$('#setupBody [data-topic],#setupBody [data-mix],#setupBody [data-sec]').forEach(card=>{
+      const keys=cardKeys(card),count=keys.filter(k=>selected.has(k)).length;
+      card.setAttribute('aria-pressed',!count?'false':count===keys.length?'true':'mixed');
+    });
+    bar.hidden=S.step===1&&!n&&!S.query.trim();
+    const picked=UI.$('#pickedTopics');
+    if(!n)picked.open=false;
+    picked.hidden=!n;
+    UI.$('#pickHint').hidden=!!n;
+    UI.$('#topicsNext').disabled=!n;
+    let total=0;
+    const list=S.selected.map(k=>{
+      const {subject,topic}=FB.findTopic(k);
+      total+=topic.q.length;
+      return '<button type="button" data-drop-topic="'+UI.esc(k)+'" aria-label="'+UI.esc(_t('Убрать тему «{0}»',[topic.title]))+'"><span><small>'+UI.esc(subject.title)+'</small>'+UI.esc(topic.title)+'</span><b aria-hidden="true">×</b></button>';
+    });
+    UI.$('#pickedCount').textContent=topicCount(n)+' · '+qn(total);
+    UI.patch(UI.$('#pickedList'),list.join(''));
+  }
+  function toggleTopics(keys){
+    const selected=new Set(S.selected),remove=keys.every(k=>selected.has(k));
+    keys.forEach(k=>remove?selected.delete(k):selected.add(k));
+    S.selected=[...selected];
+    FB.FX.play(remove?'click':'pop');
+    refreshSelection();
+  }
 
   function topicResults(query, subjectId) {
     var res = searchTopics(query, subjectId);
@@ -610,7 +657,7 @@
   function row(name, ctl, extraCls) {
     return '<div class="set-row' + (extraCls ? ' ' + extraCls : '') + '"><span class="set-name">' + name + '</span><div class="set-ctl">' + ctl + '</div></div>';
   }
-  /* Что выбрано: одна тема, целый раздел учебника или все темы предмета */
+  /* Название игры учитывает и произвольный набор из разных предметов. */
   function selectionInfo() {
     var keys = S.selected, first = FB.findTopic(keys[0]);
     if (keys.length === 1) return { kind: 'one', first: first, title: first.topic.title };
@@ -619,17 +666,30 @@
       var sk = secs[i].topics.map(function (t) { return FB.topicKey(first.subject.id, t.id); }).sort().join(',');
       if (secs[i].topics.length > 1 && sk === key) return { kind: 'section', first: first, title: secs[i].name, sec: secs[i] };
     }
-    return { kind: 'all', first: first, title: _t("Все темы") };
+    const subjects=[...new Set(keys.map(k=>FB.findTopic(k).subject))];
+    if(subjects.length===1&&keys.length===first.subject.topics.length)return { kind: 'all', first: first, title: _t("Все темы") };
+    const title=subjects.length<=3?subjects.map(s=>s.title).join(' + '):_t('Подборка тем');
+    return {kind:'mix',first,subjects,title};
+  }
+  function selectionSubtitle(info){
+    if(info.kind==='mix')return topicCount(S.selected.length);
+    const s=info.first.subject;
+    return s.title+(s.grade?', '+s.grade:'');
   }
   function chosenHeader() {
     var info = selectionInfo(), first = info.first;
     var logo = info.kind === 'one' ? UI.logo(first.topic, 'h-logo') :
-      info.kind === 'section' ? UI.stackLogo(info.sec.topics, 'h-logo') : '<img class="h-logo" src="img/ui/mix.webp" alt="">';
-    var sub = first.subject.title + (first.subject.grade ? ', ' + first.subject.grade : '') + (info.kind === 'section' ? _t(". Весь раздел") : '');
-    return '<div class="chosen">' + logo + '<span><b>' + UI.esc(info.title) + '</b><small>' + UI.esc(sub) + '</small></span></div>';
+      UI.stackLogo(S.selected.slice(0,3).map(k=>FB.findTopic(k).topic),'h-logo');
+    const sub=selectionSubtitle(info)+(info.kind==='section'?_t(". Весь раздел"):'')+' · '+qn(E.availableCount(S.selected));
+    return '<div class="chosen topic-choice">' + logo + '<span><b>' + UI.esc(info.title) + '</b><small>' + UI.esc(sub) + '</small></span>'+
+      '<button type="button" class="btn btn-ghost btn-small" id="editTopics">'+_t('Добавить или изменить темы')+'</button></div>'+
+      (info.kind==='mix'?'<details class="topic-review"><summary>'+_t('Выбранные темы')+'</summary><ul>'+S.selected.map(k=>'<li>'+UI.esc(FB.findTopic(k).topic.title)+'</li>').join('')+'</ul></details>':'');
   }
   function stepSettings() {
     var c = S.cfg;
+    // «Предатель» доступен, когда все выбранные темы относятся к биологии.
+    var TR = FB.Traitor, trOk = !!TR && S.selected.length>0 && S.selected.every(k=>k.split('/')[0]===TR.SUBJECT);
+    if (c.mode === 'traitor' && !trOk) { c.mode = 'kahoot'; saveCfg(); }
     var avail = E.availableCount(S.selected);
     var opts;
     if (c.mode === 'kahoot') {
@@ -646,9 +706,6 @@
     for (var i = 0; i < c.teamCount; i++) {
       teamInputs += _t("<label class=\"team-input\" style=\"--tc:{0}\"><span class=\"dot\" aria-hidden=\"true\"></span><span class=\"sr-only\">Команда {1}</span><input type=\"text\" maxlength=\"24\" data-team=\"{2}\" value=\"{3}\">", [E.TEAM_COLORS[i], (i + 1), i, UI.esc(c.teams[i])]) + "</label>";
     }
-    // «Предатель» есть только в биологии; в других предметах этой кнопки нет — там три режима
-    var TR = FB.Traitor, trOk = !!TR && !!S.selected[0] && S.selected[0].split('/')[0] === TR.SUBJECT;
-    if (c.mode === 'traitor' && !trOk) { c.mode = 'kahoot'; saveCfg(); }
     var isK = c.mode === 'kahoot', isB = c.mode === 'blooket', isT = c.mode === 'traitor';
     var modes = [['screen', 'Baamboozle', 'screen'], ['kahoot', 'Kahoot', 'phones'], ['blooket', 'Blooket', 'blooket'], ['traitor', _t("Предатель"), 'traitor']].filter(function (m) { return m[0] !== 'traitor' || trOk; }).map(function (m) {
       var on = c.mode === m[0], off = m[0] === 'screen' && UI.isPhone();
@@ -710,9 +767,35 @@
 
   function bindSetup() {
     var body = UI.$('#setupBody');
+    const bar=UI.$('#topicBar');
+    if(bar){
+      bar.addEventListener('click',e=>{
+        const btn=e.target.closest('button');
+        if(!btn)return;
+        if(btn.id==='topicsNext'&&S.selected.length){
+          S.fromSubject=S.step===2;
+          if(!S.fromSubject)S.subjectId=S.selected[0].split('/')[0];
+          S.step=3;FB.FX.play('click');renderSetup();
+        }else if(btn.id==='otherSubject'){
+          S.step=1;S.query='';renderSetup();
+        }else if(btn.hasAttribute('data-clear-topics'))toggleTopics(S.selected);
+        else if(btn.dataset.dropTopic){
+          const list=UI.$('#pickedList'),y=list.scrollTop;
+          toggleTopics([btn.dataset.dropTopic]);list.scrollTop=y;
+        }
+      });
+      UI.$('.setup').addEventListener('click',e=>{
+        if(!e.target.closest('#pickedTopics'))bar.querySelector('details').open=false;
+      });
+      UI.$('.setup').addEventListener('keydown',e=>{
+        if(e.key==='Escape'&&bar.querySelector('details').open){
+          bar.querySelector('details').open=false;bar.querySelector('summary').focus();
+        }
+      });
+    }
     UI.$('#backBtn').addEventListener('click', function () {
       if (S.step === 1) { UI.home(); return; }
-      if (S.step === 3 && S.query.trim() && !S.fromSubject) { S.step = 1; renderSetup(); return; }
+      if (S.step === 3 && S.fromSubject===false) { S.step = 1; renderSetup(); return; }
       S.step -= 1;
       if (S.step === 2 && !subjectById(S.subjectId)) S.step = 1;
       renderSetup();
@@ -724,21 +807,10 @@
       if ((t = e.target.closest('[data-subject]'))) {
         S.subjectId = t.getAttribute('data-subject'); S.topicQuery = ''; S.step = 2; FB.FX.play('click'); renderSetup(); return;
       }
-      if ((t = e.target.closest('[data-topic]'))) {
-        var key = t.getAttribute('data-topic');
-        S.selected = [key]; S.subjectId = key.split('/')[0]; S.fromSubject = S.step === 2; S.step = 3;
-        FB.FX.play('click'); renderSetup(); return;
+      if(e.target.closest('#editTopics')){
+        S.step=2;S.topicQuery='';renderSetup();return;
       }
-      if ((t = e.target.closest('[data-sec]'))) {
-        var parts = t.getAttribute('data-sec').split('|'), ss = subjectById(parts[0]), sec = UI.sectionsOf(ss)[+parts[1]];
-        S.selected = sec.topics.map(function (tp) { return FB.topicKey(ss.id, tp.id); }); S.subjectId = ss.id; S.fromSubject = true; S.step = 3;
-        FB.FX.play('click'); renderSetup(); return;
-      }
-      if ((t = e.target.closest('[data-mix]'))) {
-        var sub = subjectById(t.getAttribute('data-mix'));
-        S.selected = sub.topics.map(function (tp) { return FB.topicKey(sub.id, tp.id); }); S.fromSubject = true; S.step = 3;
-        FB.FX.play('click'); renderSetup(); return;
-      }
+      if((t=e.target.closest('[data-topic],[data-sec],[data-mix]'))){toggleTopics(cardKeys(t));return;}
       if ((t = e.target.closest('[data-theme-pick]'))) {
         S.cfg.theme = t.getAttribute('data-theme-pick'); UI.applyTheme(S.cfg.theme); saveCfg(); rerenderSettings(); return;
       }
@@ -780,8 +852,8 @@
     });
     body.addEventListener('input', function (e) {
       var t = e.target;
-      if (t.id === 'globalSearch') { S.query = t.value; UI.$('#searchArea').innerHTML = subjectArea(); return; }
-      if (t.id === 'topicSearch') { S.topicQuery = t.value; UI.$('#topicArea').innerHTML = topicArea(subjectById(S.subjectId)); return; }
+      if (t.id === 'globalSearch') { S.query = t.value; UI.$('#searchArea').innerHTML = subjectArea(); refreshSelection(); return; }
+      if (t.id === 'topicSearch') { S.topicQuery = t.value; UI.$('#topicArea').innerHTML = topicArea(subjectById(S.subjectId)); refreshSelection(); return; }
       if (t.hasAttribute('data-team')) { S.cfg.teams[Number(t.getAttribute('data-team'))] = t.value; saveCfg(); }
       if (t.id === 'winVideo') { S.cfg.winVideo = t.value.trim(); saveCfg(); }
     });
@@ -842,7 +914,7 @@
     var avail = E.availableCount(S.selected);
     var info = selectionInfo(), first = info.first;
     var title = info.kind === 'all' ? _t("{0}: все темы", [first.subject.title]) : info.title;
-    var subtitle = first.subject.title + (first.subject.grade ? ', ' + first.subject.grade : '');
+    var subtitle = selectionSubtitle(info);
     FB.Host.create({
       mode: c.mode, teams: names, topicKeys: S.selected.slice(),
       count: c.mode === 'kahoot' ? Math.min(c.count, avail) : c.count, timer: c.timer, theme: c.theme, winVideo: c.winVideo,

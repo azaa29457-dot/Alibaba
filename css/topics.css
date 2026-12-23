@@ -1,0 +1,50 @@
+/* Выбор тем на страницах предметов и в поиске */
+.setup:has(.topic-bar:not([hidden])) .setup-body{padding-bottom:calc(116px + env(safe-area-inset-bottom))}
+.setup .game-card[aria-pressed]{position:relative;min-width:0;scroll-margin-block:90px 155px}
+.setup .game-card[aria-pressed]::after{
+  content:'+';position:absolute;right:10px;top:10px;display:grid;place-items:center;
+  width:32px;height:32px;line-height:1;font:900 24px/1 var(--f-body);
+  color:white;background:#101432d9;border:2px solid #fff;border-radius:50%;box-shadow:0 3px 9px #06132a66
+}
+.setup .game-card[aria-pressed=true]{box-shadow:0 0 0 4px #ffdd56,0 9px 0 #1d114580;background:#fff7ce}
+.setup .game-card[aria-pressed=true]::after{content:'✓';color:#1a1540;background:#ffdc45;border-color:#fff8cb}
+.setup .game-card[aria-pressed=mixed]::after{content:'−';color:#1a1540;background:#ffed9b}
+.setup .game-card[aria-pressed]:focus-visible,.topic-bar :focus-visible{outline:3px solid #7dfcff;outline-offset:5px}
+.topic-bar{justify-content:center;gap:14px;color:white;background:#121d45f5;box-shadow:0 -5px 22px #10103345}
+.topic-bar #pickedTopics,#pickHint{margin-right:auto}
+.topic-bar summary,.topic-review summary{cursor:pointer;font-weight:800;color:#ffe074}
+.topic-bar summary{list-style:none;display:flex;align-items:center;gap:10px;min-height:42px;border-radius:10px}
+.topic-bar summary::-webkit-details-marker{display:none}
+.topic-bar summary::after{content:'';width:8px;height:8px;border:solid currentColor;border-width:2px 2px 0 0;transform:translateY(2px) rotate(-45deg)}
+.topic-bar details[open] summary::after{transform:translateY(-2px) rotate(135deg)}
+.topic-bar summary:hover{color:#fff}
+#pickHint{font-weight:700}
+.pick-panel{position:absolute;bottom:100%;left:12px;width:min(520px,calc(100vw - 24px));background:#fff;color:#151b43;box-shadow:0 -8px 40px #050b3170;border-radius:20px 20px 0 0;text-align:left;overflow:hidden}
+.pick-panel>div:first-child,.pick-panel button{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.pick-panel>div:first-child{padding:14px 18px;background:#ecf0ff}
+.pick-panel button{background:none;border:none;text-align:left;font-weight:700;color:inherit;font-size:inherit}
+.pick-panel [data-clear-topics]{color:#aa2447;min-height:36px}
+#pickedList{overflow:auto;max-height:45dvh;overscroll-behavior:contain}
+#pickedList button{width:100%;padding:10px 18px;border-top:1px solid #d7def5;overflow-wrap:anywhere}
+#pickedList button:is(:hover,:focus-visible){background:#fff6ce}
+#pickedList small{display:block;font-weight:600;color:#606684}
+#pickedList b{font-size:24px;color:#ab3153}
+.topic-choice{flex-wrap:wrap}
+.topic-choice>span:not(.logo-stack){flex:1 1 220px;min-width:0;overflow-wrap:anywhere}
+.topic-review{margin:0 0 18px;padding:14px 18px;background:#091542a6;border-radius:16px}
+.topic-review ul{margin:12px 0 0;padding-left:20px;max-height:35dvh;overflow:auto}
+.topic-review li{margin-bottom:6px}
+@media(max-width:760px){
+ .setup:has(.topic-bar:not([hidden])) .setup-body{padding-bottom:calc(154px + env(safe-area-inset-bottom))}
+ .topic-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 10px;padding:5px 14px calc(12px + env(safe-area-inset-bottom));align-items:center}
+ .topic-bar #pickedTopics,.topic-bar #pickHint{grid-column:1/-1;text-align:center;margin:auto;min-height:36px;display:grid;place-items:center;font-size:15px}
+ .topic-bar .btn{width:100%;padding:10px 14px;font-size:15px;min-height:44px;white-space:normal}
+ .step1 .topic-bar #topicsNext{grid-column:1/-1}
+ .topic-choice{gap:10px}
+ .topic-choice>span:not(.logo-stack){flex-basis:50%}
+ .topic-choice b{font-size:21px}
+ #editTopics{width:100%;white-space:normal}
+ .setup .game-card[aria-pressed]::after{width:26px;height:26px;font-size:19px;right:6px;top:6px}
+ .setup .lib{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .setup .gc-t{overflow-wrap:anywhere}
+}

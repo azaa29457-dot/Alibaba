@@ -152,7 +152,7 @@
     if (net) { var n = net; net = null; setTimeout(function () { n.stop(); }, 400); }
     netStatus = null;
     built = null; ovKey = null;
-    pClear(); kEndClear();
+    pClear(); kEndClear(); FB.Awards.stop();
     FX.music(null);
     removeCelebration();
     root.onbeforeunload = null;
@@ -570,9 +570,9 @@
     document.body.appendChild(ov);
     FX.play('divine');
     setTimeout(function () { FX.countTo(ov.querySelector('.mon-n'), e.kg | 0, 1400); }, 700);
-    setTimeout(function () { FX.confetti({ count: 160, rain: true, colors: ['#FFD23F', '#FF5A5A', '#FFFFFF', '#FFB347'] }); }, 600);
+    setTimeout(function () { if(ov.isConnected)FX.confetti({ count: 160, rain: true, colors: ['#FFD23F', '#FF5A5A', '#FFFFFF', '#FFB347'] }); }, 600);
     setTimeout(function () { ov.classList.add('out'); }, 5600);
-    setTimeout(function () { ov.remove(); monNext(); }, 6200);
+    setTimeout(function () { if(ov.isConnected){ov.remove();monNext()} }, 6200);
   }
   function fxEvents(evs) {
     evs.forEach(function (e) {
@@ -593,9 +593,9 @@
         case 'join': FX.play('join'); break;
         case 'vote': FX.play('vote'); break;
         case 'end':
-          if (s && s.kind !== 'kahoot') setTimeout(celebrate, 250); // в Kahoot — пьедестал со своей дробью (kEndStart)
+          if (s && s.kind === 'traitor') setTimeout(celebrate, 250); // в Kahoot — пьедестал со своей дробью (kEndStart)
           break;
-        case 'restart': removeCelebration(); kEndClear(); break;
+        case 'restart': FB.Awards.stop();removeCelebration(); kEndClear(); break;
         case 'kq': FX.play('kq'); break;
         case 'kanswer': if (s && s.cur) { var na = Object.keys(s.cur.ans || {}).length, nn = Object.keys(s.players).length; FX.play('kanswer', nn ? na / nn : 0); } break;
         case 'kres': FX.play('kres'); break;
@@ -869,7 +869,8 @@
 
   /* ---------- Игровое поле (как в Baamboozle: команды сверху, синие плитки) ---------- */
   function tools(v) {
-    return _t("<div class=\"bz-tools\"><button class=\"bz-btn\" data-act=\"menu\" type=\"button\" aria-label=\"Меню\" title=\"Меню\">") + ICO.close + "</button>" + _t("<button class=\"bz-btn\" data-act=\"sound\" type=\"button\" aria-label=\"{0}\" title=\"Звук (M)\">{1}", [(FX.isMuted() ? _t("Включить звук") : _t("Выключить звук")), soundIcon()]) + "</button>" + (v.kind === 'kahoot' || v.kind === 'blooket' ? musicBtn() : '') + _t("<button class=\"bz-btn\" data-act=\"full\" type=\"button\" aria-label=\"Во весь экран\" title=\"Во весь экран (F)\">") + ICO.full + "</button>" + (isNetMode(v.mode) && v.phase !== 'lobby' ? '<button class="bz-btn bz-players" data-act="players" type="button" aria-label="' + _t("Игроки") + '" title="' + _t("Игроки") + '">👥</button>' : '') + (isNetMode(v.mode) ? _t("<button class=\"bz-btn\" data-act=\"code\" type=\"button\" aria-label=\"Код для входа\" title=\"Код для входа\">#</button>") : '') + "</div>";
+    const roomTools = isNetMode(v.mode) && v.phase !== 'end';
+    return _t("<div class=\"bz-tools\"><button class=\"bz-btn\" data-act=\"menu\" type=\"button\" aria-label=\"Меню\" title=\"Меню\">") + ICO.close + "</button>" + _t("<button class=\"bz-btn\" data-act=\"sound\" type=\"button\" aria-label=\"{0}\" title=\"Звук (M)\">{1}", [(FX.isMuted() ? _t("Включить звук") : _t("Выключить звук")), soundIcon()]) + "</button>" + (v.kind === 'kahoot' || v.kind === 'blooket' ? musicBtn() : '') + _t("<button class=\"bz-btn\" data-act=\"full\" type=\"button\" aria-label=\"Во весь экран\" title=\"Во весь экран (F)\">") + ICO.full + "</button>" + (roomTools && v.phase !== 'lobby' ? '<button class="bz-btn bz-players" data-act="players" type="button" aria-label="' + _t("Игроки") + '" title="' + _t("Игроки") + '">👥</button>' : '') + (roomTools ? _t("<button class=\"bz-btn\" data-act=\"code\" type=\"button\" aria-label=\"Код для входа\" title=\"Код для входа\">#</button>") : '') + "</div>";
   }
   function buildGame(v) {
     shown = []; pendSnd = null;
@@ -1023,11 +1024,8 @@
     }
   }
 
-  /* ---------- Бонус, как в Baamboozle ----------
-     Как в оригинале: поле закрывается серым, полоса команд остаётся сверху. Белая карточка с зелёной полосой
-     (у плохих бонусов — красной), картинка-наклейка в голубом квадрате, ниже — надпись «Go to first place!»
-     и зелёная кнопка «Okay!». Если бонус про соперника — сначала кнопки команд. Очки меняются наверху после «Okay!». */
-  var PT = { pop: 260, ready: 750 };
+  /* На карточке сразу показываем изменение очков, в шапке обновляем счёт после подтверждения. */
+  var PT = { pop: 460, ready: 840 };
   var pst = null, pendSnd = null;
   var PW_FX = {
     star: { img: 'img/festival/star.webp', n: 12, size: 32 },
@@ -1064,8 +1062,8 @@
   function pHtml(v) {
     var c = v.cur, id = c.power.id;
     return '<div class="ov-p pw-' + id + '" role="dialog" aria-modal="true" aria-label="' + _t("Бонус") + '">' +
-      UI.bzCard({ id: id, text: E.powerSay(id, c.power.amt, 'points'), close: true, labelId: 'bLabel',
-        extra: '<p class="bzc-sub" id="bSub"></p><div class="bzc-targets" id="bTarget" hidden></div>' +
+      UI.bzCard({ id, cls:'aw-power',head:'<span>'+esc(v.teams[v.turn].name)+'</span>',text:FB.Awards.powerTitle(v),close:true,labelId:'bLabel',
+        extra: '<div id="awChanges"></div><p class="bzc-sub" id="bSub"></p><div class="bzc-targets" id="bTarget" hidden></div>' +
           '<div class="bzc-foot">' + UI.bzOk('data-q="next" hidden') + '</div>' }) +
       '</div>';
   }
@@ -1083,17 +1081,18 @@
         { duration: 420, easing: 'cubic-bezier(.25,1.2,.5,1)' });
     }
     FX.play('open');
-    pLater(PT.pop, function () {
+    pLater(reducedMotion()?0:PT.pop, function () {
       var o = UI.$('.ov-p');
       if (o) o.classList.add('pw-go');
       FX.play('pw_' + id);
-      pBurst(id, UI.$('.ov-p .bzc-box'));
+      if(!reducedMotion())pBurst(id,UI.$('.ov-p .bzc-box'));
     });
-    pLater(PT.ready, function () { pst.ready = true; pRefresh(); });
+    pLater(reducedMotion()?0:PT.ready, function () { pst.ready = true; pRefresh(); });
   }
   function updateP(v) {
     var c = v.cur, team = v.teams[v.turn], ready = !!(pst && pst.ready), e = c.effect;
-    var say = e && e.target != null && v.teams[e.target] ? E.powerSay(c.power.id, c.power.amt, 'points', v.teams[e.target].name) : E.powerSay(c.power.id, c.power.amt, 'points');
+    var say=FB.Awards.powerTitle(v);
+    UI.patch(UI.$('#awChanges'),ready?FB.Awards.change(v):'');
     var lb = UI.$('#bLabel');
     if (lb && pst && pst.said !== say) {
       if (pst.said) { lb.classList.remove('bump'); void lb.offsetWidth; lb.classList.add('bump'); }
@@ -1119,6 +1118,7 @@
     var t;
     if ((t = e.target.closest('.ans')) && s.phase === 'question') { H.act({ type: 'answer', opt: Number(t.getAttribute('data-opt')) }); return; }
     if ((t = e.target.closest('[data-q]'))) {
+      if(t.hidden||s.phase==='bonusReveal'&&!pst?.nextOk)return;
       var a = t.getAttribute('data-q');
       if (a === 'reveal') H.act({ type: 'reveal' });
       else if (a === 'next') H.act({ type: 'next' });
@@ -1129,20 +1129,21 @@
 
   /* ---------- Окно победы ---------- */
   function buildEnd(v) {
-    var rk = E.ranking(v.teams), top = rk[0];
-    var tie = rk.length > 1 && rk[1].t.score === top.t.score;
-    var medals = ['medal1', 'medal2', 'medal3'];
-    UI.screen('end',
-      "<div class=\"bz-end\">" + tools(v) + _t("<div class=\"win-card\" role=\"dialog\" aria-label=\"Итоги игры\"><img class=\"win-trophy\" src=\"img/ui/trophy.webp\" alt=\"\"><h1 class=\"win-title\">") + (tie ? _t("Ничья!") : _t("Победила команда <span style=\"--tc:{0}\">{1}</span>", [top.t.color, esc(top.t.name)])) + "</h1><div class=\"win-video\" id=\"winVideo\"></div><ol class=\"win-list\">" + rk.map(function (x) {
-            return '<li style="--tc:' + x.t.color + '">' +
-              (x.place <= 3 ? _t("<img class=\"win-medal\" src=\"img/ui/{0}.webp\" alt=\"{1} место\">", [medals[x.place - 1], x.place]) : '<span class="win-place">' + x.place + '</span>') +
-              '<span class="win-name">' + esc(x.t.name) + '</span><span class="win-score">' + x.t.score + '</span></li>';
-          }).join('') + "</ol><div class=\"win-actions\"><button class=\"btn bz-primary btn-lg\" type=\"button\" id=\"againBtn\">" + _t("Играть ещё раз") + "</button><button class=\"btn bz-secondary\" type=\"button\" id=\"newBtn\">" + _t("Новая игра") + "</button><button class=\"btn bz-secondary\" type=\"button\" id=\"homeBtn\">" + _t("На главную") + "</button></div></div></div>");
-    bindTop(UI.$('.bz-end .bz-tools'));
-    UI.winVideo(UI.$('#winVideo'), s.cfg.winVideo);
-    UI.$('#againBtn').addEventListener('click', function () { H.act({ type: 'restart' }); });
-    UI.$('#newBtn').addEventListener('click', function () { H.clearSave(); closePlayers(); s = null; H.stop(); UI.setup(); });
-    UI.$('#homeBtn').addEventListener('click', function () { H.clearSave(); closePlayers(); s = null; H.stop(); UI.home(); });
+    pClear();
+    clearTimeout(bkTimer);bkTimer=0;bkNext=0;
+    monQ=[];monOn=false;banQ=[];banOn=0;
+    UI.$$('.mon-ov,.bk-ban,.bk-shout,#bCount').forEach(x=>x.remove());
+    UI.screen(v.game?'k-end':'end',FB.Awards.host(v,tools(v)));
+    const root=UI.$('.awards');
+    bindTop(root.querySelector('.bz-tools'));
+    function exit(to){
+      H.clearSave();closePlayers();s=null;H.stop();to();
+    }
+    FB.Awards.bind(root,s.cfg.winVideo,{
+      again:()=>H.act({type:'restart'}),
+      new:()=>exit(()=>UI.setup()),
+      home:()=>exit(()=>UI.home())
+    });
   }
 
   /* ================= Режим «каждый за себя» (как в Kahoot) ================= */
@@ -1401,7 +1402,7 @@
     if (force || built !== want) {
       built = want;
       if (want === 'k-lobby') buildKLobby(v);
-      else if (want === 'k-end') buildKEnd(v);
+      else if (want === 'k-end') buildEnd(v);
       else buildBGame(v);
     }
     if (want === 'k-lobby') updateKLobby(v);

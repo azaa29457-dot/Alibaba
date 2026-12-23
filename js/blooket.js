@@ -718,6 +718,8 @@
       }
       return false;
     })();
+    const actor=ok&&s.players[a.pid];
+    if(actor&&actor.st==='reveal'&&actor.res&&actor.res.after==null)actor.res.after=wal(s,actor).score;
     if(ok && s.ar && s.phase==='play'){
       checkArc(s,now);
       if(s.ar.outcome)finish(s,ev,touched);
